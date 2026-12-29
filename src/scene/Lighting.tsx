@@ -1,28 +1,40 @@
 import { Environment, Lightformer } from '@react-three/drei'
+import { useMemo } from 'react'
+import { Object3D } from 'three'
+import type { Framing } from './framing'
 
-/** How far from the centre the sun's shadow reaches. */
-const SHADOW_EXTENT = 13
+const SUN_OFFSET = [12, 16, 5] as const
 
 /**
  * A small photo studio. The reflections come from light panels rendered once
  * into a cube map, so there is no HDR file to download.
  */
-export function Lighting() {
+export function Lighting({ framing }: { framing: Framing }) {
+  // Fit the shadow map to the model: any larger wastes resolution.
+  const extent = Math.hypot(framing.width, framing.height) / 2
+  const target = useMemo(() => {
+    const object = new Object3D()
+    object.position.y = framing.centerY
+    return object
+  }, [framing])
+
   return (
     <>
+      <primitive object={target} />
       <directionalLight
         castShadow
-        position={[12, 16, 5]}
+        target={target}
+        position={[SUN_OFFSET[0], SUN_OFFSET[1] + framing.centerY, SUN_OFFSET[2]]}
         intensity={2.2}
         color="#fff3e2"
         shadow-mapSize={[2048, 2048]}
         shadow-radius={3.5}
         shadow-bias={-0.0008}
         shadow-normalBias={0.04}
-        shadow-camera-left={-SHADOW_EXTENT}
-        shadow-camera-right={SHADOW_EXTENT}
-        shadow-camera-top={SHADOW_EXTENT}
-        shadow-camera-bottom={-SHADOW_EXTENT}
+        shadow-camera-left={-extent}
+        shadow-camera-right={extent}
+        shadow-camera-top={extent}
+        shadow-camera-bottom={-extent}
         shadow-camera-near={1}
         shadow-camera-far={50}
       />

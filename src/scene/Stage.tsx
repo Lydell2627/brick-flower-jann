@@ -1,7 +1,8 @@
 import { Canvas } from '@react-three/fiber'
 import type { ReactNode } from 'react'
 import { NeutralToneMapping } from 'three'
-import { CameraRig, type Framing } from './CameraRig'
+import { CameraRig } from './CameraRig'
+import type { Framing } from './framing'
 import { Lighting } from './Lighting'
 
 /** Canvas, light, camera and tabletop. Knows nothing about what stands on it. */
@@ -17,7 +18,7 @@ export function Stage({ framing, children }: { framing: Framing; children: React
       gl={{ alpha: true, toneMapping: NeutralToneMapping }}
       fallback={<p className="no-webgl">This game needs WebGL, which this browser has turned off.</p>}
     >
-      <Lighting />
+      <Lighting framing={framing} />
       <CameraRig framing={framing} />
       {/* Shows only the shadow, so the page's own backdrop is the table. */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>

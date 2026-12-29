@@ -3,18 +3,9 @@ import { useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useRef } from 'react'
 import { MathUtils, type PerspectiveCamera } from 'three'
 import { useViewStore } from '../state/viewStore'
+import type { Framing } from './framing'
 
 const { ACTION } = CameraControlsImpl
-
-/** The space the opening view must contain, centred on `centerY`. */
-export interface Framing {
-  width: number
-  height: number
-  centerY: number
-  /** Camera angle from straight up, in degrees. */
-  polar: number
-  azimuth: number
-}
 
 /** Orbit past any side, stop just short of the pole and of the tabletop. */
 const MIN_POLAR = 0.05
