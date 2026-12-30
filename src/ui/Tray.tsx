@@ -34,13 +34,20 @@ export function Tray() {
   )
 }
 
-/** Escape puts a block down, R turns it, and the arrows try it in one place after another. */
+/** Escape puts a block down, R turns it, Cmd or Ctrl with Z takes the last one off, and the arrows try it in one place after another. */
 function useKeys() {
   const places = usePlaces()
   useEffect(() => {
-    const press = ({ key, target }: KeyboardEvent) => {
+    const press = (event: KeyboardEvent) => {
+      const { key, target, metaKey, ctrlKey, altKey } = event
       if (useViewStore.getState().screen !== 'build' || target instanceof HTMLInputElement) return
-      const { held, trying, putDown, turn, tryAt } = useBuildStore.getState()
+      const { held, trying, putDown, turn, tryAt, undo } = useBuildStore.getState()
+      if (metaKey || ctrlKey || altKey) {
+        // Anything else held with Cmd belongs to the browser: Cmd and R must still reload.
+        if (key !== 'z' || altKey || event.shiftKey) return
+        event.preventDefault()
+        return undo()
+      }
       if (key === 'Escape') putDown()
       if (key === 'r' || key === 'R') turn()
       const step = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0

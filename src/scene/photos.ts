@@ -40,6 +40,10 @@ let studio: { renderer: WebGLRenderer; scene: Scene; camera: OrthographicCamera 
 function openStudio() {
   if (!studio) {
     const renderer = new WebGLRenderer({ alpha: true, antialias: true })
+    // An iPhone may take the graphics away in the background. The next picture opens a new studio.
+    renderer.domElement.addEventListener('webglcontextlost', () => {
+      studio = undefined
+    }, { once: true })
     renderer.toneMapping = LinearToneMapping
     renderer.toneMappingExposure = 0.95
     const scene = new Scene()

@@ -18,11 +18,12 @@ function start() {
     const samples = noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
   }
-  if (context.state === 'suspended') void context.resume()
+  // Safari also calls it "interrupted", after a phone call or a locked screen.
+  if (context.state !== 'running') void context.resume().catch(() => {})
 }
 
 // Phones only allow sound that began with a completed touch, so get ready on any of these.
-for (const gesture of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(gesture, start)
+for (const gesture of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(gesture, start)
 
 /** The running sound system, or null until the first touch has allowed it to start. */
 export const audio = () => (context ? { context, output, noise } : null)

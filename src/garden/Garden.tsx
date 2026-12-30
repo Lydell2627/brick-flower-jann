@@ -6,6 +6,7 @@ import { startAmbience } from '../audio/ambience'
 import { PALETTE } from '../materials/palette'
 import { FLOWERS } from '../models'
 import { isPetal } from '../models/bloom'
+import { Safari, useRestored } from '../scene/Safari'
 import { plantedModels, useGardenStore } from '../state/gardenStore'
 import { useIsDone, useStoryStore } from '../state/storyStore'
 import { GardenHeader } from '../ui/GardenHeader'
@@ -57,6 +58,7 @@ export default function Garden() {
         gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.95, antialias: true }}
         onPointerMissed={() => useGardenStore.getState().lookAt(null)}
       >
+        <Safari />
         <Memory />
         <Clock />
         <Pace />
@@ -69,17 +71,25 @@ export default function Garden() {
         <Pip />
         <HiddenNote />
         <BrickLight />
-        <Environment resolution={64} frames={1}>
-          <color attach="background" args={['#8d9a86']} />
-          <Lightformer form="rect" intensity={1.5} color="#cfe0ea" position={[0, 9, 2]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
-          <Lightformer form="rect" intensity={9} color="#ffd08a" position={[4, 3.2, -9]} target={[0, 0, 0]} scale={[4, 3, 1]} />
-          <Lightformer form="rect" intensity={1.1} color="#f4efe0" position={[-2, 3, 9]} target={[0, 0, 0]} scale={[9, 4, 1]} />
-        </Environment>
+        <Reflections />
       </Canvas>
       <div className="garden-veil" />
       <GardenHeader />
       <Story />
     </main>
+  )
+}
+
+/** What the shiny bricks mirror. */
+function Reflections() {
+  const restored = useRestored()
+  return (
+    <Environment key={restored} resolution={64} frames={1}>
+      <color attach="background" args={['#8d9a86']} />
+      <Lightformer form="rect" intensity={1.5} color="#cfe0ea" position={[0, 9, 2]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
+      <Lightformer form="rect" intensity={9} color="#ffd08a" position={[4, 3.2, -9]} target={[0, 0, 0]} scale={[4, 3, 1]} />
+      <Lightformer form="rect" intensity={1.1} color="#f4efe0" position={[-2, 3, 9]} target={[0, 0, 0]} scale={[9, 4, 1]} />
+    </Environment>
   )
 }
 

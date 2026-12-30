@@ -506,6 +506,15 @@ export function heldHeartGeometry(): BufferGeometry {
   return merge([ball(PETAL_BALL_RADIUS * 0.9, 10), heartGeometry(1.35, 0.5).rotateY(QUARTER).translate(0.36, 0, 0)])
 }
 
+/** A big heart standing on a short peg. */
+export function heartPickGeometry(): BufferGeometry {
+  return merge([
+    earFoot(),
+    sweep(circleOutline(0.16, 14), filletProfile([[0, 0.2], [0, 1]])),
+    heartGeometry(2.3, 0.62).translate(0, 1.95, 0),
+  ])
+}
+
 /* Garden things */
 
 /** The fin of a sundial, on a 2x4 foot. */

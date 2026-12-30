@@ -17,6 +17,7 @@ import {
   flutterGeometry,
   gnomonGeometry,
   headGeometry,
+  heartPickGeometry,
   heldHeartGeometry,
   jarGeometry,
   leafGeometry,
@@ -322,6 +323,7 @@ const PARTS = {
       { shape: { ...FLUTTER, length: 2.1, halfWidth: 0.78 }, turn: -0.48 },
     ]),
   ),
+  heartPick: small('Heart on a peg', PLATE_HEIGHT * 0.75, heartPickGeometry, true),
   // Garden things
   gnomon: {
     label: 'Sundial fin',

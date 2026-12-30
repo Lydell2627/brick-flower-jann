@@ -66,4 +66,14 @@ export function gardenKey(): string {
   return here || String(read(KEY) ?? '')
 }
 
+/** Takes the key out of a pasted link, or a key on its own. */
+export function keepKeyFrom(text: string): boolean {
+  const key = text.trim().split('#').at(-1)!.trim()
+  if (!key || /[\s/]/.test(key)) return false
+  write(KEY, decodeURIComponent(key))
+  // The address speaks first, so it has to agree.
+  window.history.replaceState(null, '', `#${key}`)
+  return true
+}
+
 export const gardenLink = () => `${window.location.origin}/#${gardenKey()}`

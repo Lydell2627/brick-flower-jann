@@ -37,8 +37,8 @@ function PathBoard({ work, set, solved }: BoardProps<Work>) {
   const down = (event: PointerEvent<HTMLDivElement>) => {
     const cell = cellAt(event)
     if (cell === null || solved || isFixed(cell)) return
-    // A right click marks straight away; otherwise each press moves a cell on by one.
-    brush.current = event.button === 2 ? (work[cell] === 2 ? 0 : 2) : (((work[cell]! + 1) % 3) as Cell)
+    // A right click, or Ctrl and a click on a Mac, marks straight away; otherwise each press moves a cell on by one.
+    brush.current = event.button === 2 || event.ctrlKey ? (work[cell] === 2 ? 0 : 2) : (((work[cell]! + 1) % 3) as Cell)
     event.currentTarget.setPointerCapture(event.pointerId)
     paint(cell, brush.current)
   }

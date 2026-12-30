@@ -317,6 +317,12 @@ const STORY: readonly Chapter[] = [
       scene('arch', pip('Somebody could walk under that. Two somebodies, if they stood close.')),
       build('red-rose', 'glimpse', 'Read quickly'),
       scene('rose', note('Rose, red. I don’t think this one needs the book.')),
+      build('rosebuds', 'mirrored', 'Read the stained page'),
+      scene(
+        'rosebuds',
+        note('Rosebud, red. In the language of flowers: pure and lovely. I counted four of them into the bag, and one heart. I know a heart isn’t a flower. It can stay.'),
+        pip('Roses don’t have thorns, by the way. Those are prickles. They only grow out of the skin, so they snap straight off. All that fuss, and it was never very deep.'),
+      ),
       build('grand-bouquet', 'photograph', 'One last photograph'),
       scene(
         'finale',

@@ -71,7 +71,7 @@ export function Finish() {
   return (
     <div className="finish">
       <p>
-        <strong>{first ? `${personal.guide} is built` : `${flower.name} is built`}</strong>
+        <strong>{first ? `${personal.guide} is built` : `${flower.name} ${/s$/.test(flower.name) ? 'are' : 'is'} built`}</strong>
         {first ? `Did ${personal.guide} just move?` : PRAISE[hearts][slips % PRAISE[hearts].length]}
       </p>
       {!first && <Hearts won={hearts} />}

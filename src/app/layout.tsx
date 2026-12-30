@@ -7,6 +7,8 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Our garden',
   description: 'It has forgotten nearly everything, and it’s been waiting for the two of us.',
+  // On an iPhone's home screen or in a Mac's Dock it opens like an app, without the browser round it.
+  appleWebApp: { capable: true, title: 'Our garden', statusBarStyle: 'black-translucent' },
   // Made for two people. It has no business in search results.
   robots: { index: false, follow: false },
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
-import { gardenKey, readCopy, readLocal, readMe, readWords, setAside, writeCopy, writeLocal, writeMe, writeWords } from '../save/device'
+import { gardenKey, keepKeyFrom, readCopy, readLocal, readMe, readWords, setAside, writeCopy, writeLocal, writeMe, writeWords } from '../save/device'
 import { absorb, BARE, merge, personCalled, tidyGarden, tidyLocal, viewOf, type Garden, type Me } from '../save/garden'
 import { KEY_HEADER, type Knock, type Welcome } from '../save/visit'
 import { listed, useTogetherStore } from '../state/together'
@@ -162,7 +162,7 @@ function Envelope({ gate, inside, onKnock, onEnter }: EnvelopeProps) {
         </button>
       </div>
       <div className="front-foot" role="status">
-        {gate.at === 'closed' && <p>This garden only opens from its own link. Use the one you were sent, and it’ll know you after that.</p>}
+        {gate.at === 'closed' && <PasteLink onKnock={onKnock} />}
         {gate.at === 'shut' && (
           <>
             <p>The garden can’t be reached just now.</p>
@@ -171,9 +171,35 @@ function Envelope({ gate, inside, onKnock, onEnter }: EnvelopeProps) {
             </button>
           </>
         )}
-        {ready && !open && <p>Tap the seal to open it</p>}
+        {ready && !open && <p>Open the seal</p>}
       </div>
     </main>
+  )
+}
+
+/** For a home screen icon or another browser, which may not know the garden's link yet. */
+function PasteLink({ onKnock }: { onKnock: () => void }) {
+  const [wrong, setWrong] = useState(false)
+  return (
+    <>
+      <p>{wrong ? 'That doesn’t look like the garden’s link.' : 'This garden only opens from its own link. Open the one you were sent, or paste it here.'}</p>
+      <input
+        className="paste-link"
+        type="url"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        aria-label="The garden’s link"
+        placeholder="Paste the link"
+        onChange={(event) => {
+          const good = keepKeyFrom(event.target.value)
+          setWrong(!good && event.target.value !== '')
+          if (good) onKnock()
+          // If it was right, this is gone before anyone can read it.
+          if (good) setTimeout(() => setWrong(true), 1200)
+        }}
+      />
+    </>
   )
 }
 

@@ -12,10 +12,12 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - [x] Bags: each flower comes in numbered paper bags that are torn open and tipped into a pile to search through.
 - [x] The owner's two instruction booklets used in earnest: a palette taken from real brick colours, a book drawn like theirs, and six of their flowers as our own designs (poppy, lavender, snapdragon, aster, daisies, a vase bouquet). Fifteen levels now.
 - [x] The garden: every finished flower goes there by itself and hundreds of wild flowers open round it.
-- [x] The story, "The Garden That Forgot": eight chapters, seven puzzles, 21 builds. Nothing is there until it is earned. Built and played through by script; waiting for feedback, above all on difficulty and on speed on a real phone.
+- [x] The story, "The Garden That Forgot": eight chapters, seven puzzles, 22 builds. Nothing is there until it is earned. Built and played through by script; waiting for feedback, above all on difficulty and on speed on a real phone.
 - [x] Made for one person (owner's request: cuter, and saved): an envelope as the front door, hearts for marks, a rounder Pip who can be petted, a hidden note for each chapter.
 - [x] One garden for two (owner's request, replacing Google sign-in, which he asked to scrap): no accounts, a private link, everything saved on the server, both building in the same garden at the same time.
 - [x] A guide to choose (owner's request): six animals, one name. The guide stands for the owner, so the player picks whichever one reminds them of him. Butterflies and pandas had to be among them.
+
+- [x] Four rosebuds and a heart (owner's third booklet), just before the bouquet. Sizes, trackpad, keys and home screen gone through for a Mac and an iPhone, which is what the player has. Never yet run in a real Safari: there is only Chromium here.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -65,7 +67,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - Pieces must look physically connected: no floating parts or obvious clipping.
 - Keep game state, part geometry and UI separate. Reuse geometries and materials.
 
-**UI:** white background (owner's request), clean, minimal. The blocks bring the colour. Mobile-first, usable at 380px wide. Target 60fps on a mid-range phone.
+**UI:** white background (owner's request), clean, minimal. The blocks bring the colour. The player uses an iPhone and a Mac, both with Safari. Check every screen at 393x659 (an iPhone with Safari's bars showing) and 1440x789 (a MacBook), with a trackpad in mind. Target 60fps on a mid-range phone.
 
 ## Code map
 
@@ -117,7 +119,11 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - Anything `jointed` (petals, bells, florets) plugs its ball into the side of any round part and moves in the bloom. New shapes are one entry in `catalog.ts`: `BladeShape` in `blade.ts` lists what can vary (`midPitch` for cupped or curled petals, `lobes` for a notched tip).
 - For several flowers in one model, build each head with `ring()` and shift it with `moved()`, on a stud of the soil. A leaf directly under a hub hits it: leave a rod between.
 - The tray's background is 99% opaque on purpose. Behind a solid one, headless Chromium left out a strip of canvas at the top of the screen.
-- Audio must start from a user gesture on phones.
+- Audio must start from a user gesture on phones. Safari also has a state called `interrupted`, after a call or a locked screen.
+- Safari on a Mac reports a trackpad pinch as `gesturechange`, not as a wheel; `Safari.tsx` turns that into zooming, and `noPageZoom.ts` stops the page from zooming instead. Keys held with Cmd belong to the browser, except Cmd and Z.
+- An iPhone may throw a page's graphics away while another app is open. three.js restores its own things, but anything drawn once (reflections, `Environment frames={1}`) must be drawn again: key it with `useRestored`.
+- An icon on the home screen keeps its own storage and may not know the garden's key, so the closed gate takes a pasted link.
+- A new flower that looks like another must be left out of `SIGNS` in `LetterBoard.tsx`, or the last cipher becomes unfair. Adding to `SIGNS` also reshuffles a page already begun.
 - A step in a flower file starts a new bag with `bag: 'Name'`; steps without one share the bag before. Tests want at least 2 bags, of 5 to 20 blocks each.
 - The pile is DOM, not 3D, so its drags never reach the orbit controls. The mat handles every pointer itself and finds the block by the shape in its picture (`loosePhoto().covers`), because the pictures overlap. Inside the mat a block slides; past the top edge it becomes the 3D block in hand.
 - Which bag is open is not saved: a bag with any block used counts as open.

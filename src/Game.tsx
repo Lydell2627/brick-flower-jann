@@ -16,8 +16,10 @@ import { rulesFor } from './story/rules'
 import { Book } from './ui/Book'
 import { Header } from './ui/Header'
 import { Journal } from './ui/Journal'
+import { noPageZoom } from './ui/noPageZoom'
 import { Notice } from './ui/Notice'
 import { PuzzleScreen } from './ui/puzzles/PuzzleScreen'
+import { PipFace } from './ui/PipFace'
 import { Tray } from './ui/Tray'
 
 /** Loaded when first visited: it is a world of its own. */
@@ -30,6 +32,7 @@ const DROP_FROM = 3
 
 export default function Game() {
   useEffect(startSync, [])
+  useEffect(noPageZoom, [])
   const flower = useFlower()
   const step = useStep()
   const screen = useViewStore((state) => state.screen)
@@ -86,6 +89,12 @@ export default function Game() {
         <Header />
         <Notice />
         <Tray />
+        {screen === 'build' && (
+          <div className="turn-upright">
+            <PipFace />
+            <p className="handwritten">We need a taller table for this. Could you turn your phone upright?</p>
+          </div>
+        )}
       </div>
       {screen === 'journal' && <Journal />}
       <PuzzleScreen />

@@ -1,6 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import { LinearToneMapping } from 'three'
+import { Safari } from './Safari'
 import { CameraRig } from './CameraRig'
 import type { Framing } from './framing'
 import { Studio, Sun } from './Lighting'
@@ -39,6 +40,7 @@ export function Stage({ away, idle, subject, framing, limits, spin, children, ..
       gl={{ alpha: true, toneMapping: LinearToneMapping, toneMappingExposure: 0.9 }}
       fallback={<p className="notice">This game needs WebGL, which this browser has turned off.</p>}
     >
+      <Safari />
       <Studio />
       <Sun key={`sun ${subject}`} framing={limits} />
       <CameraRig key={`camera ${subject}`} spin={spin} framing={framing} limits={limits} />

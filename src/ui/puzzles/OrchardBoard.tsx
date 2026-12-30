@@ -49,7 +49,9 @@ function OrchardBoard({ work, set, solved }: BoardProps<Work>) {
   }
 
   useEffect(() => {
-    const press = ({ key }: KeyboardEvent) => {
+    const press = ({ key, metaKey, ctrlKey }: KeyboardEvent) => {
+      // Cmd and a number changes tabs.
+      if (metaKey || ctrlKey) return
       const height = Number(key)
       if (height >= 1 && height <= size) plant(height)
       if (key === 'Backspace' || key === 'Delete' || key === '0') plant(0)

@@ -2,6 +2,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import { useMemo } from 'react'
 import { Object3D } from 'three'
 import type { Framing } from './framing'
+import { useRestored } from './Safari'
 
 const SUN_OFFSET = [12, 16, 5] as const
 
@@ -44,8 +45,9 @@ export function Sun({ framing }: { framing: Framing }) {
  * into a cube map, so there is no HDR file to download.
  */
 export function Studio() {
+  const restored = useRestored()
   return (
-    <Environment resolution={256} frames={1}>
+    <Environment key={restored} resolution={256} frames={1}>
       <color attach="background" args={['#cbc8c5']} />
       {/* Small, bright panels: crisp highlights without washing the colours out. */}
       <Lightformer form="rect" intensity={9} position={[-1, 9, -1.5]} target={[0, 0, 0]} scale={[9, 1.6, 1]} />

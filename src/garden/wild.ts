@@ -89,6 +89,13 @@ const WILD: Record<string, readonly Wild[]> = {
       rings: [round(5, { width: 0.95, open: 0.35, curl: -0.1 }), round(5, { width: 0.85, length: 0.86, open: 0.85, curl: 0.1, up: 0.05 }), round(4, { inner: true, width: 0.75, length: 0.7, open: 1.2, curl: 0.35, up: 0.08 })],
     },
   ],
+  // Still in bud, among a few in pink.
+  rosebuds: [
+    {
+      height: [0.5, 0.9], head: 0.13, colors: ['#c81f2e', '#a81526', '#e2607f'], inner: ['#8f1020', '#c23a58'], heart: '#6d0a18', heartSize: 0.3, nod: 0.3, leaves: 4,
+      rings: [round(5, { width: 0.95, open: 1.05, curl: 0.3 }), round(4, { inner: true, width: 0.8, length: 0.95, open: 1.3, curl: 0.4, up: 0.06 })],
+    },
+  ],
   'cherry-blossom': [
     { height: [0.26, 0.5], head: 0.28, colors: ['#ffd3df', '#ffe6ec', '#f9b3c7'], heart: '#d9477f', heartSize: 0.15, nod: 0.7, rings: [round(5, { width: 0.76, from: 0.05 })] },
   ],
