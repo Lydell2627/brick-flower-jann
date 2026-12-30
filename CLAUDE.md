@@ -8,7 +8,8 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - [x] Phase 2: the complete flower rendered from data. Look approved.
 - [x] Phase 3: tray, building book, ghosts, dragging, snapping, undo and saving. Approved.
 - [x] Phase 4: white look, levels, sounds, animations, bloom ending, saving a picture. Built; waiting for the owner's feedback. Not yet tried on a real phone.
-- [x] More flowers, from the owner's photo of a flower stall: moth orchid, pink daisy, red rose, cherry blossom, tulip trio. Nine levels now. Built; waiting for feedback.
+- [x] More flowers, from the owner's photo of a flower stall: moth orchid, pink daisy, red rose, cherry blossom, tulip trio. Nine levels now.
+- [x] Bags: each flower comes in numbered paper bags that are torn open and tipped into a pile to search through. Built; waiting for feedback.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -25,11 +26,13 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - Levels (owner's request): one flower each, from 18 pieces up to 72. Finishing a level opens the next. A level already started stays open.
 - Guided build in order: base, stem, leaves, petals, flower centre.
 - It should feel like building a real set (owner's request, replacing the first tray design): separate blocks, dragged on one at a time, following a book.
-- Every kind of block has a number, the same in the tray and the book. The tray holds the whole set with the count left of each; used-up blocks leave it.
-- The book has a list of all blocks, then one page per step: the blocks needed, and a picture with the new ones numbered.
+- Finding the blocks is part of the fun (owner's request, after two real instruction booklets). A flower comes in numbered bags, one per chunk of the build. Later bags stay sealed. Tearing one open tips its blocks into a jumbled, overlapping pile, some on their side or upside down.
+- Every kind of block has a number in the book. In the pile the number is hidden until the block is picked up, so blocks are found by shape and colour. Blocks can be pushed aside, and the pile shaken.
+- Tapping a block in the book makes one hop in the pile, or says which bag it is in. Blocks used in the current step are ticked off.
+- The book has a list of every bag's blocks, then one page per step: the blocks needed, and a picture with the new ones numbered.
 - Dragging is the main way to build, on phones too. Tapping a block and then its spot also works. Open spots show as translucent, pulsing ghosts while a block is in hand.
 - Within a step, blocks can go on in any order that has something to hold on to. The piece snaps with a small bounce and a click sound.
-- A wrong piece shakes and returns to the tray.
+- A wrong piece shakes and goes back to where it lay in the pile.
 - Undo, restart, mute, progress bar, auto-save to localStorage.
 - On completion: petals bloom open, confetti, slow auto-rotate, "save picture" and "next level".
 
@@ -56,10 +59,10 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - `src/app`: Next.js shell (layout, page, global CSS). `src/Game.tsx` is the game's root and loads in the browser only.
 - `src/parts`: `sweep.ts` (profile swept round an outline: bricks, rounds, rods, domes), `blade.ts` (petals and leaves), `geometry.ts` (each part), `catalog.ts` (part registry with studs and footprints, plus the shared geometry cache).
 - `src/materials`: named palette, and one shared material per colour.
-- `src/models`: `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `flowers/*.ts` (auto-registered), `joints.ts` (what grips what), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
+- `src/models`: `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `flowers/*.ts` (auto-registered), `joints.ts` (what grips what), `pile.ts` (how a bag's blocks land), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
 - `src/scene`: canvas, lighting, camera rig, framing, built pieces, `HeldBlock.tsx` (block in hand and ghosts), `aim.ts` (which spot a screen point hits), `photos.ts` (pictures for the tray, book and levels), `picture.ts` (saving a picture), `Confetti.tsx`.
 - `src/audio/sounds.ts`: every sound, made from oscillators and noise.
-- `src/state`: zustand stores: `buildStore` (levels and builds, saved to localStorage), `bookStore`, `viewStore`, `soundStore`. `src/ui`: DOM controls.
+- `src/state`: zustand stores: `buildStore` (levels and builds, saved to localStorage), `bookStore`, `viewStore`, `soundStore`. `src/ui`: DOM controls: `Tray.tsx` switches between `SealedBag`, `Pile` and `Finish`.
 
 ## Things to know
 
@@ -81,7 +84,10 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - For several flowers in one model, build each head with `ring()` and shift it with `moved()`, on a stud of the soil. A leaf directly under a hub hits it: leave a rod between.
 - The tray's background is 99% opaque on purpose. Behind a solid one, headless Chromium left out a strip of canvas at the top of the screen.
 - Audio must start from a user gesture on phones.
-- Tray blocks use `touch-action: pan-x`: sideways swipes scroll the tray, anything else pulls a block out. Drags start on the DOM tray, so they never reach the orbit controls.
+- A step in a flower file starts a new bag with `bag: 'Name'`; steps without one share the bag before. Tests want at least 2 bags, of 5 to 16 blocks each.
+- The pile is DOM, not 3D, so its drags never reach the orbit controls. The mat handles every pointer itself and finds the block by the shape in its picture (`loosePhoto().covers`), because the pictures overlap. Inside the mat a block slides; past the top edge it becomes the 3D block in hand.
+- Which bag is open is not saved: a bag with any block used counts as open.
+- Pictures for a pile are taken while its bag is still sealed, one at a time (`inTurn.ts`).
 - Snapping is measured on screen, not in space, so small and far-side spots stay easy to hit.
 - Controls report how much screen they cover through `useInset`, and the camera centres the build in the rest with `setViewOffset`. The 900px breakpoint is in both `globals.css` and `useInset.ts`.
 - `photos.ts` has its own WebGL renderer. Pictures are taken on demand and cached.

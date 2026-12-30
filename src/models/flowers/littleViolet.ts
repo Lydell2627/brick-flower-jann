@@ -28,6 +28,7 @@ const petals = all(
 export default defineFlower({ id: 'little-violet', name: 'Little violet', level: 1 }, [
   {
     title: 'Pot',
+    bag: 'Pot',
     pieces: [
       { partType: 'plate4x4', color: 'sand', ...at(base) },
       { partType: 'jumper2x2', color: 'clay', ...at(foot) },
@@ -43,6 +44,7 @@ export default defineFlower({ id: 'little-violet', name: 'Little violet', level:
   },
   {
     title: 'Stem',
+    bag: 'Stem',
     pieces: [
       { ...green, ...at(rodLow) },
       { ...leaf, ...at(leafA, degrees(-20)) },
@@ -57,6 +59,6 @@ export default defineFlower({ id: 'little-violet', name: 'Little violet', level:
       { partType: 'round2x2', color: 'sunshine', ...at(hub) },
     ],
   },
-  { title: 'Petals', pieces: petals },
+  { title: 'Petals', bag: 'Flower', pieces: petals },
   { title: 'Flower centre', pieces: [{ partType: 'dome2x2', color: 'sunshine', ...at(centre) }] },
 ])

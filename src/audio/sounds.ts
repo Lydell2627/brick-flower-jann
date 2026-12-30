@@ -58,6 +58,16 @@ function tap(at: number, pitch: number, volume: number, length: number) {
 /** A C major pentatonic run, the same family of notes for every success. */
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]
 
+/** Hollow plastic knocking together, thinning out towards the end. */
+function rattle(at: number, knocks: number, length: number) {
+  for (let i = 0; i < knocks; i++) {
+    const when = at + length * (i / knocks) ** 1.25 + Math.random() * 0.03
+    const loud = 0.1 + Math.random() * 0.24
+    tap(when, 1300 + Math.random() * 2600, loud, 0.028 + Math.random() * 0.03)
+    if (i % 3 === 0) tone(when, 260 + Math.random() * 240, loud * 0.3, 0.05, 'triangle', 170)
+  }
+}
+
 const SOUNDS = {
   /** Taking hold of a block. */
   lift: (at: number) => tap(at, 1500, 0.12, 0.04),
@@ -70,6 +80,18 @@ const SOUNDS = {
     tone(at, 420 * vary, 0.3, 0.07, 'triangle', 190)
     tap(at + 0.022, 1700 * vary, 0.4, 0.05)
   },
+  /** Tearing the top off a paper bag. */
+  tear: (at: number) => {
+    for (let i = 0; i < 16; i++) {
+      tap(at + 0.14 + i * 0.017 + Math.random() * 0.008, 2400 + i * 190 + Math.random() * 700, 0.16 + Math.random() * 0.14, 0.03)
+    }
+  },
+  /** A bagful of blocks landing on each other. */
+  pour: (at: number) => rattle(at, 26, 0.75),
+  /** The pile shaken up. */
+  shake: (at: number) => rattle(at, 13, 0.34),
+  /** One block pushed through the others. */
+  nudge: (at: number) => rattle(at, 2, 0.05),
   refuse: (at: number) => {
     tone(at, 190, 0.2, 0.1, 'triangle', 150)
     tone(at + 0.11, 160, 0.2, 0.14, 'triangle', 120)
@@ -86,6 +108,8 @@ const SOUNDS = {
 const BUZZ: Partial<Record<keyof typeof SOUNDS, number | number[]>> = {
   tick: 4,
   click: 14,
+  tear: [8, 30, 8, 30, 8],
+  shake: [12, 40, 12],
   refuse: [20, 50, 20],
   finish: [20, 80, 20, 80, 40],
 }

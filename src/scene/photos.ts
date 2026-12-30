@@ -1,11 +1,13 @@
 import {
   Box3,
+  Euler,
   Mesh,
   MathUtils,
   NeutralToneMapping,
   Object3D,
   OrthographicCamera,
   PMREMGenerator,
+  Quaternion,
   Raycaster,
   Scene,
   Vector2,
@@ -15,9 +17,10 @@ import {
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { faded, plastic } from '../materials/plastic'
-import { pieceBounds, stepBounds } from '../models/bounds'
+import { boundsOf, pieceBounds, stepBounds } from '../models/bounds'
 import { blockOf, type Block } from '../models/partsList'
-import type { FlowerModel, PieceData } from '../models/types'
+import type { Loose } from '../models/pile'
+import type { Bag, FlowerModel, PieceData } from '../models/types'
 import { partDefinition, partGeometry } from '../parts/catalog'
 
 /*
@@ -42,12 +45,14 @@ function openStudio() {
 interface Shot {
   meshes: Mesh[]
   bounds: Box3
+  /** Points to fit in the picture, if the corners of the bounds would leave too much room. */
+  outline?: Vector3[]
   /** Space around the subject, as a multiple of its size on the picture. */
   zoomOut: number
   size: number
 }
 
-function photograph({ meshes, bounds, zoomOut, size }: Shot) {
+function photograph({ meshes, bounds, outline, zoomOut, size }: Shot) {
   const { renderer, scene, camera } = openStudio()
   const center = bounds.getCenter(new Vector3())
   camera.position
@@ -56,16 +61,20 @@ function photograph({ meshes, bounds, zoomOut, size }: Shot) {
   camera.lookAt(center)
   camera.updateMatrixWorld()
 
-  // Fit the frame to the corners of the subject as the camera sees them.
-  let half = 0
-  for (const x of [bounds.min.x, bounds.max.x])
-    for (const y of [bounds.min.y, bounds.max.y])
-      for (const z of [bounds.min.z, bounds.max.z]) {
-        const corner = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse)
-        half = Math.max(half, Math.abs(corner.x), Math.abs(corner.y))
-      }
-  half *= zoomOut
-  Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 120 })
+  // Fit the frame to the subject as the camera sees it.
+  const seen = new Box3()
+  for (const point of outline ?? cornersOf(bounds)) seen.expandByPoint(point.applyMatrix4(camera.matrixWorldInverse))
+  const middle = outline ? seen.getCenter(new Vector3()) : new Vector3()
+  const half =
+    zoomOut * Math.max(seen.max.x - middle.x, middle.x - seen.min.x, seen.max.y - middle.y, middle.y - seen.min.y)
+  Object.assign(camera, {
+    left: middle.x - half,
+    right: middle.x + half,
+    top: middle.y + half,
+    bottom: middle.y - half,
+    near: 1,
+    far: 120,
+  })
   camera.updateProjectionMatrix()
 
   const group = new Object3D().add(...meshes)
@@ -73,8 +82,13 @@ function photograph({ meshes, bounds, zoomOut, size }: Shot) {
   renderer.setSize(size, size, false)
   renderer.render(scene, camera)
   scene.remove(group)
-  return { src: renderer.domElement.toDataURL(), camera }
+  return { canvas: renderer.domElement, camera }
 }
+
+const cornersOf = ({ min, max }: Box3) =>
+  [min.x, max.x].flatMap((x) =>
+    [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new Vector3(x, y, z))),
+  )
 
 function meshOf(piece: PieceData, material: Material) {
   const mesh = new Mesh(partGeometry(piece.partType), material)
@@ -98,8 +112,72 @@ export function blockPhoto({ partType, color }: Block): string {
     const radius = bounds.getSize(new Vector3()).length() / 2
     // Small blocks look smaller, though not to scale, or a 1x1 would be a dot.
     const zoomOut = 1.08 * Math.max(1, LARGEST / radius) ** 0.35
-    src = photograph({ meshes: [new Mesh(geometry, plastic(color))], bounds, zoomOut, size: 192 }).src
+    src = photograph({ meshes: [new Mesh(geometry, plastic(color))], bounds, zoomOut, size: 192 }).canvas.toDataURL()
     blockPhotos.set(key, src)
+  }
+  return src
+}
+
+export interface LoosePhoto {
+  canvas: HTMLCanvasElement
+  /** Whether the block itself, not the empty space around it, is at this point (0 to 1 each way). */
+  covers: (x: number, y: number) => boolean
+}
+
+const loosePhotos = new WeakMap<Loose, LoosePhoto>()
+const LOOSE_SIZE = 208
+/** Room left around the block for its shadow. */
+const LOOSE_ZOOM = 1.16
+
+/** A block as it lies in the pile, with its shadow on whatever is below. */
+export function loosePhoto(loose: Loose): LoosePhoto {
+  let photo = loosePhotos.get(loose)
+  if (!photo) {
+    const [roll, turn] = loose.pose
+    const mesh = new Mesh(partGeometry(loose.partType), plastic(loose.color))
+    // Pictures are taken from one side, so turn the block rather than the camera.
+    mesh.quaternion.copy(new Quaternion().setFromEuler(new Euler(roll, turn, 0, 'YXZ')))
+    mesh.updateMatrixWorld()
+    const { position } = mesh.geometry.attributes
+    const outline = Array.from({ length: position!.count }, (_, i) =>
+      new Vector3().fromBufferAttribute(position!, i).applyMatrix4(mesh.matrixWorld),
+    )
+    const bounds = new Box3().setFromPoints(outline)
+    const { canvas: shot } = photograph({ meshes: [mesh], bounds, outline, zoomOut: LOOSE_ZOOM, size: LOOSE_SIZE })
+
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = LOOSE_SIZE
+    const paint = canvas.getContext('2d', { willReadFrequently: true })!
+    paint.drawImage(shot, 0, 0)
+    const { data } = paint.getImageData(0, 0, LOOSE_SIZE, LOOSE_SIZE)
+    const solid = new Uint8Array(LOOSE_SIZE * LOOSE_SIZE)
+    for (let i = 0; i < solid.length; i++) solid[i] = data[i * 4 + 3]!
+
+    paint.clearRect(0, 0, LOOSE_SIZE, LOOSE_SIZE)
+    Object.assign(paint, { shadowColor: 'rgb(44 36 48 / 0.34)', shadowBlur: 11, shadowOffsetY: 6, shadowOffsetX: -2 })
+    paint.drawImage(shot, 0, 0)
+
+    const at = (n: number) => Math.min(LOOSE_SIZE - 1, Math.max(0, Math.floor(n * LOOSE_SIZE)))
+    photo = { canvas, covers: (x, y) => solid[at(y) * LOOSE_SIZE + at(x)]! > 60 }
+    loosePhotos.set(loose, photo)
+  }
+  return photo
+}
+
+const bagPhotos = new WeakMap<Bag, string>()
+
+/** What a bag makes, in full colour on top of everything built before it. */
+export function bagPhoto(model: FlowerModel, bag: Bag): string {
+  let src = bagPhotos.get(bag)
+  if (!src) {
+    const shown = model.pieces.filter(({ step }) => step <= bag.last)
+    src = photograph({
+      meshes: shown.map((piece) => meshOf(piece, piece.step >= bag.first ? plastic(piece.color) : faded(piece.color))),
+      bounds: boundsOf(shown.filter(({ step }) => step >= bag.first)),
+      zoomOut: 1.02,
+      size: 288,
+    }).canvas.toDataURL()
+    bagPhotos.set(bag, src)
   }
   return src
 }
@@ -163,12 +241,8 @@ export function stepPhoto(model: FlowerModel, step: number): StepPhoto {
     const meshes = shown.map((piece) =>
       meshOf(piece, finished || piece.step === step ? plastic(piece.color) : faded(piece.color)),
     )
-    const { src, camera } = photograph({
-      meshes,
-      bounds,
-      zoomOut: 1.02,
-      size: 640,
-    })
+    const { canvas, camera } = photograph({ meshes, bounds, zoomOut: 1.02, size: 640 })
+    const src = canvas.toDataURL()
     const tags = shown
       .filter((piece) => piece.step === step)
       .map((piece) => {

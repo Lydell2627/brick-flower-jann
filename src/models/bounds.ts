@@ -13,7 +13,7 @@ export function pieceBounds(piece: PieceData): Box3 {
   return geometry.boundingBox!.clone().applyMatrix4(placementMatrix(piece))
 }
 
-function boundsOf(pieces: readonly PieceData[]): Box3 {
+export function boundsOf(pieces: readonly PieceData[]): Box3 {
   return pieces.reduce((box, piece) => box.union(pieceBounds(piece)), new Box3())
 }
 

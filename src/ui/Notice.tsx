@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useBuildStore } from '../state/buildStore'
+import { useBag, useBuildStore } from '../state/buildStore'
 
 const SHOW_FOR = 3500
 
 export function Notice() {
   const notice = useBuildStore((state) => state.notice)
   const untouched = useBuildStore((state) => state.placed.length === 0 && state.held === null)
+  const { open } = useBag()
   const [expired, setExpired] = useState(0)
   useEffect(() => {
     if (!notice) return
@@ -20,7 +21,7 @@ export function Notice() {
           {notice.text}
         </p>
       ) : (
-        untouched && <p className="hint">Drag block 1 up on to the table</p>
+        untouched && open && <p className="hint">Find a block for step 1 and drag it up here</p>
       )}
     </div>
   )

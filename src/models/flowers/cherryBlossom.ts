@@ -46,7 +46,7 @@ const tall = twig(3, 0.5, -1.5, 100)
 const mid = twig(2, 3.5, 0.5, 325)
 
 export default defineFlower({ id: 'cherry-blossom', name: 'Cherry blossom', level: 6 }, [
-  { title: 'Base', pieces: all({ partType: 'plate4x4', color: 'charcoal' }, troughPlates(base)) },
+  { title: 'Base', bag: 'Trough', pieces: all({ partType: 'plate4x4', color: 'charcoal' }, troughPlates(base)) },
   {
     title: 'Trough',
     pieces: [
@@ -55,11 +55,11 @@ export default defineFlower({ id: 'cherry-blossom', name: 'Cherry blossom', leve
     ],
   },
   { title: 'Soil', pieces: all({ partType: 'plate4x4', color: 'soil' }, troughPlates(soil)) },
-  { title: 'First twig', pieces: low.stem },
+  { title: 'First twig', bag: 'First blossom', pieces: low.stem },
   { title: 'First blossom', pieces: low.petals },
-  { title: 'Second twig', pieces: [...low.centre, ...mid.stem] },
+  { title: 'Second twig', bag: 'Second blossom', pieces: [...low.centre, ...mid.stem] },
   { title: 'Second blossom', pieces: mid.petals },
-  { title: 'Tallest twig', pieces: [...mid.centre, ...tall.stem] },
+  { title: 'Tallest twig', bag: 'Tallest blossom', pieces: [...mid.centre, ...tall.stem] },
   { title: 'Last blossom', pieces: tall.petals },
   { title: 'Pollen', pieces: tall.centre },
 ])

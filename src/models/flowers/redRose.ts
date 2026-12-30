@@ -47,6 +47,7 @@ const inner = all(
 export default defineFlower({ id: 'red-rose', name: 'Red rose', level: 5 }, [
   {
     title: 'Pot',
+    bag: 'Pot',
     pieces: [
       { partType: 'plate4x4', color: 'sand', ...at(base) },
       { partType: 'jumper2x2', color: 'charcoal', ...at(foot) },
@@ -63,6 +64,7 @@ export default defineFlower({ id: 'red-rose', name: 'Red rose', level: 5 }, [
   },
   {
     title: 'Lower stem',
+    bag: 'Stem',
     pieces: [
       { ...green, ...at(rodLow) },
       { ...leaf, ...at(leafA, degrees(-20)) },
@@ -78,9 +80,9 @@ export default defineFlower({ id: 'red-rose', name: 'Red rose', level: 5 }, [
       { ...green, ...at(rodHigh) },
     ],
   },
-  { title: 'Sepals', pieces: [{ partType: 'round2x2', color: 'leaf', ...at(calyx) }, ...sepals] },
+  { title: 'Sepals', bag: 'Outer rose', pieces: [{ partType: 'round2x2', color: 'leaf', ...at(calyx) }, ...sepals] },
   { title: 'Outer petals', pieces: [{ partType: 'round2x2', color: 'scarlet', ...at(hubs[0]) }, ...outer] },
-  { title: 'Middle petals', pieces: [{ partType: 'round2x2', color: 'scarlet', ...at(hubs[1]) }, ...middle] },
+  { title: 'Middle petals', bag: 'Heart of the rose', pieces: [{ partType: 'round2x2', color: 'scarlet', ...at(hubs[1]) }, ...middle] },
   { title: 'Inner petals', pieces: [{ partType: 'round2x2', color: 'scarlet', ...at(hubs[2]) }, ...inner] },
   { title: 'Rosebud', pieces: [{ partType: 'bud2x2', color: 'scarlet', ...at(bud) }] },
 ])

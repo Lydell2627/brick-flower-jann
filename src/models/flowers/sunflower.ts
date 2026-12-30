@@ -32,7 +32,7 @@ const petals = all(
 const seedPieces = all({ partType: 'roundPlate1x1', color: 'clay' }, rim(seeds))
 
 export default defineFlower({ id: 'sunflower', name: 'Sunflower', level: 4 }, [
-  { title: 'Base', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(base, 4)) },
+  { title: 'Base', bag: 'Pot', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(base, 4)) },
   {
     title: 'Pot',
     pieces: [
@@ -50,6 +50,7 @@ export default defineFlower({ id: 'sunflower', name: 'Sunflower', level: 4 }, [
   },
   {
     title: 'Lower stem',
+    bag: 'Stem',
     pieces: [
       { ...green, ...at(rodLow) },
       { ...leaf, ...at(leafA, degrees(-20)) },
@@ -72,10 +73,11 @@ export default defineFlower({ id: 'sunflower', name: 'Sunflower', level: 4 }, [
       { partType: 'round4x4', color: 'leaf', ...at(hub) },
     ],
   },
-  { title: 'Petals', pieces: petals.slice(0, 5) },
+  { title: 'Petals', bag: 'Petals', pieces: petals.slice(0, 5) },
   { title: 'More petals', pieces: petals.slice(5) },
   {
     title: 'Seed disc',
+    bag: 'Flower centre',
     pieces: [{ partType: 'roundPlate4x4', color: 'soil', ...at(disc) }, ...seedPieces.slice(0, 4)],
   },
   {

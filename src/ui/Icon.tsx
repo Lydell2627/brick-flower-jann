@@ -11,6 +11,7 @@ const PATHS = {
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   check: 'm5 12.5 4.5 4.5L19 7.5',
   picture: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14',
+  shake: 'M9 5h6v14H9zM5 8v8M19 8v8M1.5 10.5v3M22.5 10.5v3',
   close: 'm6 6 12 12M18 6 6 18',
 } as const
 

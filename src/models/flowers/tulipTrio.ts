@@ -50,7 +50,7 @@ const right = tulip({ color: 'magenta', rods: 3, x: 3.5, z: 0.5, leaves: [-20, 6
 const back = tulip({ color: 'scarlet', rods: 4, x: -0.5, z: -1.5, leaves: [100, 150] })
 
 export default defineFlower({ id: 'tulip-trio', name: 'Tulip trio', level: 7 }, [
-  { title: 'Base', pieces: all({ partType: 'plate4x4', color: 'teal' }, troughPlates(base)) },
+  { title: 'Base', bag: 'Trough', pieces: all({ partType: 'plate4x4', color: 'teal' }, troughPlates(base)) },
   {
     title: 'Trough',
     pieces: [
@@ -59,10 +59,10 @@ export default defineFlower({ id: 'tulip-trio', name: 'Tulip trio', level: 7 }, 
     ],
   },
   { title: 'Soil', pieces: all({ partType: 'plate4x4', color: 'soil' }, troughPlates(soil)) },
-  { title: 'First tulip', pieces: [...left.stem, ...left.head] },
+  { title: 'First tulip', bag: 'Orange tulip', pieces: [...left.stem, ...left.head] },
   { title: 'Orange petals', pieces: left.petals },
-  { title: 'Second tulip', pieces: [...right.stem, ...right.head] },
+  { title: 'Second tulip', bag: 'Pink tulip', pieces: [...right.stem, ...right.head] },
   { title: 'Pink petals', pieces: right.petals },
-  { title: 'Tallest tulip', pieces: [...back.stem, ...back.head] },
+  { title: 'Tallest tulip', bag: 'Red tulip', pieces: [...back.stem, ...back.head] },
   { title: 'Red petals', pieces: back.petals },
 ])

@@ -1,9 +1,11 @@
 import { useEffect, useMemo } from 'react'
-import { blocksOf, stepBlocks, type Block } from '../models/partsList'
+import { bagBlocks, isBlock, stepBlocks, type Block } from '../models/partsList'
+import { blocksLeft, piecesLeft } from '../models/progress'
 import { partDefinition } from '../parts/catalog'
 import { blockPhoto, stepPhoto } from '../scene/photos'
 import { useBookStore } from '../state/bookStore'
-import { useFlower, useStep } from '../state/buildStore'
+import { useBag, useBuildStore, useFlower, useStep } from '../state/buildStore'
+import { BagArt } from './BagArt'
 import { Icon } from './Icon'
 import { useInset } from './useInset'
 
@@ -67,14 +69,24 @@ export function Book() {
 
 function StepPage({ step }: { step: number }) {
   const flower = useFlower()
+  const placed = useBuildStore((state) => state.placed)
+  const left = piecesLeft(flower, placed, { first: step, last: step })
+  const bag = flower.bags.find(({ first, last }) => step >= first && step <= last)!
   const photo = useMemo(() => stepPhoto(flower, step), [flower, step])
   return (
     <>
       <div className="page-title">
         <span className="step-number">{step + 1}</span>
         <h2>{flower.steps[step]}</h2>
+        <span className="page-bag" title={`From bag ${bag.number}, ${bag.name}`}>
+          <BagArt number={bag.number} />
+          <span className="hidden">From bag {bag.number}</span>
+        </span>
       </div>
-      <BlockList blocks={stepBlocks(flower, step)} />
+      <BlockList
+        blocks={stepBlocks(flower, step)}
+        isDone={(block) => !left.some((piece) => isBlock(piece, block))}
+      />
       <div className="step-photo">
         <img src={photo.src} data-cropped={photo.cropped} alt={`The build after step ${step + 1}`} />
         {photo.tags.map((tag) => (
@@ -92,9 +104,17 @@ function ListPage() {
   return (
     <>
       <div className="page-title">
-        <h2>All blocks</h2>
+        <h2>What’s in the bags</h2>
       </div>
-      <BlockList blocks={blocksOf(flower)} named />
+      {flower.bags.map((bag) => (
+        <section key={bag.number} className="bag-list">
+          <h3>
+            <BagArt number={bag.number} />
+            {bag.name}
+          </h3>
+          <BlockList blocks={bagBlocks(flower, bag)} named />
+        </section>
+      ))}
     </>
   )
 }
@@ -114,20 +134,45 @@ function LastPage() {
   )
 }
 
-function BlockList({ blocks, named = false }: { blocks: readonly Block[]; named?: boolean }) {
-  const find = useBookStore((state) => state.find)
+interface BlockListProps {
+  blocks: readonly Block[]
+  named?: boolean
+  /** Ticks off blocks that are already on the build. */
+  isDone?: (block: Block) => boolean
+}
+
+function BlockList({ blocks, named = false, isDone }: BlockListProps) {
+  const flower = useFlower()
+  const { bag, open } = useBag()
+  const point = ({ number }: Block) => {
+    const { placed, tell } = useBuildStore.getState()
+    useBookStore.getState().find(number)
+    if (!bag) return
+    if (open && blocksLeft(flower, placed, number) > 0) return
+    const next = flower.bags.find((other) =>
+      other.number >= bag.number && bagBlocks(flower, other).some((block) => block.number === number),
+    )
+    tell(
+      !next || (open && next === bag)
+        ? 'Those are all on the build already'
+        : next === bag
+          ? `Open bag ${bag.number} first`
+          : `That one is in bag ${next.number}`,
+    )
+  }
   return (
     <ul className="block-list" data-named={named}>
       {blocks.map((block) => (
         <li key={block.number}>
           <button
             type="button"
-            onClick={() => find(block.number)}
-            aria-label={`Find block ${block.number} in the tray, ${partDefinition(block.partType).label}, ${block.count} needed`}
+            data-done={isDone?.(block)}
+            onClick={() => point(block)}
+            aria-label={`Find block ${block.number} in the pile, ${partDefinition(block.partType).label}, ${block.count} needed`}
           >
             <img src={blockPhoto(block)} alt="" />
             <b className="tag">{block.number}</b>
-            <span className="block-count">{block.count}×</span>
+            <span className="block-count">{isDone?.(block) ? <Icon name="check" /> : `${block.count}×`}</span>
             {named && <span className="block-name">{partDefinition(block.partType).label}</span>}
           </button>
         </li>

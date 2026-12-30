@@ -6,6 +6,8 @@
   --well: #f4f2f6;
   --line: #e7e3ea;
   --accent: #e2484e;
+  /* Height of the mat the blocks are tipped out on. */
+  --mat: clamp(172px, 25vh, 216px);
   --shadow: 0 1px 2px rgb(44 36 48 / 0.08), 0 3px 12px rgb(44 36 48 / 0.09);
 }
 
@@ -186,6 +188,28 @@ progress::-moz-progress-bar {
   background: var(--accent);
 }
 
+.bag-bars {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+
+.bag-bars span {
+  flex-basis: 0;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.bag-bars i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
 .step-card {
   display: flex;
   align-items: center;
@@ -206,26 +230,51 @@ progress::-moz-progress-bar {
 .step-card-blocks {
   display: flex;
   flex: 1;
-  gap: 10px;
+  gap: 4px 8px;
   min-width: 0;
 }
 
 .step-card-block {
   position: relative;
-  display: flex;
-  align-items: center;
-  font-size: 14px;
+  display: grid;
+  flex: 0 1 46px;
+  justify-items: center;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 16px;
 }
 
 .step-card-block img {
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  max-width: 42px;
+  aspect-ratio: 1;
 }
 
 .step-card-block .tag {
   position: absolute;
-  top: -2px;
-  left: -4px;
+  top: -3px;
+  left: -3px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+[data-done='true'] img {
+  opacity: 0.35;
+}
+
+.step-card-block > span:last-child {
+  height: 16px;
+}
+
+.step-card-block .icon,
+.block-count .icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  stroke-width: 3.4;
 }
 
 .step-card-open {
@@ -245,74 +294,287 @@ progress::-moz-progress-bar {
   border-top: 1px solid var(--line);
 }
 
-.tray ul {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 10px 12px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  list-style: none;
-  scrollbar-width: none;
+.tray[data-finished='false'] {
+  height: calc(var(--mat) + env(safe-area-inset-bottom));
 }
 
-.tray-block {
+/* A sealed bag: the whole strip tears it open. */
+
+.sealed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 4vw, 18px);
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  animation: bag-in 0.45s 0.25s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+
+.bag-stack {
+  position: relative;
+  flex: none;
+  width: clamp(88px, 29vw, 124px);
+  transition: rotate 0.2s ease;
+}
+
+.sealed:hover .bag-stack {
+  rotate: -2deg;
+}
+
+.sealed:active .bag-stack {
+  rotate: 2deg;
+}
+
+.bag-stack .bag-art {
   position: relative;
   display: block;
-  width: 76px;
-  height: 84px;
-  transition: transform 0.12s ease;
-  padding: 0 0 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--well);
-  /* Sideways swipes scroll the tray; any other way pulls the block out. */
-  touch-action: pan-x;
+  width: 90%;
+}
+
+.bag-stack .bag-art:not(:last-child) {
+  position: absolute;
+  top: 12px;
+  left: 15%;
+  width: 84%;
+  rotate: 5deg;
+  filter: brightness(0.93);
+}
+
+.bag-stack .bag-art:nth-last-child(3) {
+  left: 23%;
+  rotate: 10deg;
+  filter: brightness(0.86);
+}
+
+.sealed-about {
+  display: grid;
+  justify-items: start;
+  line-height: 1.25;
+}
+
+.sealed-about strong {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.sealed-about .button {
+  min-height: 44px;
+  margin-top: 10px;
+}
+
+.quiet {
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.sealed-makes {
+  flex: 0 1 132px;
+  min-width: 0;
+  aspect-ratio: 1;
+}
+
+.sealed-makes img {
+  display: block;
+  width: 100%;
+}
+
+.bag-art {
+  overflow: visible;
+}
+
+.bag-paper {
+  fill: #e0bd90;
+}
+
+.bag-strip {
+  fill: #d4ad7c;
+}
+
+.bag-crease {
+  fill: none;
+  stroke: #c69d6a;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.bag-shine {
+  fill: #ebcfa8;
+}
+
+.bag-shade {
+  fill: #c69d6a;
+  opacity: 0.4;
+}
+
+.bag-art text {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 9;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 62px;
+  font-weight: 900;
+}
+
+/* The mat, with the blocks from one bag loose on it. */
+
+.mat {
+  position: relative;
+  height: 100%;
+  /* Every finger on the mat is moving blocks, never the page. */
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-.tray-block:not(:disabled) {
   cursor: grab;
 }
 
-.tray-block img {
-  display: block;
-  width: 68px;
-  height: 68px;
-  margin: 2px auto 0;
+.mat:active {
+  cursor: grabbing;
+}
+
+.loose {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* The mat works out which block is under the pointer, by its shape. */
   pointer-events: none;
+  transition:
+    translate 0.34s cubic-bezier(0.3, 1.25, 0.5, 1),
+    scale 0.14s ease-out;
 }
 
-.tray-block:active {
-  transform: scale(0.95);
+.loose canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.tray-block[aria-pressed='true'] {
-  outline: 3px solid var(--accent);
-  outline-offset: -1px;
+.loose span {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.tray-block[aria-pressed='true'] img {
-  opacity: 0.45;
+.loose[data-state='pushing'] {
+  scale: 1.1;
+  transition: scale 0.14s ease-out;
 }
 
-.tray-block .tag,
-.block-list .tag {
+.loose[data-state='raised'] {
+  scale: 1.18;
+}
+
+.loose[data-state='raised'] canvas {
+  filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 2px var(--accent));
+}
+
+.loose[data-state='gone'] {
+  opacity: 0;
+}
+
+.loose .tag {
   position: absolute;
-  top: 5px;
-  left: 5px;
+  top: -2px;
+  left: -2px;
+  box-shadow: 0 0 0 2px var(--surface);
 }
 
-.block-count {
+.shake {
   position: absolute;
-  right: 8px;
-  bottom: 4px;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
+  z-index: 90;
+  right: 10px;
+  bottom: 10px;
+}
+
+.shake:active .icon {
+  rotate: 90deg;
+}
+
+/* The bag being torn, tipped over the mat and shaken empty. */
+
+.emptying {
+  position: absolute;
+  z-index: 95;
+  top: 50%;
+  left: 50%;
+  width: 112px;
+  margin: -67px -56px;
+  pointer-events: none;
+  animation: tip-out 1.55s ease-in-out forwards;
+}
+
+.emptying .bag-art {
+  display: block;
+}
+
+.emptying .bag-strip {
+  transform-box: fill-box;
+  transform-origin: 0 100%;
+  animation: tear-off 0.5s 0.14s ease-in forwards;
+}
+
+@keyframes tip-out {
+  0% {
+    transform: translate(-90px, 0);
+  }
+  6% {
+    transform: translate(-90px, 0) rotate(-5deg);
+  }
+  12% {
+    transform: translate(-90px, 0) rotate(5deg);
+  }
+  18% {
+    transform: translate(-90px, -6px) rotate(-3deg);
+  }
+  38% {
+    transform: translate(0, -118px) rotate(168deg);
+  }
+  46% {
+    transform: translate(0, -126px) rotate(188deg);
+  }
+  54% {
+    transform: translate(0, -116px) rotate(172deg);
+  }
+  62% {
+    transform: translate(0, -126px) rotate(188deg);
+  }
+  70% {
+    transform: translate(0, -116px) rotate(174deg);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(0, -124px) rotate(180deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -190px) rotate(196deg) scale(0.8);
+  }
+}
+
+@keyframes tear-off {
+  30% {
+    transform: rotate(14deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(46px, -54px) rotate(74deg);
+  }
+}
+
+@keyframes bag-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(3deg);
+  }
 }
 
 /* Ending */
@@ -630,12 +892,49 @@ progress::-moz-progress-bar {
   text-underline-offset: 4px;
 }
 
+.block-list .tag {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+}
+
+.block-count {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Which bag a page's blocks come from. */
+.page-bag {
+  width: 34px;
+  margin-left: auto;
+}
+
+.page-bag .bag-art,
+.bag-list .bag-art {
+  display: block;
+  width: 34px;
+}
+
+.bag-list h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
 /* Messages */
 
 .notice-area {
   position: fixed;
   right: 0;
-  bottom: calc(118px + env(safe-area-inset-bottom));
+  bottom: calc(var(--mat) + 14px + env(safe-area-inset-bottom));
   left: 0;
   display: flex;
   justify-content: center;
@@ -701,13 +1000,8 @@ progress::-moz-progress-bar {
     padding-inline: 20px;
   }
 
-  .tray ul {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .notice-area {
-    bottom: 220px;
+  .sealed {
+    gap: 32px;
   }
 }
 

@@ -3,8 +3,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { play } from '../audio/sounds'
 import { FLOWERS } from '../models'
-import { blocksLeft, currentStep, isNeeded, openSpots, restore } from '../models/progress'
-import type { FlowerModel } from '../models/types'
+import { blocksLeft, currentBag, currentStep, isNeeded, openSpots, piecesLeft, restore } from '../models/progress'
+import type { Bag, FlowerModel } from '../models/types'
 
 export interface Point {
   x: number
@@ -34,6 +34,8 @@ interface BuildState extends Build {
   shelf: Readonly<Record<string, Build>>
   /** Ids of every level completed at least once, even if since taken apart. */
   finished: readonly string[]
+  /** Number of the last bag opened by hand. A bag with blocks already used counts as open too. */
+  openedBag: number
   /** Counts completions in this visit; the ending plays while it is above zero. */
   celebration: number
   /** Number of the block in hand. */
@@ -44,11 +46,14 @@ interface BuildState extends Build {
   arrival: { id: string; from: number } | null
   notice: Notice | null
   openLevel: (flower: FlowerModel) => void
+  openBag: (number: number) => void
   pickUp: (number: number, pointer?: Point) => void
   movePointer: (pointer: Point) => void
   putDown: () => void
   place: (id: string, from: number, keepHolding?: boolean) => void
   refuse: (number: number) => void
+  /** Shows a short message. */
+  tell: (text: string) => void
   undo: () => void
   startOver: () => void
 }
@@ -71,12 +76,19 @@ export const useBuildStore = create<BuildState>()(
       flower: FLOWERS[0]!,
       shelf: {},
       finished: [],
+      openedBag: 0,
 
       openLevel: (next) => {
         const { flower, placed, cleared, shelf } = get()
         if (next === flower) return
         const saved = { ...shelf, [flower.id]: { placed, cleared } }
-        set({ ...AT_REST, ...(saved[next.id] ?? EMPTY), shelf: saved, flower: next })
+        set({ ...AT_REST, ...(saved[next.id] ?? EMPTY), shelf: saved, flower: next, openedBag: 0 })
+      },
+
+      openBag: (number) => {
+        play('tear')
+        play('pour', 0.62)
+        set({ openedBag: number, notice: null })
       },
 
       pickUp: (number, pointer) => {
@@ -120,10 +132,11 @@ export const useBuildStore = create<BuildState>()(
         const { flower, placed } = get()
         play('refuse')
         const text = isNeeded(flower, placed, number)
-          ? `Block ${number} goes on later in this step`
-          : `Block ${number} isn’t in this step. Check the book`
+          ? 'That one goes on later in this step'
+          : 'Not that one yet. Look at the step again'
         set({ held: null, pointer: null, notice: notice(text, number) })
       },
+      tell: (text) => set({ notice: notice(text) }),
 
       undo: () => {
         const { placed, cleared } = get()
@@ -137,7 +150,7 @@ export const useBuildStore = create<BuildState>()(
         const { placed } = get()
         if (placed.length === 0) return
         play('lift')
-        set({ ...AT_REST, placed: [], cleared: placed, notice: notice('Taken apart. Undo puts it back') })
+        set({ ...AT_REST, openedBag: 0, placed: [], cleared: placed, notice: notice('Taken apart. Undo puts it back') })
       },
     }),
     {
@@ -183,6 +196,19 @@ function loadFirstVersion(flower: FlowerModel): Partial<Build> | undefined {
 }
 
 export const useFlower = () => useBuildStore((state) => state.flower)
+
+/** The bag being built from, or null at the end; and whether it has been opened. */
+export function useBag(): { bag: Bag | null; open: boolean } {
+  const flower = useFlower()
+  const placed = useBuildStore((state) => state.placed)
+  const openedBag = useBuildStore((state) => state.openedBag)
+  return useMemo(() => {
+    const bag = currentBag(flower, placed)
+    if (!bag) return { bag, open: false }
+    const started = piecesLeft(flower, placed, bag).length < piecesLeft(flower, [], bag).length
+    return { bag, open: started || openedBag >= bag.number }
+  }, [flower, placed, openedBag])
+}
 
 export const useStep = () => useBuildStore((state) => currentStep(state.flower, state.placed))
 

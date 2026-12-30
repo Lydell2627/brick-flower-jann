@@ -44,10 +44,10 @@ const wall = (y: number, color: 'violet' | 'lilac', mirrored = false) => [
 ]
 
 export default defineFlower({ id: 'grand-dahlia', name: 'Grand dahlia', level: 9 }, [
-  { title: 'Base', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(base, 4)) },
+  { title: 'Base', bag: 'Planter', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(base, 4)) },
   { title: 'Planter wall', pieces: wall(walls[0], 'violet') },
   { title: 'Second layer', pieces: wall(walls[1], 'lilac', true) },
-  { title: 'Third layer', pieces: wall(walls[2], 'violet') },
+  { title: 'Third layer', bag: 'Rim and soil', pieces: wall(walls[2], 'violet') },
   {
     title: 'Soil',
     pieces: [
@@ -57,6 +57,7 @@ export default defineFlower({ id: 'grand-dahlia', name: 'Grand dahlia', level: 9
   },
   {
     title: 'Lower stem',
+    bag: 'Stem',
     pieces: [
       { ...green, ...at(rodLow) },
       { ...leaf, ...at(leafA, degrees(-20)) },
@@ -79,20 +80,23 @@ export default defineFlower({ id: 'grand-dahlia', name: 'Grand dahlia', level: 9
       { partType: 'round4x4', color: 'leaf', ...at(hubs[0]) },
     ],
   },
-  { title: 'Outer petals', pieces: outer.slice(0, 5) },
+  { title: 'Outer petals', bag: 'Outer petals', pieces: outer.slice(0, 5) },
   { title: 'More outer petals', pieces: outer.slice(5) },
   {
     title: 'Middle petals',
+    bag: 'Middle petals',
     pieces: [{ partType: 'round4x4', color: 'plum', ...at(hubs[1]) }, ...middle.slice(0, 5)],
   },
   { title: 'More middle petals', pieces: middle.slice(5) },
   {
     title: 'Inner petals',
+    bag: 'Inner petals',
     pieces: [{ partType: 'round4x4', color: 'violet', ...at(hubs[2]) }, ...inner.slice(0, 5)],
   },
   { title: 'More inner petals', pieces: inner.slice(5) },
   {
     title: 'Seed disc',
+    bag: 'Flower centre',
     pieces: [{ partType: 'roundPlate4x4', color: 'soil', ...at(disc) }, ...seedPieces.slice(0, 4)],
   },
   {

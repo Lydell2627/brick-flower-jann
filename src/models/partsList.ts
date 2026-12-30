@@ -1,6 +1,6 @@
 import type { ColorName } from '../materials/palette'
 import type { PartType } from '../parts/catalog'
-import type { FlowerModel, PieceData } from './types'
+import type { Bag, FlowerModel, PieceData } from './types'
 
 /** One kind of block: a shape in a colour, with the number the book calls it by. */
 export interface Block {
@@ -35,8 +35,13 @@ export const blockOf = (model: FlowerModel, piece: PieceData): Block =>
   blocksOf(model).find((block) => isBlock(piece, block))!
 
 /** The blocks one step uses; `count` is how many that step needs. */
-export function stepBlocks(model: FlowerModel, step: number): Block[] {
-  const pieces = model.pieces.filter((piece) => piece.step === step)
+export const stepBlocks = (model: FlowerModel, step: number) => blocksBetween(model, step, step)
+
+/** The blocks in one bag; `count` is how many it holds. */
+export const bagBlocks = (model: FlowerModel, { first, last }: Bag) => blocksBetween(model, first, last)
+
+function blocksBetween(model: FlowerModel, first: number, last: number): Block[] {
+  const pieces = model.pieces.filter(({ step }) => step >= first && step <= last)
   return blocksOf(model)
     .map((block) => ({ ...block, count: pieces.filter((piece) => isBlock(piece, block)).length }))
     .filter((block) => block.count > 0)

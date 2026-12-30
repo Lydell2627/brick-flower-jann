@@ -4,6 +4,7 @@ import { stepPhoto } from '../scene/photos'
 import { useBuildStore, useLevels, type LevelStatus } from '../state/buildStore'
 import { useViewStore } from '../state/viewStore'
 import { Icon } from './Icon'
+import { inTurn } from './inTurn'
 import { SoundButton } from './SoundButton'
 
 export function Levels() {
@@ -25,25 +26,9 @@ export function Levels() {
   )
 }
 
-const waiting = new Set<() => void>()
-
-/** Takes one picture per turn of the event loop, so the page can draw and respond in between. */
-function takeNext() {
-  const [take] = waiting
-  if (!take) return
-  waiting.delete(take)
-  take()
-  setTimeout(takeNext)
-}
-
 function LevelPhoto({ flower }: { flower: FlowerModel }) {
   const [src, setSrc] = useState<string>()
-  useEffect(() => {
-    const take = () => setSrc(stepPhoto(flower, flower.steps.length).src)
-    if (waiting.size === 0) setTimeout(takeNext)
-    waiting.add(take)
-    return () => void waiting.delete(take)
-  }, [flower])
+  useEffect(() => inTurn(() => setSrc(stepPhoto(flower, flower.steps.length).src)), [flower])
   return src && <img src={src} alt="" />
 }
 
@@ -57,7 +42,7 @@ function LevelCard({ flower, placed, finished, open }: LevelStatus) {
     ? `Finish level ${flower.level - 1} first`
     : placed > 0 && placed < total
       ? `${placed} of ${total} blocks`
-      : `${total} blocks`
+      : `${total} blocks in ${flower.bags.length} bags`
   return (
     <button type="button" className="level-card" disabled={!open} onClick={start}>
       <span className="level-photo">

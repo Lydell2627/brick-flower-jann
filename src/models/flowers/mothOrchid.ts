@@ -33,6 +33,7 @@ const tongue = around(0, 0.1)
 export default defineFlower({ id: 'moth-orchid', name: 'Moth orchid', level: 2 }, [
   {
     title: 'Pot',
+    bag: 'Pot',
     pieces: [
       { partType: 'plate4x4', color: 'charcoal', ...at(base) },
       { partType: 'jumper2x2', color: 'charcoal', ...at(foot) },
@@ -48,6 +49,7 @@ export default defineFlower({ id: 'moth-orchid', name: 'Moth orchid', level: 2 }
   },
   {
     title: 'Leaves',
+    bag: 'Leaves and stem',
     pieces: [
       { ...leaf, ...at(leafA, degrees(-25)) },
       { ...leaf, ...at(leafB, degrees(155)) },
@@ -56,6 +58,7 @@ export default defineFlower({ id: 'moth-orchid', name: 'Moth orchid', level: 2 }
   { title: 'Tall stem', pieces: all(green, rods.map((y) => at(y))) },
   {
     title: 'Back petals',
+    bag: 'Flower',
     pieces: [
       { partType: 'round2x2', color: 'magenta', ...at(hub) },
       ...all({ partType: 'petalPointed', color: 'blush' }, back),

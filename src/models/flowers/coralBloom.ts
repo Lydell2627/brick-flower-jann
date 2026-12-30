@@ -47,7 +47,7 @@ const green = { partType: 'stemRod', color: 'stem' } as const
 const leaf = { partType: 'leaf', color: 'leaf' } as const
 
 export default defineFlower({ id: 'coral-bloom', name: 'Coral bloom', level: 8 }, [
-  { title: 'Base', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(tray, 4)) },
+  { title: 'Base', bag: 'Planter', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(tray, 4)) },
   {
     title: 'Planter wall',
     pieces: [
@@ -71,6 +71,7 @@ export default defineFlower({ id: 'coral-bloom', name: 'Coral bloom', level: 8 }
   },
   {
     title: 'Lower stem',
+    bag: 'Stem',
     pieces: [
       { ...green, ...at(rodLow) },
       { ...leaf, ...at(leafA, degrees(-20)) },
@@ -93,15 +94,17 @@ export default defineFlower({ id: 'coral-bloom', name: 'Coral bloom', level: 8 }
       { partType: 'round4x4', color: 'leaf', ...at(hubLow) },
     ],
   },
-  { title: 'Outer petals', pieces: outerPetals.slice(0, 5) },
+  { title: 'Outer petals', bag: 'Outer petals', pieces: outerPetals.slice(0, 5) },
   { title: 'More outer petals', pieces: outerPetals.slice(5) },
   {
     title: 'Inner petals',
+    bag: 'Inner petals',
     pieces: [{ partType: 'round4x4', color: 'coral', ...at(hubHigh) }, ...innerPetals.slice(0, 5)],
   },
   { title: 'More inner petals', pieces: innerPetals.slice(5) },
   {
     title: 'Seed disc',
+    bag: 'Flower centre',
     pieces: [{ partType: 'roundPlate4x4', color: 'soil', ...at(seedDisc) }, ...seedPieces.slice(0, 4)],
   },
   {

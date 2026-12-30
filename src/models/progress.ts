@@ -1,6 +1,6 @@
 import { isSupported } from './joints'
 import { blocksOf, isBlock } from './partsList'
-import type { FlowerModel, PieceData } from './types'
+import type { Bag, FlowerModel, PieceData } from './types'
 
 /** The step being built, or `steps.length` once every piece is on. */
 export function currentStep(model: FlowerModel, placed: readonly string[]): number {
@@ -35,10 +35,28 @@ export function isNeeded(model: FlowerModel, placed: readonly string[], number: 
   return !!block && stepRemainder(model, placed).some((piece) => isBlock(piece, block))
 }
 
-/** How many of each block are left in the tray, by block number. */
+/** The bag the current step's blocks are in, or null once every piece is on. */
+export function currentBag(model: FlowerModel, placed: readonly string[]): Bag | null {
+  const step = currentStep(model, placed)
+  return model.bags.find(({ first, last }) => step >= first && step <= last) ?? null
+}
+
+/** Pieces of a stretch of steps that are not on the build yet. */
+export function piecesLeft(
+  model: FlowerModel,
+  placed: readonly string[],
+  { first, last }: Pick<Bag, 'first' | 'last'>,
+): PieceData[] {
+  const done = new Set(placed)
+  return model.pieces.filter(({ id, step }) => step >= first && step <= last && !done.has(id))
+}
+
+/** How many of a block are still to be used from the current bag. */
 export function blocksLeft(model: FlowerModel, placed: readonly string[], number: number): number {
-  const block = blocksOf(model)[number - 1]!
-  return block.count - placedPieces(model, placed).filter((piece) => isBlock(piece, block)).length
+  const block = blocksOf(model)[number - 1]
+  const bag = currentBag(model, placed)
+  if (!block || !bag) return 0
+  return piecesLeft(model, placed, bag).filter((piece) => isBlock(piece, block)).length
 }
 
 /** The longest start of a saved build that is still valid, in case the model has changed since. */

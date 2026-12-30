@@ -17,6 +17,17 @@ export interface PieceData extends Placement {
   step: number
 }
 
+/** A sealed bag holding the blocks for one chunk of the build. */
+export interface Bag {
+  /** Printed on the bag, from 1. */
+  number: number
+  /** What its blocks make. */
+  name: string
+  /** The steps it has the blocks for, first to last. */
+  first: number
+  last: number
+}
+
 export interface FlowerModel {
   id: string
   /** Place in the run of levels, from 1. */
@@ -24,6 +35,8 @@ export interface FlowerModel {
   name: string
   /** Step titles, in build order. */
   steps: readonly string[]
+  /** In build order, covering every step. */
+  bags: readonly Bag[]
   /** In build order: each piece must attach to the table or to an earlier piece. */
   pieces: readonly PieceData[]
 }
@@ -31,6 +44,8 @@ export interface FlowerModel {
 /** What a flower file writes for one step. Ids and step numbers are filled in. */
 export interface StepSpec {
   title: string
+  /** Starts a new bag with this name. Steps without one share the bag before. */
+  bag?: string
   pieces: readonly (Placement & Pick<PieceData, 'partType' | 'color'>)[]
 }
 
@@ -41,5 +56,11 @@ export function defineFlower(
   const pieces = steps.flatMap((step, stepIndex) =>
     step.pieces.map((piece, i) => ({ ...piece, id: `${stepIndex + 1}-${i + 1}`, step: stepIndex })),
   )
-  return { id, name, level, steps: steps.map((step) => step.title), pieces }
+  const bags: Bag[] = []
+  steps.forEach(({ title, bag }, step) => {
+    const current = bags.at(-1)
+    if (current && !bag) current.last = step
+    else bags.push({ number: bags.length + 1, name: bag ?? title, first: step, last: step })
+  })
+  return { id, name, level, bags, steps: steps.map((step) => step.title), pieces }
 }

@@ -29,6 +29,7 @@ const seedPieces = all({ partType: 'roundPlate1x1', color: 'tangerine' }, rim(se
 export default defineFlower({ id: 'pink-daisy', name: 'Pink daisy', level: 3 }, [
   {
     title: 'Pot',
+    bag: 'Pot',
     pieces: [
       { partType: 'plate4x4', color: 'sand', ...at(base) },
       { partType: 'jumper2x2', color: 'violet', ...at(foot) },
@@ -44,6 +45,7 @@ export default defineFlower({ id: 'pink-daisy', name: 'Pink daisy', level: 3 }, 
   },
   {
     title: 'Stem',
+    bag: 'Stem',
     pieces: [
       { ...green, ...at(rodLow) },
       { ...leaf, ...at(leafA, degrees(-20)) },
@@ -58,10 +60,11 @@ export default defineFlower({ id: 'pink-daisy', name: 'Pink daisy', level: 3 }, 
       { partType: 'round4x4', color: 'magenta', ...at(hub) },
     ],
   },
-  { title: 'Petals', pieces: petals.slice(0, 7) },
+  { title: 'Petals', bag: 'Petals', pieces: petals.slice(0, 7) },
   { title: 'More petals', pieces: petals.slice(7) },
   {
     title: 'Flower centre',
+    bag: 'Flower centre',
     pieces: [{ partType: 'roundPlate4x4', color: 'sunshine', ...at(disc) }, ...seedPieces.slice(0, 4)],
   },
   {
