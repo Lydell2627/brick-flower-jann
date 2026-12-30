@@ -1,4 +1,22 @@
-import type { Placement } from './types'
+import type { Placement, StepSpec } from './types'
+
+type Look = Pick<StepSpec['pieces'][number], 'partType' | 'color'>
+
+/** The same part in several places. */
+export const all = (look: Look, placements: readonly Placement[]) =>
+  placements.map((placement) => ({ ...look, ...placement }))
+
+/** Heights are stacked, not typed: each call returns where the last level ended. */
+export function stack(): (height: number) => number {
+  let top = 0
+  return (height) => {
+    const y = top
+    top += height
+    return y
+  }
+}
+
+export const degrees = (angle: number) => (angle * Math.PI) / 180
 
 /** Straight up from the centre line. */
 export function at(y: number, turn = 0): Placement {
@@ -55,4 +73,11 @@ export function quad(y: number, size: number): Placement[] {
     position: [(sx! * size) / 2, y, (sz! * size) / 2],
     rotation: [0, 0, 0],
   }))
+}
+
+/** The eight outer studs of a 4x4 round plate: a ring of four, turned each way. */
+export function rim(y: number): Placement[] {
+  const radius = Math.hypot(1.5, 0.5)
+  const turn = Math.atan2(0.5, 1.5) / (Math.PI / 2)
+  return [-turn, turn].flatMap((stagger) => ring({ count: 4, radius, y, stagger }))
 }

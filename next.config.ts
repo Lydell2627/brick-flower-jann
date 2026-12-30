@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: lanAddresses,
   // CLAUDE.md already covers this project; don't generate an AGENTS.md as well.
   agentRules: false,
+  experimental: { agentUpgrade: false },
+  // The badge would sit on top of the block tray.
+  devIndicators: false,
 }
 
 export default nextConfig

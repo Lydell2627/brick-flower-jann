@@ -19,6 +19,8 @@ export interface PieceData extends Placement {
 
 export interface FlowerModel {
   id: string
+  /** Place in the run of levels, from 1. */
+  level: number
   name: string
   /** Step titles, in build order. */
   steps: readonly string[]
@@ -32,9 +34,12 @@ export interface StepSpec {
   pieces: readonly (Placement & Pick<PieceData, 'partType' | 'color'>)[]
 }
 
-export function defineFlower(id: string, name: string, steps: readonly StepSpec[]): FlowerModel {
+export function defineFlower(
+  { id, name, level }: Pick<FlowerModel, 'id' | 'name' | 'level'>,
+  steps: readonly StepSpec[],
+): FlowerModel {
   const pieces = steps.flatMap((step, stepIndex) =>
     step.pieces.map((piece, i) => ({ ...piece, id: `${stepIndex + 1}-${i + 1}`, step: stepIndex })),
   )
-  return { id, name, steps: steps.map((step) => step.title), pieces }
+  return { id, name, level, steps: steps.map((step) => step.title), pieces }
 }

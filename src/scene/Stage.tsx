@@ -1,14 +1,29 @@
 import { Canvas } from '@react-three/fiber'
-import type { ReactNode } from 'react'
+import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import { NeutralToneMapping } from 'three'
 import { CameraRig } from './CameraRig'
 import type { Framing } from './framing'
-import { Lighting } from './Lighting'
+import { Studio, Sun } from './Lighting'
+
+interface StageProps {
+  /** Changes when a different model goes on the table: light and camera start afresh. */
+  subject: string
+  spin: boolean
+  /** What the camera looks at now. */
+  framing: Framing
+  /** The whole model, which the light and the zoom range must cover. */
+  limits: Framing
+  children: ReactNode
+  onPointerDown?: (event: PointerEvent) => void
+  onPointerMove?: (event: PointerEvent) => void
+  onClick?: (event: MouseEvent) => void
+}
 
 /** Canvas, light, camera and tabletop. Knows nothing about what stands on it. */
-export function Stage({ framing, children }: { framing: Framing; children: ReactNode }) {
+export function Stage({ subject, framing, limits, spin, children, ...events }: StageProps) {
   return (
     <Canvas
+      {...events}
       className="stage"
       // Draw only when something changes, which keeps phones cool.
       frameloop="demand"
@@ -18,12 +33,13 @@ export function Stage({ framing, children }: { framing: Framing; children: React
       gl={{ alpha: true, toneMapping: NeutralToneMapping }}
       fallback={<p className="notice">This game needs WebGL, which this browser has turned off.</p>}
     >
-      <Lighting framing={framing} />
-      <CameraRig framing={framing} />
+      <Studio />
+      <Sun key={`sun ${subject}`} framing={limits} />
+      <CameraRig key={`camera ${subject}`} spin={spin} framing={framing} limits={limits} />
       {/* Shows only the shadow, so the page's own backdrop is the table. */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[80, 80]} />
-        <shadowMaterial color="#7a3416" opacity={0.3} />
+        <shadowMaterial color="#3a3540" opacity={0.2} />
       </mesh>
       {children}
     </Canvas>

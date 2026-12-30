@@ -8,6 +8,10 @@ export const PALETTE = {
   coral: '#ff5a5f',
   blush: '#ff9fae',
   sunshine: '#ffc11f',
+  clay: '#d8693a',
+  violet: '#8458d6',
+  lilac: '#c2a2f5',
+  plum: '#b5307c',
 } as const
 
 export type ColorName = keyof typeof PALETTE

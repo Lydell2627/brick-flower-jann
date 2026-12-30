@@ -1,6 +1,6 @@
-import type { Box3 } from 'three'
+import { MathUtils, type Box3 } from 'three'
 
-/** The space the opening view must contain, centred on `centerY`. */
+/** The space a view must contain, centred on `centerY`. */
 export interface Framing {
   width: number
   height: number
@@ -10,15 +10,18 @@ export interface Framing {
   azimuth: number
 }
 
-/** A three-quarter view with breathing room, for any model standing on the table. */
-export function frameBounds(bounds: Box3): Framing {
-  // Models spin around the centre line, so allow for their widest reach on every side.
-  const reach = Math.max(bounds.max.x, -bounds.min.x, bounds.max.z, -bounds.min.z)
+/**
+ * A three-quarter view with breathing room. `reach` is how far the subject sticks out from the
+ * centre line: it can be turned to any side, so that much must fit all round.
+ */
+export function frameBounds(bounds: Box3, reach: number, polar = 62): Framing {
+  const tall = bounds.max.y - bounds.min.y
+  const angle = MathUtils.degToRad(polar)
   return {
-    width: reach * 2 * 1.08,
-    height: bounds.max.y * 1.3,
-    centerY: bounds.max.y * 0.5,
-    polar: 62,
+    width: reach * 2 * 1.15,
+    height: (tall * Math.sin(angle) + 2 * reach * Math.cos(angle)) * 1.1,
+    centerY: (bounds.min.y + bounds.max.y) / 2,
+    polar,
     azimuth: 25,
   }
 }

@@ -1,6 +1,6 @@
 # Brick flower
 
-A browser-based 3D game about building a brick flower, piece by piece.
+A browser-based 3D game about building brick flowers, piece by piece.
 
 ```sh
 npm install
@@ -12,8 +12,11 @@ npm run build
 
 - `src/app`: Next.js shell. `src/Game.tsx` is the game itself.
 - `src/parts`: part geometry, all generated in code. 1 unit = 1 stud.
-- `src/models`: flowers as pure data. Add a file to `src/models/flowers` to add a flower.
+- `src/models`: flowers as pure data. Add a file to `src/models/flowers` to add a level.
 - `src/materials`: palette and shared plastic materials.
 - `src/scene`: canvas, lighting, camera and pieces.
+- `src/audio`: sounds, all generated in code.
 - `src/state`: zustand stores.
 - `src/ui`: on-screen controls.
+
+Add `?levels=all` to the address to open every level.

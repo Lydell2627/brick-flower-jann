@@ -1,13 +1,13 @@
 # Brick flower
 
-A browser-based 3D brick-building game. The player assembles a brick flower piece by piece.
+A browser-based 3D brick-building game. The player assembles brick flowers piece by piece, one per level.
 
 ## Status
 
 - [x] Phase 1: scene, lighting, orbit camera, all part types.
-- [x] Phase 2: the complete flower rendered from data. Built; waiting for the owner's feedback on the look.
-- [ ] Phase 3: tray, ghost, placement, snapping, undo and saving.
-- [ ] Phase 4: sounds, animations, bloom ending and mobile polish.
+- [x] Phase 2: the complete flower rendered from data. Look approved.
+- [x] Phase 3: tray, building book, ghosts, dragging, snapping, undo and saving. Approved.
+- [x] Phase 4: white look, levels, sounds, animations, bloom ending, saving a picture. Built; waiting for the owner's feedback. Not yet tried on a real phone.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -21,12 +21,16 @@ A browser-based 3D brick-building game. The player assembles a brick flower piec
 **Stack:** Next.js (App Router, Turbopack), React, TypeScript, Three.js via React Three Fiber, drei, zustand. No backend. Check version compatibility before installing anything.
 
 **Gameplay**
-- Guided build of 40-60 pieces in order: base, stem, leaves, petals, flower centre.
-- A tray shows the current step's pieces. The next target appears as a translucent, pulsing ghost.
-- Tap a piece, then tap its ghost to place it. On desktop, also allow dragging. The piece flies in and snaps with a small bounce and a click sound.
+- Levels (owner's request): one flower each, from 18 pieces up to 72. Finishing a level opens the next. A level already started stays open.
+- Guided build in order: base, stem, leaves, petals, flower centre.
+- It should feel like building a real set (owner's request, replacing the first tray design): separate blocks, dragged on one at a time, following a book.
+- Every kind of block has a number, the same in the tray and the book. The tray holds the whole set with the count left of each; used-up blocks leave it.
+- The book has a list of all blocks, then one page per step: the blocks needed, and a picture with the new ones numbered.
+- Dragging is the main way to build, on phones too. Tapping a block and then its spot also works. Open spots show as translucent, pulsing ghosts while a block is in hand.
+- Within a step, blocks can go on in any order that has something to hold on to. The piece snaps with a small bounce and a click sound.
 - A wrong piece shakes and returns to the tray.
 - Undo, restart, mute, progress bar, auto-save to localStorage.
-- On completion: petals bloom open, confetti, slow auto-rotate, and a "save image" button.
+- On completion: petals bloom open, confetti, slow auto-rotate, "save picture" and "next level".
 
 **Camera**
 - Full 360-degree orbit with damping, scroll/pinch zoom with limits, reset view button.
@@ -44,16 +48,17 @@ A browser-based 3D brick-building game. The player assembles a brick flower piec
 - Pieces must look physically connected: no floating parts or obvious clipping.
 - Keep game state, part geometry and UI separate. Reuse geometries and materials.
 
-**UI:** clean, warm, minimal. Mobile-first, usable at 380px wide. Target 60fps on a mid-range phone.
+**UI:** white background (owner's request), clean, minimal. The blocks bring the colour. Mobile-first, usable at 380px wide. Target 60fps on a mid-range phone.
 
 ## Code map
 
 - `src/app`: Next.js shell (layout, page, global CSS). `src/Game.tsx` is the game's root and loads in the browser only.
 - `src/parts`: `sweep.ts` (profile swept round an outline: bricks, rounds, rods, domes), `blade.ts` (petals and leaves), `geometry.ts` (each part), `catalog.ts` (part registry with studs and footprints, plus the shared geometry cache).
 - `src/materials`: named palette, and one shared material per colour.
-- `src/models`: `types.ts`, `layout.ts` (ring, pinwheel and quad placement), `flowers/*.ts` (auto-registered), `flowers.test.ts` (physical checks).
-- `src/scene`: canvas, lighting, camera rig, framing, pieces.
-- `src/state`: zustand stores. `src/ui`: DOM controls.
+- `src/models`: `types.ts`, `layout.ts` (ring, pinwheel and quad placement), `flowers/*.ts` (auto-registered), `joints.ts` (what grips what), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
+- `src/scene`: canvas, lighting, camera rig, framing, built pieces, `HeldBlock.tsx` (block in hand and ghosts), `aim.ts` (which spot a screen point hits), `photos.ts` (pictures for the tray, book and levels), `picture.ts` (saving a picture), `Confetti.tsx`.
+- `src/audio/sounds.ts`: every sound, made from oscillators and noise.
+- `src/state`: zustand stores: `buildStore` (levels and builds, saved to localStorage), `bookStore`, `viewStore`, `soundStore`. `src/ui`: DOM controls.
 
 ## Things to know
 
@@ -61,11 +66,18 @@ A browser-based 3D brick-building game. The player assembles a brick flower piec
 - Flowers register through `import.meta.glob`, which needs Turbopack (the default). It does not work with `--webpack`. Vitest supports it too.
 - The whole game is client-only (`ssr: false`), so WebGL, `window` and `localStorage` are safe to use inside it, but not in `src/app`.
 - Pieces are in build order. The tests require each one to attach to the table or to an earlier piece, and allow no visible overlap. Keep them passing when changing any shape or layout.
-- A petal's origin is its ball joint, half sunk in the hub wall. Tilting it about its local Z is the bloom hinge. Limit how far petals close, or they will cut into the hub.
+- A petal's origin is its ball joint, half sunk in the hub wall. Tilting it about its local Z is the bloom hinge. `FOLD` in `bloom.ts` limits how far petals close, and a test checks they stay clear of the hub.
 - Rotations are XYZ Euler: `[0, turn, tilt]` tilts the part, then turns it about the centre line.
 - The canvas uses `frameloop="demand"`. Anything animated outside React state must call `invalidate()` every frame it needs.
 - This Three.js version removed `PCFSoftShadowMap`, so shadows are set to `"percentage"`. The `THREE.Clock` console warning comes from React Three Fiber and is harmless.
 - React Three Fiber's peer range caps React below 19.4. Versions are pinned exactly.
 - drei's `Html` dropped its first label here. Prefer plain DOM positioned from `useFrame`.
-- The canvas is transparent over a CSS gradient, so "save image" must draw the backdrop itself.
+- The canvas is transparent over the page, so `picture.ts` paints the white backdrop itself.
+- Add `?levels=all` to the address to open every level for checking.
+- A round 4x4 part cannot sit straight on a square plate: its wall hits the corner studs. Put a jumper plate under it.
 - Audio must start from a user gesture on phones.
+- Tray blocks use `touch-action: pan-x`: sideways swipes scroll the tray, anything else pulls a block out. Drags start on the DOM tray, so they never reach the orbit controls.
+- Snapping is measured on screen, not in space, so small and far-side spots stay easy to hit.
+- Controls report how much screen they cover through `useInset`, and the camera centres the build in the rest with `setViewOffset`. The 900px breakpoint is in both `globals.css` and `useInset.ts`.
+- `photos.ts` has its own WebGL renderer. Pictures are taken on demand and cached.
+- "Start over" asks nothing, because undo brings the build back.

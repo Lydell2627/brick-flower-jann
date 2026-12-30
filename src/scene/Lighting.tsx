@@ -5,11 +5,8 @@ import type { Framing } from './framing'
 
 const SUN_OFFSET = [12, 16, 5] as const
 
-/**
- * A small photo studio. The reflections come from light panels rendered once
- * into a cube map, so there is no HDR file to download.
- */
-export function Lighting({ framing }: { framing: Framing }) {
+/** The one light that casts shadows. */
+export function Sun({ framing }: { framing: Framing }) {
   // Fit the shadow map to the model: any larger wastes resolution.
   const extent = Math.hypot(framing.width, framing.height) / 2
   const target = useMemo(() => {
@@ -38,14 +35,23 @@ export function Lighting({ framing }: { framing: Framing }) {
         shadow-camera-near={1}
         shadow-camera-far={50}
       />
-      <Environment resolution={256} frames={1}>
-        <color attach="background" args={['#b3a08f']} />
-        {/* Small, bright panels: crisp highlights without washing the colours out. */}
-        <Lightformer form="rect" intensity={9} position={[-1, 9, -1.5]} target={[0, 0, 0]} scale={[9, 1.6, 1]} />
-        <Lightformer form="rect" intensity={6} color="#fff0de" position={[8, 4, 3]} target={[0, 0, 0]} scale={[3, 5, 1]} />
-        <Lightformer form="rect" intensity={4} color="#e3edff" position={[-8, 3, 2]} target={[0, 0, 0]} scale={[2, 6, 1]} />
-        <Lightformer form="rect" intensity={1.6} position={[1, 3, 9]} target={[0, 0, 0]} scale={[8, 2.5, 1]} />
-      </Environment>
     </>
+  )
+}
+
+/**
+ * A small photo studio. The reflections come from light panels rendered once
+ * into a cube map, so there is no HDR file to download.
+ */
+export function Studio() {
+  return (
+    <Environment resolution={256} frames={1}>
+      <color attach="background" args={['#b3a08f']} />
+      {/* Small, bright panels: crisp highlights without washing the colours out. */}
+      <Lightformer form="rect" intensity={9} position={[-1, 9, -1.5]} target={[0, 0, 0]} scale={[9, 1.6, 1]} />
+      <Lightformer form="rect" intensity={6} color="#fff0de" position={[8, 4, 3]} target={[0, 0, 0]} scale={[3, 5, 1]} />
+      <Lightformer form="rect" intensity={4} color="#e3edff" position={[-8, 3, 2]} target={[0, 0, 0]} scale={[2, 6, 1]} />
+      <Lightformer form="rect" intensity={1.6} position={[1, 3, 9]} target={[0, 0, 0]} scale={[8, 2.5, 1]} />
+    </Environment>
   )
 }

@@ -1,0 +1,99 @@
+import { useSoundStore } from '../state/soundStore'
+
+/*
+ * Every sound is made here from oscillators and noise, so there are no files to load.
+ */
+
+let context: AudioContext | undefined
+let output: AudioNode
+let noise: AudioBuffer
+
+function start() {
+  if (!context) {
+    context = new AudioContext()
+    const limiter = context.createDynamicsCompressor()
+    limiter.connect(context.destination)
+    output = limiter
+    noise = context.createBuffer(1, context.sampleRate / 4, context.sampleRate)
+    const samples = noise.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  }
+  if (context.state === 'suspended') void context.resume()
+}
+
+// Phones only allow sound that began with a completed touch, so get ready on any of these.
+for (const gesture of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(gesture, start)
+
+function fade(at: number, volume: number, length: number): GainNode {
+  const gain = context!.createGain()
+  gain.gain.setValueAtTime(0.0001, at)
+  gain.gain.exponentialRampToValueAtTime(volume, at + 0.003)
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length)
+  gain.connect(output)
+  return gain
+}
+
+function tone(at: number, pitch: number, volume: number, length: number, type: OscillatorType = 'sine', endPitch = pitch) {
+  const oscillator = context!.createOscillator()
+  oscillator.type = type
+  oscillator.frequency.setValueAtTime(pitch, at)
+  oscillator.frequency.exponentialRampToValueAtTime(endPitch, at + length)
+  oscillator.connect(fade(at, volume, length))
+  oscillator.start(at)
+  oscillator.stop(at + length)
+}
+
+function tap(at: number, pitch: number, volume: number, length: number) {
+  const source = context!.createBufferSource()
+  source.buffer = noise
+  const filter = context!.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.value = pitch
+  filter.Q.value = 1.4
+  source.connect(filter).connect(fade(at, volume, length))
+  source.start(at)
+  source.stop(at + length)
+}
+
+/** A C major pentatonic run, the same family of notes for every success. */
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]
+
+const SOUNDS = {
+  /** Taking hold of a block. */
+  lift: (at: number) => tap(at, 1500, 0.12, 0.04),
+  /** Lining up over a spot. */
+  tick: (at: number) => tap(at, 3800, 0.1, 0.02),
+  /** Studs gripping: a sharp snap, then the knock of hollow plastic. */
+  click: (at: number) => {
+    const vary = 0.94 + Math.random() * 0.12
+    tap(at, 3000 * vary, 0.8, 0.03)
+    tone(at, 420 * vary, 0.3, 0.07, 'triangle', 190)
+    tap(at + 0.022, 1700 * vary, 0.4, 0.05)
+  },
+  refuse: (at: number) => {
+    tone(at, 190, 0.2, 0.1, 'triangle', 150)
+    tone(at + 0.11, 160, 0.2, 0.14, 'triangle', 120)
+  },
+  step: (at: number) => [2, 4].forEach((note, i) => tone(at + i * 0.09, NOTES[note]!, 0.14, 0.4)),
+  finish: (at: number) =>
+    [0, 2, 3, 5, 3, 5].forEach((note, i) => {
+      tone(at + i * 0.12, NOTES[note]!, 0.16, i === 5 ? 1.4 : 0.5)
+      tone(at + i * 0.12, NOTES[note]! / 2, 0.08, 0.6, 'triangle')
+    }),
+}
+
+/** Matching buzzes, for phones that can. */
+const BUZZ: Partial<Record<keyof typeof SOUNDS, number | number[]>> = {
+  tick: 4,
+  click: 14,
+  refuse: [20, 50, 20],
+  finish: [20, 80, 20, 80, 40],
+}
+
+export function play(name: keyof typeof SOUNDS, delay = 0) {
+  const buzz = BUZZ[name]
+  if (buzz !== undefined && navigator.userActivation?.hasBeenActive !== false) {
+    setTimeout(() => navigator.vibrate?.(buzz), delay * 1000)
+  }
+  if (context && !useSoundStore.getState().muted) SOUNDS[name](context.currentTime + delay)
+}

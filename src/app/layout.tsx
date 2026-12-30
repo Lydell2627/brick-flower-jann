@@ -5,14 +5,14 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Brick flower',
-  description: 'Build a brick flower, piece by piece, in 3D.',
+  description: 'Build brick flowers, block by block, in 3D.',
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f9d9c0',
+  themeColor: '#ffffff',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

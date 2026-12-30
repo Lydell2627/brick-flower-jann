@@ -1,17 +1,8 @@
 import { BRICK_HEIGHT as BRICK, PLATE_HEIGHT as PLATE } from '../../parts/units'
-import { at, pinwheel, quad, ring } from '../layout'
-import { defineFlower, type Placement, type StepSpec } from '../types'
+import { all, at, degrees, pinwheel, quad, rim, ring, stack } from '../layout'
+import { defineFlower } from '../types'
 
-type Look = Pick<StepSpec['pieces'][number], 'partType' | 'color'>
-const all = (look: Look, placements: readonly Placement[]) => placements.map((p) => ({ ...look, ...p }))
-
-/** Heights are stacked, not typed: each level starts where the last one ended. */
-let top = 0
-const level = (height: number) => {
-  const y = top
-  top += height
-  return y
-}
+const level = stack()
 
 // Planter
 const tray = level(PLATE)
@@ -35,7 +26,7 @@ const calyx = level(BRICK)
 const hubLow = level(BRICK)
 const hubHigh = level(BRICK)
 const seedDisc = level(PLATE)
-const seeds = top
+const seeds = level(PLATE)
 
 const PETALS = 10
 /** Ball joints sit half sunk in the wall of the 4x4 hub. */
@@ -50,20 +41,13 @@ const innerPetals = all(
   ring({ count: PETALS, radius: PETAL_RADIUS, y: hubHigh + BRICK / 2, stagger: 0.5, tilt: 0.3 }),
 )
 
-/** The eight outer studs of a 4x4 round plate: a ring of four, turned each way. */
-const RIM_RADIUS = Math.hypot(1.5, 0.5)
-const RIM_STAGGER = Math.atan2(0.5, 1.5) / (Math.PI / 2)
-const rimStuds = [-RIM_STAGGER, RIM_STAGGER].flatMap((stagger) =>
-  ring({ count: 4, radius: RIM_RADIUS, y: seeds, stagger }),
-)
-const seedPieces = all({ partType: 'roundPlate1x1', color: 'sunshine' }, rimStuds)
+const seedPieces = all({ partType: 'roundPlate1x1', color: 'sunshine' }, rim(seeds))
 
 const green = { partType: 'stemRod', color: 'stem' } as const
 const leaf = { partType: 'leaf', color: 'leaf' } as const
-const turn = (degrees: number) => (degrees * Math.PI) / 180
 
-export default defineFlower('coral-bloom', 'Coral bloom', [
-  { title: 'Tray', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(tray, 4)) },
+export default defineFlower({ id: 'coral-bloom', name: 'Coral bloom', level: 3 }, [
+  { title: 'Base', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(tray, 4)) },
   {
     title: 'Planter wall',
     pieces: [
@@ -89,16 +73,16 @@ export default defineFlower('coral-bloom', 'Coral bloom', [
     title: 'Lower stem',
     pieces: [
       { ...green, ...at(rodLow) },
-      { ...leaf, ...at(leafA, turn(-20)) },
-      { ...leaf, ...at(leafB, turn(160)) },
+      { ...leaf, ...at(leafA, degrees(-20)) },
+      { ...leaf, ...at(leafB, degrees(160)) },
     ],
   },
   {
     title: 'Upper stem',
     pieces: [
       { ...green, ...at(rodMid) },
-      { ...leaf, ...at(leafC, turn(-110)) },
-      { ...leaf, ...at(leafD, turn(70)) },
+      { ...leaf, ...at(leafC, degrees(-110)) },
+      { ...leaf, ...at(leafD, degrees(70)) },
     ],
   },
   {
