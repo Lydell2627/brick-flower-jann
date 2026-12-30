@@ -9,8 +9,10 @@ export interface Insets {
 
 interface ViewState {
   /** The level menu covers the build until a level is chosen. */
-  screen: 'levels' | 'build'
+  screen: 'levels' | 'build' | 'garden'
   showScreen: (screen: ViewState['screen']) => void
+  /** A finished flower is lifting off for the garden. */
+  leaving: boolean
   /** Bumped on each request; the camera rig listens for the change. */
   resetCount: number
   resetView: () => void
@@ -19,7 +21,9 @@ interface ViewState {
 }
 
 export const useViewStore = create<ViewState>()((set) => ({
-  screen: 'levels',
+  // `?screen=garden` in the address starts in the garden.
+  screen: new URLSearchParams(window.location.search).get('screen') === 'garden' ? 'garden' : 'levels',
+  leaving: false,
   showScreen: (screen) => set({ screen }),
   resetCount: 0,
   resetView: () => set((state) => ({ resetCount: state.resetCount + 1 })),

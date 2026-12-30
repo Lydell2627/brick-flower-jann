@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three'
+import { atDetail } from './detail'
 import {
   bellGeometry,
   brickGeometry,
@@ -264,3 +265,6 @@ export function partGeometry(type: PartType): BufferGeometry {
   }
   return geometry
 }
+
+/** The same part cut more coarsely, for flowers standing in the garden. Not kept. */
+export const simplePartGeometry = (type: PartType, detail: number): BufferGeometry => atDetail(detail, PARTS[type].build)

@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { steps } from './detail'
 
 /** A thick, curved, leaf-like solid growing along +X. Used by petals and leaves. */
 export interface BladeShape {
@@ -32,7 +33,8 @@ export interface BladeShape {
 const LOBED_OUTLINE = 0.88
 
 export function bladeGeometry(shape: BladeShape): BufferGeometry {
-  const [rings, sides] = shape.coarse ? [9, 12] : [22, 20]
+  const rings = steps(shape.coarse ? 9 : 22, 5)
+  const sides = steps(shape.coarse ? 12 : 20, 8)
   // width(u) = u^rise * (1-u)^tip, normalised so the peak is 1 at `widestAt`.
   const rise = (shape.tip * shape.widestAt) / (1 - shape.widestAt)
   const swell = (u: number) => u ** rise * (1 - u) ** shape.tip

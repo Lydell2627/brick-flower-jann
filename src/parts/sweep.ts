@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
+import { steps } from './detail'
 
 /**
  * Sweeps a 2D profile around a closed outline to make a solid.
@@ -33,7 +34,8 @@ interface OutlineVertex {
 /** Returns the outline offset outward by `r`. The vertex count must not vary. */
 export type Outline = (r: number) => OutlineVertex[]
 
-export function circleOutline(radius: number, segments: number): Outline {
+export function circleOutline(radius: number, fullSegments: number): Outline {
+  const segments = steps(fullSegments, 7)
   return (r) =>
     Array.from({ length: segments }, (_, i) => {
       const a = (i / segments) * Math.PI * 2
@@ -45,7 +47,8 @@ export function circleOutline(radius: number, segments: number): Outline {
 }
 
 /** A circle whose edge swells into round lobes, deeper the further out it is. */
-export function lobedOutline(radius: number, segments: number, lobes: number, depth: number): Outline {
+export function lobedOutline(radius: number, fullSegments: number, lobes: number, depth: number): Outline {
+  const segments = steps(fullSegments, lobes * 3)
   return (r) => {
     const size = Math.max(radius + r, 0)
     return Array.from({ length: segments }, (_, i) => {
@@ -62,8 +65,9 @@ export function roundedRectOutline(
   halfX: number,
   halfZ: number,
   radius: number,
-  segmentsPerCorner = 3,
+  fullSegmentsPerCorner = 3,
 ): Outline {
+  const segmentsPerCorner = steps(fullSegmentsPerCorner, 1)
   const signs = [
     [1, 1],
     [-1, 1],
@@ -86,7 +90,8 @@ export function roundedRectOutline(
 }
 
 /** Turns a polyline into smooth-shaded strips, rounding any corner with a fillet. */
-export function filletProfile(corners: readonly Corner[], arcSteps = 2): Strip[] {
+export function filletProfile(corners: readonly Corner[], fullArcSteps = 2): Strip[] {
+  const arcSteps = steps(fullArcSteps, 1)
   const directions = corners.slice(1).map(([r, y], i) => {
     const [pr, py] = corners[i]!
     const length = Math.hypot(r - pr, y - py)

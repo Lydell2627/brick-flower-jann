@@ -13,6 +13,7 @@ npm run build
 - `src/app`: Next.js shell. `src/Game.tsx` is the game itself.
 - `src/parts`: part geometry, all generated in code. 1 unit = 1 stud.
 - `src/models`: flowers as pure data. Add a file to `src/models/flowers` to add a level.
+- `src/garden`: the garden where finished flowers live.
 - `src/materials`: palette and shared plastic materials.
 - `src/scene`: canvas, lighting, camera and pieces.
 - `src/audio`: sounds, all generated in code.

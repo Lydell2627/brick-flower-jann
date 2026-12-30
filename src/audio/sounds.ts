@@ -14,7 +14,7 @@ function start() {
     const limiter = context.createDynamicsCompressor()
     limiter.connect(context.destination)
     output = limiter
-    noise = context.createBuffer(1, context.sampleRate / 4, context.sampleRate)
+    noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate)
     const samples = noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
   }
@@ -23,6 +23,9 @@ function start() {
 
 // Phones only allow sound that began with a completed touch, so get ready on any of these.
 for (const gesture of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(gesture, start)
+
+/** The running sound system, or null until the first touch has allowed it to start. */
+export const audio = () => (context ? { context, output, noise } : null)
 
 function fade(at: number, volume: number, length: number): GainNode {
   const gain = context!.createGain()
@@ -97,6 +100,27 @@ const SOUNDS = {
     tone(at + 0.11, 160, 0.2, 0.14, 'triangle', 120)
   },
   step: (at: number) => [2, 4].forEach((note, i) => tone(at + i * 0.09, NOTES[note]!, 0.14, 0.4)),
+  /** A flower settling into the ground, and the turf giving under it. */
+  plant: (at: number) => {
+    tone(at, 150, 0.5, 0.28, 'sine', 62)
+    tap(at, 520, 0.4, 0.16)
+    tap(at + 0.03, 1900, 0.12, 0.3)
+  },
+  /** Hundreds of flowers opening: small bells, climbing and overlapping. */
+  blossom: (at: number) => {
+    const scale = [...NOTES, ...NOTES.map((note) => note * 2)]
+    for (let i = 0; i < 26; i++) {
+      const note = scale[Math.min(scale.length - 1, Math.floor((i / 26) * 8 + Math.random() * 4))]!
+      const when = at + i * 0.13 + Math.random() * 0.07
+      tone(when, note, 0.045 + Math.random() * 0.03, 1.1 + Math.random() * 0.6)
+      tone(when, note * 2.01, 0.014, 0.6)
+    }
+    ;[0, 2, 4].forEach((note) => tone(at + 0.1, NOTES[note]! / 2, 0.05, 4.2))
+  },
+  /** Light falling through the trees as a flower comes down. */
+  descend: (at: number) => {
+    for (let i = 0; i < 9; i++) tone(at + i * 0.24, NOTES[5 - (i % 6)]! * (i < 6 ? 2 : 1), 0.03, 1.3)
+  },
   finish: (at: number) =>
     [0, 2, 3, 5, 3, 5].forEach((note, i) => {
       tone(at + i * 0.12, NOTES[note]!, 0.16, i === 5 ? 1.4 : 0.5)
@@ -111,6 +135,7 @@ const BUZZ: Partial<Record<keyof typeof SOUNDS, number | number[]>> = {
   tear: [8, 30, 8, 30, 8],
   shake: [12, 40, 12],
   refuse: [20, 50, 20],
+  plant: 35,
   finish: [20, 80, 20, 80, 40],
 }
 

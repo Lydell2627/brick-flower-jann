@@ -10,7 +10,8 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - [x] Phase 4: white look, levels, sounds, animations, bloom ending, saving a picture. Built; waiting for the owner's feedback. Not yet tried on a real phone.
 - [x] More flowers, from the owner's photo of a flower stall: moth orchid, pink daisy, red rose, cherry blossom, tulip trio. Nine levels now.
 - [x] Bags: each flower comes in numbered paper bags that are torn open and tipped into a pile to search through.
-- [x] The owner's two instruction booklets used in earnest: a palette taken from real brick colours, a book drawn like theirs, and six of their flowers as our own designs (poppy, lavender, snapdragon, aster, daisies, a vase bouquet). Fifteen levels now. Built; waiting for feedback.
+- [x] The owner's two instruction booklets used in earnest: a palette taken from real brick colours, a book drawn like theirs, and six of their flowers as our own designs (poppy, lavender, snapdragon, aster, daisies, a vase bouquet). Fifteen levels now.
+- [x] The garden: every finished flower goes there by itself and hundreds of wild flowers open round it. Built; waiting for feedback, above all on speed on a real phone.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -35,7 +36,8 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - Within a step, blocks can go on in any order that has something to hold on to. The piece snaps with a small bounce and a click sound.
 - A wrong piece shakes and goes back to where it lay in the pile.
 - Undo, restart, mute, progress bar, auto-save to localStorage.
-- On completion: petals bloom open, confetti, slow auto-rotate, "save picture" and "next level".
+- On completion: petals bloom open, confetti, slow auto-rotate and "save picture". Then the flower lifts off for the garden by itself.
+- The garden (owner's request): a very natural, slightly old-fashioned meadow in low sun, with sun rays, mist, dew, butterflies, birdsong and drifting petals. A new flower floats down in a beam of light, the grass ripples outward, and hundreds of real-looking flowers of its kind open in a wave. Tapping a flower walks up to it. The level menu shows the garden as it was last left.
 
 **Camera**
 - Full 360-degree orbit with damping, scroll/pinch zoom with limits, reset view button.
@@ -63,8 +65,9 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - `src/materials`: named palette, and one shared material per colour.
 - `src/models`: `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `flowers/*.ts` (auto-registered), `joints.ts` (what grips what), `pile.ts` (how a bag's blocks land), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
 - `src/scene`: canvas, lighting, camera rig, framing, built pieces, `HeldBlock.tsx` (block in hand and ghosts), `aim.ts` (which spot a screen point hits), `photos.ts` (pictures for the tray, book and levels), `picture.ts` (saving a picture), `Confetti.tsx`.
-- `src/audio/sounds.ts`: every sound, made from oscillators and noise.
-- `src/state`: zustand stores: `buildStore` (levels and builds, saved to localStorage), `bookStore`, `viewStore`, `soundStore`. `src/ui`: DOM controls: `Tray.tsx` switches between `SealedBag`, `Pile` and `Finish`.
+- `src/garden`: the garden, a second canvas loaded on first visit. `land.ts` (shape of the ground, path, beds, trees, sun direction), `air.ts` (one lighting, wind and haze model shared by every natural surface), `scenery.ts` (sky, hills, grass, trees, stones, arch), `wild.ts` (wild flowers and how they grow), `brickFlower.ts` (builds as single meshes, with dew), `weather.ts` (rays, mist, sparkles, pollen, petals), `butterflies.ts`, `Planting.tsx` (the arrival), `Viewpoint.tsx` (camera), `Garden.tsx`.
+- `src/audio`: `sounds.ts` (every sound, made from oscillators and noise), `ambience.ts` (breeze and birds).
+- `src/state`: zustand stores: `buildStore` (levels and builds, saved to localStorage), `bookStore`, `viewStore`, `soundStore`, `gardenStore`. `src/ui`: DOM controls: `Tray.tsx` switches between `SealedBag`, `Pile` and `Finish`.
 
 ## Things to know
 
@@ -79,7 +82,12 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - React Three Fiber's peer range caps React below 19.4. Versions are pinned exactly.
 - drei's `Html` dropped its first label here. Prefer plain DOM positioned from `useFrame`.
 - The canvas is transparent over the page, so `picture.ts` paints the white backdrop itself.
-- Add `?levels=all` to the address to open every level for checking.
+- Add `?levels=all` to the address to open every level for checking. For the garden: `?screen=garden` starts there, `garden=all` plants everything, and `step=0.5` lets slow test browsers keep up with the animation.
+- A new flower needs nothing extra for the garden: its bed comes from `beds()`, and `wildFor()` grows it a wild cousin in its own petal colours. Add an entry to `WILD` for a truer likeness.
+- Garden budget: about 0.7 million triangles and 50 draws a frame on a phone with everything planted. Everything that repeats is instanced and moved in shaders. `Pace` lowers sharpness, then grass and wild flowers, if frames come slowly. It has never been timed on a real phone.
+- Everything in the garden is seeded, so it grows the same way every visit.
+- The menu's garden picture must be taken before leaving (`keepPicture`), while the scene still exists.
+- With reduced motion, CSS animations never run: an element that an animation should hide must be hidden to begin with.
 - A round 4x4 part cannot sit straight on a square plate: its wall hits the corner studs. Put a jumper plate under it.
 - Levels must have strictly more pieces than the one before. To slot a flower in, renumber `level` in the later files; saves are kept by flower id, so nobody loses a build.
 - Anything `jointed` (petals, bells, florets) plugs its ball into the side of any round part and moves in the bloom. New shapes are one entry in `catalog.ts`: `BladeShape` in `blade.ts` lists what can vary (`midPitch` for cupped or curled petals, `lobes` for a notched tip).
@@ -92,5 +100,6 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - Pictures for a pile are taken while its bag is still sealed, one at a time (`inTurn.ts`).
 - Snapping is measured on screen, not in space, so small and far-side spots stay easy to hit.
 - Controls report how much screen they cover through `useInset`, and the camera centres the build in the rest with `setViewOffset`. The 900px breakpoint is in both `globals.css` and `useInset.ts`.
+- Curves are cut through `steps()` in `parts/detail.ts`; `simplePartGeometry` uses it to build coarser parts.
 - `photos.ts` has its own WebGL renderer. Pictures are taken on demand and cached. Two looks: glossy plastic for real blocks (pile, bags, level cards) and `printed` plus ink lines for the book. Ink is a swollen back-side shell plus `EdgesGeometry`; parts made of tiny balls set `fine` so their facets are not drawn. The blue line comes from a mask of the new blocks, spread in 2D.
 - "Start over" asks nothing, because undo brings the build back.

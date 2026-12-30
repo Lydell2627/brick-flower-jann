@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { bladeGeometry, type BladeShape } from './blade'
+import { steps } from './detail'
 import { circleOutline, filletProfile, lobedOutline, roundedRectOutline, sweep, type Corner, type Strip } from './sweep'
 import {
   BEVEL,
@@ -181,7 +182,7 @@ const PETAL: Omit<BladeShape, 'length' | 'halfWidth'> = {
 }
 
 function ball(radius: number, segments: number): BufferGeometry {
-  const rows = Math.ceil(segments * 0.6)
+  const rows = steps(Math.ceil(segments * 0.6), 4)
   const strip: Strip = Array.from({ length: rows + 1 }, (_, i) => {
     const a = -Math.PI / 2 + (i / rows) * Math.PI
     const nr = Math.cos(a)
@@ -203,8 +204,9 @@ export function petalGeometry(shape: PetalShape): BufferGeometry {
 export function domeGeometry(diameter: number, height: number): BufferGeometry {
   const radius = roundRadius(diameter)
   const rim = 0.16
-  const curve: Strip = Array.from({ length: 13 }, (_, i) => {
-    const a = (i / 12) * (Math.PI / 2)
+  const rows = steps(12, 4)
+  const curve: Strip = Array.from({ length: rows + 1 }, (_, i) => {
+    const a = (i / rows) * (Math.PI / 2)
     const nr = Math.cos(a) * (height - rim)
     const ny = Math.sin(a) * radius
     const n = Math.hypot(nr, ny)

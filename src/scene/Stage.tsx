@@ -6,6 +6,10 @@ import type { Framing } from './framing'
 import { Studio, Sun } from './Lighting'
 
 interface StageProps {
+  /** The build lifts out of view, on its way to the garden. */
+  away: boolean
+  /** Another screen is in front, so nothing needs drawing. */
+  idle: boolean
   /** Changes when a different model goes on the table: light and camera start afresh. */
   subject: string
   spin: boolean
@@ -20,13 +24,14 @@ interface StageProps {
 }
 
 /** Canvas, light, camera and tabletop. Knows nothing about what stands on it. */
-export function Stage({ subject, framing, limits, spin, children, ...events }: StageProps) {
+export function Stage({ away, idle, subject, framing, limits, spin, children, ...events }: StageProps) {
   return (
     <Canvas
       {...events}
       className="stage"
+      data-away={away}
       // Draw only when something changes, which keeps phones cool.
-      frameloop="demand"
+      frameloop={idle ? 'never' : 'demand'}
       dpr={[1, 2]}
       shadows="percentage"
       camera={{ fov: 30, near: 1, far: 250 }}
