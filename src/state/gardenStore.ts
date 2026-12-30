@@ -11,6 +11,12 @@ const PICTURE = 'brick-flower:garden'
 export type Sight = Feature | 'stone'
 
 interface GardenState {
+  /** Counts visits. Each one plants the garden anew. */
+  visits: number
+  /** The scene being told, which nothing may interrupt. */
+  scene: string | null
+  /** What is standing in the garden on this visit. */
+  standing: readonly string[]
   /** What is being brought into the garden on this visit, if anything. */
   arriving: string | null
   /** It has touched down. */
@@ -41,6 +47,9 @@ interface GardenState {
 }
 
 export const useGardenStore = create<GardenState>()((set) => ({
+  visits: 0,
+  scene: null,
+  standing: [],
   arriving: null,
   landed: true,
   settled: true,
@@ -52,7 +61,18 @@ export const useGardenStore = create<GardenState>()((set) => ({
   say: (chat) => set((state) => ({ chat, talking: chat ? state.talking + 1 : 0 })),
   read: (note) => set({ note }),
   visit: (arriving) => {
-    set({ arriving: arriving ?? null, landed: !arriving, settled: !arriving, closeUp: null, sight: null, talking: 0, chat: null, note: null })
+    set(({ visits }) => ({
+      visits: visits + 1,
+      arriving: arriving ?? null,
+      landed: !arriving,
+      settled: !arriving,
+      closeUp: null,
+      sight: null,
+      talking: 0,
+      chat: null,
+      note: null,
+      scene: null,
+    }))
     useViewStore.getState().showScreen('garden')
   },
   land: () => set({ landed: true }),

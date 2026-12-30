@@ -37,8 +37,9 @@ describe.each(MODELS.map((flower) => [flower.name, flower] as const))('building 
   it('drops the broken part of a saved build', () => {
     expect(restore(flower, null)).toEqual([])
     expect(restore(flower, 'nonsense')).toEqual([])
-    expect(restore(flower, [ids[0], 'gone', ids[1]])).toEqual([ids[0]])
+    expect(restore(flower, [ids[0], 'gone', ids[1]])).toEqual([ids[0], ids[1]])
     expect(restore(flower, [ids[0], ids[0]])).toEqual([ids[0]])
     expect(restore(flower, [ids.at(-1)])).toEqual([])
+    expect(new Set(restore(flower, ids.toReversed()))).toEqual(new Set(ids))
   })
 })

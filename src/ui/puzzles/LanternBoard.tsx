@@ -4,14 +4,24 @@ import { LANTERNS } from '../../story/puzzles/puzzles'
 import type { BoardProps, PuzzleKind } from './kind'
 
 interface Work {
-  lit: readonly boolean[]
-  touches: number
+  /** How often each lantern has been touched. Any mix of two people's touches is a real board. */
+  touched: readonly number[]
   /** One worth touching, if Pip has said so. */
   shown: number | null
 }
 
+const NONE = LANTERNS.map(() => 0)
+/** Pages from before this was kept by touches start over. */
+const touchesOf = (work: Partial<Work>) => work.touched ?? NONE
+
+const litBy = (touches: readonly number[]) =>
+  touches.reduce<readonly boolean[]>((lit, times, cell) => (times % 2 ? touched(lit, cell) : lit), LANTERNS)
+
 function LanternBoard({ work, set, solved }: BoardProps<Work>) {
-  const { lit, touches, shown } = work
+  const { shown } = work
+  const each = touchesOf(work)
+  const lit = litBy(each)
+  const touches = each.reduce((sum, times) => sum + times, 0)
   const awake = lit.filter(Boolean).length
   return (
     <div className="lantern-puzzle">
@@ -26,7 +36,7 @@ function LanternBoard({ work, set, solved }: BoardProps<Work>) {
             onClick={() => {
               if (solved) return
               play('tick')
-              set({ lit: touched(lit, i), touches: touches + 1, shown: null })
+              set({ touched: each.map((times, cell) => (cell === i ? times + 1 : times)), shown: null })
             }}
           >
             <svg viewBox="0 0 40 46" aria-hidden="true">
@@ -50,12 +60,12 @@ const HINTS = [
 ]
 
 export const lanternPuzzle: PuzzleKind<Work> = {
-  start: { lit: LANTERNS, touches: 0, shown: null },
+  start: { touched: NONE, shown: null },
   how: 'Touch a lantern to change it and its neighbours.',
-  isSolved: ({ lit }) => lit.every(Boolean),
+  isSolved: (work) => litBy(touchesOf(work)).every(Boolean),
   hint: (work, asked) => {
     if (asked < HINTS.length) return { say: HINTS[asked]! }
-    return { say: 'That one. Trust me, or don’t. But that one.', work: { ...work, shown: solveLanterns(work.lit)![0]! } }
+    return { say: 'That one. Trust me, or don’t. But that one.', work: { touched: touchesOf(work), shown: solveLanterns(litBy(touchesOf(work)))![0]! } }
   },
   Board: LanternBoard,
 }

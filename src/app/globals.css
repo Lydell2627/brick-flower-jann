@@ -608,6 +608,8 @@ progress::-moz-progress-bar {
 .finish-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .button {
@@ -981,8 +983,108 @@ progress::-moz-progress-bar {
   background: #fff;
 }
 
-.google {
+.letter-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.envelope-letter .button {
   min-height: 44px;
+  padding-inline: 18px;
+}
+
+.envelope-letter .text-button {
+  color: #92385a;
+  font-size: 14px;
+}
+
+.signature {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.signature input {
+  width: min(100%, 210px);
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 2px solid #e9a5ba;
+  border-radius: 0;
+  background: none;
+  color: #a52f5c;
+  font-size: 28px;
+  text-align: center;
+}
+
+.signature input::placeholder {
+  color: #a98393;
+}
+
+.signature input:focus {
+  border-color: var(--rose);
+  outline: none;
+}
+
+.envelope-front span[data-long='true'] {
+  font-size: 25px;
+}
+
+/* Who else is here */
+
+.company {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--rose);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.company > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.company svg {
+  flex: none;
+  width: 13px;
+  fill: #ee4f82;
+  animation: heartbeat 1.7s ease-in-out infinite;
+}
+
+.header .company {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  max-width: calc(100% - 24px);
+  padding: 4px 12px 4px 10px;
+  border-radius: 99px;
+  background: var(--blush);
+  translate: -50%;
+}
+
+.garden-header .company {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 99px;
+  background: #fff;
+  font-size: 14px;
+  text-shadow: none;
+}
+
+.makers {
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .burst-heart {

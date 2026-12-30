@@ -11,6 +11,7 @@ import { keyFor } from '../story/jump'
 import { slipSaid } from '../story/pipSays'
 import { heartsFor, rulesFor } from '../story/rules'
 import { useStoryStore } from './storyStore'
+import { useViewStore } from './viewStore'
 
 export interface Point {
   x: number
@@ -238,11 +239,46 @@ export const useBuildStore = create<BuildState>()(
   ),
 )
 
-/** Takes in builds that came from another device, leaving what is on the table alone. */
-export function takeInBuilds(builds: Record<string, Partial<Build>>) {
-  const { flower, shelf } = useBuildStore.getState()
-  const { shelf: others } = load({ builds })
-  useBuildStore.setState({ shelf: { ...shelf, ...others, [flower.id]: shelf[flower.id] ?? others[flower.id]! } })
+/** Every build as it stands, by id. */
+export function allBuilds(): Record<string, Build> {
+  const { flower, shelf, placed, cleared, slips } = useBuildStore.getState()
+  return { ...shelf, [flower.id]: { placed, cleared, slips } }
+}
+
+/** How far out a block put on by somebody else starts its move into place. */
+const THEIRS_FROM = 4
+
+/**
+ * Takes in a build somebody else has been working on too. On the table their blocks click
+ * into place by themselves; whatever is in hand stays there if it is still needed.
+ */
+export function takeInBuild(model: FlowerModel, { placed: theirs, slips }: { placed: readonly string[]; slips: number }) {
+  const { flower, shelf, held, trying, hint, celebration } = useBuildStore.getState()
+  const { placed: before, cleared } = allBuilds()[model.id] ?? EMPTY
+  // Known blocks first, in their own order, so that undo still takes off the newest.
+  const placed = restore(model, [...before.filter((id) => theirs.includes(id)), ...theirs])
+  const added = placed.filter((id) => !before.includes(id))
+  const build: Build = {
+    placed,
+    slips,
+    // Whoever takes it apart, either of them can bring it back.
+    cleared: placed.length === 0 && before.length > 0 ? before : added.length > 0 ? null : cleared,
+  }
+  if (flower.id !== model.id) return useBuildStore.setState({ shelf: { ...shelf, [model.id]: build } })
+
+  const watching = useViewStore.getState().screen === 'build'
+  const complete = placed.length === model.pieces.length && before.length < placed.length
+  const newest = added.at(-1)
+  if (watching && newest) play('click', travelTime(THEIRS_FROM) * LANDING)
+  if (watching && complete) play('finish', travelTime(THEIRS_FROM) * LANDING + 0.35)
+  useBuildStore.setState({
+    ...build,
+    ...(watching && newest && { arrival: { id: newest, from: THEIRS_FROM } }),
+    ...(watching && complete && { celebration: celebration + 1 }),
+    ...(held !== null && blocksLeft(model, placed, held) === 0 && { ...HANDS_FREE, notice: complete ? null : notice('Somebody quicker just used that one', null) }),
+    ...(trying && added.includes(trying.piece.id) && { trying: null }),
+    ...(hint && added.includes(hint.id) && { hint: null }),
+  })
 }
 
 /** Reads a save, trusting none of it: builds may have changed since it was written. */

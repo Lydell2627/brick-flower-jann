@@ -71,15 +71,23 @@ export function blocksLeft(model: FlowerModel, placed: readonly string[], number
   return piecesLeft(model, placed, bag).filter((piece) => isBlock(piece, block)).length
 }
 
-/** The longest start of a saved build that is still valid, in case the model has changed since. */
+/**
+ * Everything in a saved build that still holds together, in an order it could have gone on
+ * in. Models may have changed since, and two people may have built it at once.
+ */
 export function restore(model: FlowerModel, saved: unknown): string[] {
   const placed: string[] = []
   if (!Array.isArray(saved)) return placed
-  for (const id of saved) {
-    // Some builds let a bag's blocks go on in any order.
-    const piece = bagRemainder(model, placed).find((p) => p.id === id)
-    if (!piece || !isSupported(piece, placedPieces(model, placed))) break
-    placed.push(piece.id)
+  const waiting = new Set<unknown>(saved)
+  for (let before = -1; before < placed.length && waiting.size > 0; ) {
+    before = placed.length
+    for (const id of waiting) {
+      // Some builds let a bag's blocks go on in any order.
+      const piece = bagRemainder(model, placed).find((one) => one.id === id)
+      if (!piece || !isSupported(piece, placedPieces(model, placed))) continue
+      placed.push(piece.id)
+      waiting.delete(id)
+    }
   }
   return placed
 }

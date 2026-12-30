@@ -26,6 +26,7 @@ export const remembered = (done: Done) =>
 
 /** Whether a feature comes with something she built, and so waits for it to land. */
 export const comesWith = (feature: Feature, model: string | null) => FEATURES[feature] === `build:${model}`
+export const taskFor = (feature: Feature): string => FEATURES[feature]
 export const isPuzzled = (feature: Feature) => FEATURES[feature].startsWith('puzzle:')
 
 /** How far each feature has come back, 0 to 1. Shaders read these directly. */

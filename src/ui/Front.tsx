@@ -1,76 +1,119 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { readSave, readStep, readWords, writeSave, writeStep, writeWords } from '../save/device'
-import { settle } from '../save/save'
-import type { Arrival } from '../save/visit'
-import { fill, personalise, type Personal } from '../story/personal'
-import { drawGoogleButton, inAnApp } from './google'
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
+import { gardenKey, readCopy, readLocal, readMe, readWords, setAside, writeCopy, writeLocal, writeMe, writeWords } from '../save/device'
+import { absorb, BARE, merge, personCalled, tidyGarden, tidyLocal, viewOf, type Garden, type Me } from '../save/garden'
+import { KEY_HEADER, type Knock, type Welcome } from '../save/visit'
+import { listed, useTogetherStore } from '../state/together'
+import { fill, personalise } from '../story/personal'
 import { HEART } from './Hearts'
 
-/** Fetched ahead of time, but only once the words in it are known. */
+/** Fetched ahead of time, but only once the words and the garden in it are known. */
 const loadGame = () => import('../Game')
 const Game = lazy(loadGame)
-
-type Gate =
-  | { at: 'knocking' }
-  | { at: 'locked'; clientId: string; nonce: string; note?: string }
-  | { at: 'shut' }
-  | { at: 'ready' }
-  | { at: 'inside' }
 
 /** Looking around while testing should not mean opening an envelope every time. */
 const JUMPING = /[?&](chapter|story)=/.test(window.location.search)
 
-/** The way in: an envelope with her name on it, that only opens for her. */
+type Gate =
+  | { at: 'knocking' }
+  /** Without the garden's own link nobody comes in. */
+  | { at: 'closed' }
+  | { at: 'shut' }
+  /** `theirs` is the server's copy; null without a connection, or when nothing is shared. */
+  | { at: 'ready'; shared: boolean; theirs: Garden | null }
+
+/** The way in: an envelope for two. */
 export default function Front() {
   const [gate, setGate] = useState<Gate>({ at: 'knocking' })
+  const [inside, setInside] = useState(false)
 
-  const knock = useCallback(async (note?: string) => {
-    let arrival: Arrival
+  const knock = useCallback(async () => {
+    if (JUMPING) {
+      await loadGame()
+      return setInside(true)
+    }
     try {
-      const response = await fetch('/api/garden', { cache: 'no-store' })
+      const response = await fetch('/api/garden', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', [KEY_HEADER]: gardenKey() },
+        body: JSON.stringify({ print: '', hello: true } satisfies Knock),
+      })
+      if (response.status === 403) return setGate({ at: 'closed' })
       if (!response.ok) throw new Error(String(response.status))
-      arrival = (await response.json()) as Arrival
+      const reply = (await response.json()) as Welcome
+      if (reply.alone) return setGate({ at: 'ready', shared: false, theirs: null })
+      writeWords(reply.words ?? {})
+      personalise(reply.words ?? {})
+      keepLink()
+      setGate({ at: 'ready', shared: true, theirs: tidyGarden(reply.garden) })
     } catch {
       // No connection. Someone who has been in before can still play from this device.
-      if (!readStep()) return setGate({ at: 'shut' })
-      welcome((readWords() ?? {}) as Partial<Personal>)
-      return
+      if (!readMe() || !readCopy()) return setGate({ at: 'shut' })
+      personalise(readWords())
+      setGate({ at: 'ready', shared: true, theirs: null })
     }
-    if (arrival.state === 'locked') return setGate({ at: 'locked', clientId: arrival.clientId, nonce: arrival.nonce, ...(note && { note }) })
-
-    const { account, kept, words } = arrival
-    if (account) {
-      const save = settle(readSave(), readStep(), account, kept)
-      writeSave(save)
-      writeStep({ owner: account, tag: kept?.tag ?? '', save: kept ? JSON.stringify(kept.save) : '' })
-      writeWords(words)
-    }
-    welcome(words)
   }, [])
 
-  const welcome = (words: Partial<Personal>) => {
-    personalise(words)
-    void loadGame()
-    setGate({ at: JUMPING ? 'inside' : 'ready' })
-  }
-
-  useEffect(() => void knock(), [knock])
+  useEffect(() => {
+    void knock()
+    // The right link, opened in a tab that already has this page.
+    const other = () => window.location.reload()
+    window.addEventListener('hashchange', other)
+    return () => window.removeEventListener('hashchange', other)
+  }, [knock])
 
   return (
     <>
-      {gate.at === 'inside' && (
+      {inside && (
         <Suspense fallback={null}>
           <Game />
         </Suspense>
       )}
-      <Envelope gate={gate} onKnock={knock} onEnter={() => setGate({ at: 'inside' })} />
+      {!JUMPING && <Envelope gate={gate} inside={inside} onKnock={() => void knock()} onEnter={() => setInside(true)} />}
     </>
   )
 }
 
+/** Puts the key back in the address, so that a bookmark or a home screen icon has it as well. */
+function keepLink() {
+  if (!window.location.hash) window.history.replaceState(null, '', `#${encodeURIComponent(gardenKey())}`)
+}
+
+/** Whether a garden was begun on this device before it had anything to do with the shared one. */
+const hasOld = () => readCopy() === null && Object.keys(readLocal().done).length > 0
+
+/** Gets everything in place for one person to play, before the game itself is loaded. */
+function join(me: Me, theirs: Garden | null, shared: boolean, bring: boolean) {
+  writeMe(me)
+  personalise({ name: me.name })
+  if (shared) {
+    const copy = readCopy()
+    const bare = { ...BARE, life: theirs?.life ?? 0 }
+    if (!copy && !bring && hasOld()) setAside(readLocal())
+    const mine = copy ?? absorb(bare, me, { ...(bring ? readLocal() : tidyLocal(null)), life: bare.life })
+    const garden = theirs ? merge(mine, theirs) : mine
+    // Somebody new gets a place of their own; everybody else is in there already.
+    const settled = garden.people[me.id] ? garden : absorb(garden, me, viewOf(garden, me))
+    if (copy && copy.life === settled.life) useTogetherStore.setState({ news: newsSince(copy, settled, me) })
+    writeCopy(settled)
+    writeLocal(viewOf(settled, me))
+  }
+  void loadGame()
+}
+
+/** What the others have built since this device last looked. */
+const newsSince = (before: Garden, now: Garden, me: Me) =>
+  Object.keys(now.done)
+    .filter((task) => task.startsWith('build:') && !before.done[task])
+    .flatMap((task) => {
+      const who = (now.hands[task] ?? []).find((id) => id !== me.id)
+      return who && !now.hands[task]!.includes(me.id) ? [{ who: now.people[who]?.name ?? 'somebody', what: task.slice(6) }] : []
+    })
+
 interface EnvelopeProps {
   gate: Gate
-  onKnock: (note?: string) => Promise<void>
+  inside: boolean
+  onKnock: () => void
   onEnter: () => void
 }
 
@@ -81,19 +124,21 @@ const DRIFTING = Array.from({ length: 14 }, (_, i) => ({
   animationDelay: `${-((i * 5) % 17)}s`,
 }))
 
-function Envelope({ gate, onKnock, onEnter }: EnvelopeProps) {
-  const [open, setOpen] = useState(false)
-  const [gone, setGone] = useState(JUMPING)
-  const ready = gate.at === 'ready' || gate.at === 'inside'
-  const back = ready && Object.keys(readSave().story.done).length > 0
-  if (gone && gate.at !== 'locked' && gate.at !== 'shut') return null
+const namesIn = (garden: Garden | null) => Object.values((garden ?? readCopy())?.people ?? {}).map(({ name }) => name)
 
+function Envelope({ gate, inside, onKnock, onEnter }: EnvelopeProps) {
+  const [open, setOpen] = useState(false)
+  const [gone, setGone] = useState(false)
+  if (gone) return null
+
+  const ready = gate.at === 'ready'
+  const names = ready && gate.shared ? namesIn(gate.theirs) : []
   const enter = () => {
     onEnter()
     setTimeout(() => setGone(true), 1500)
   }
   return (
-    <main className="front" data-leaving={gate.at === 'inside'}>
+    <main className="front" data-leaving={inside}>
       <div className="drifting" aria-hidden="true">
         {DRIFTING.map((style, i) => (
           <svg key={i} viewBox="0 0 20 20" style={style}>
@@ -103,18 +148,11 @@ function Envelope({ gate, onKnock, onEnter }: EnvelopeProps) {
       </div>
       <div className="envelope" data-open={open}>
         <div className="envelope-back" />
-        <div className="envelope-letter">
-          <p className="handwritten">
-            {back
-              ? fill('Welcome back{, name}. Everything is just as you left it, and somebody small has been watching the gate.')
-              : 'There’s a garden in here. It has forgotten nearly everything, and it’s been waiting for someone exactly like you.'}
-          </p>
-          <button type="button" className="button primary" disabled={!open} onClick={enter}>
-            {back ? 'Back to the garden' : 'Go in'}
-          </button>
-        </div>
+        <div className="envelope-letter">{ready && <Letter gate={gate} open={open} onEnter={enter} />}</div>
         <div className="envelope-front">
-          <span className="handwritten">{ready ? fill('For {name}') : 'For someone'}</span>
+          <span className="handwritten" data-long={listed(names).length > 14}>
+            For {names.length > 0 ? listed(names) : 'the two of us'}
+          </span>
         </div>
         <div className="envelope-flap" />
         <button type="button" className="seal" disabled={!ready || open} aria-label="Open the envelope" onClick={() => setOpen(true)}>
@@ -124,73 +162,127 @@ function Envelope({ gate, onKnock, onEnter }: EnvelopeProps) {
         </button>
       </div>
       <div className="front-foot" role="status">
-        {gate.at === 'locked' && <SignIn key={gate.nonce} {...gate} onKnock={onKnock} />}
+        {gate.at === 'closed' && <p>This garden only opens from its own link. Use the one you were sent, and it’ll know you after that.</p>}
         {gate.at === 'shut' && (
           <>
             <p>The garden can’t be reached just now.</p>
-            <button type="button" className="button" onClick={() => void onKnock()}>
+            <button type="button" className="button" onClick={onKnock}>
               Try again
             </button>
           </>
         )}
-        {gate.at === 'ready' && !open && <p>Tap the seal to open it</p>}
+        {ready && !open && <p>Tap the seal to open it</p>}
       </div>
     </main>
   )
 }
 
-const TROUBLE = {
-  stranger: 'That’s a lovely account, but this garden is waiting for somebody else.',
-  failed: 'That didn’t quite work. Once more?',
-  blocked: 'Google’s button didn’t load. Check your connection, or switch off any blocker for this page.',
-}
-
-function SignIn({ clientId, nonce, note, onKnock }: { clientId: string; nonce: string; note?: string; onKnock: EnvelopeProps['onKnock'] }) {
-  const place = useRef<HTMLDivElement>(null)
-  const [trouble, setTrouble] = useState(note)
-  const [copied, setCopied] = useState(false)
+/** What the letter inside asks and says, one thing at a time. */
+function Letter({ gate, open, onEnter }: { gate: Extract<Gate, { at: 'ready' }>; open: boolean; onEnter: () => void }) {
+  const { shared, theirs } = gate
+  const [me, setMe] = useState<Me | null>(readMe)
+  /** Whether to bring along what was built here before. Null while that is still to be asked. */
+  const [bring, setBring] = useState<boolean | null>(() => (shared && hasOld() ? null : false))
+  const settled = me !== null && bring !== null
+  const [joined, setJoined] = useState(false)
 
   useEffect(() => {
-    if (inAnApp) return
-    let current = true
-    const signIn = async (credential: string) => {
-      const response = await fetch('/api/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential }),
-      }).catch(() => null)
-      if (!current) return
-      if (response?.status === 403) setTrouble(TROUBLE.stranger)
-      // A failed try used the question up, so ask for a fresh one.
-      else await onKnock(response?.ok ? undefined : TROUBLE.failed)
-    }
-    drawGoogleButton(place.current!, { clientId, nonce, onCredential: (credential) => void signIn(credential) }).catch(
-      () => current && setTrouble(TROUBLE.blocked),
-    )
-    return () => {
-      current = false
-    }
-  }, [clientId, nonce, onKnock])
+    if (!settled || joined) return
+    join(me, theirs, shared, bring)
+    setJoined(true)
+  }, [settled, joined, me, bring, theirs, shared])
 
-  if (inAnApp) {
-    const copy = () =>
-      navigator.clipboard.writeText(window.location.origin).then(
-        () => setCopied(true),
-        () => {},
-      )
+  if (!me) return <Signature names={namesIn(theirs)} open={open} onSign={setMe} />
+  if (bring === null) {
     return (
       <>
-        <p>Google won’t sign anyone in from inside another app. Open this page in Chrome or Safari instead.</p>
-        <button type="button" className="button" onClick={() => void copy()}>
-          {copied ? 'Copied' : 'Copy the link'}
-        </button>
+        <p className="handwritten">There’s a garden on this device already{me && `, ${me.name}`}. Shall we bring it along?</p>
+        <div className="letter-choices">
+          <button type="button" className="button" disabled={!open} onClick={() => setBring(false)}>
+            Leave it
+          </button>
+          <button type="button" className="button primary" disabled={!open} onClick={() => setBring(true)}>
+            Bring it
+          </button>
+        </div>
       </>
     )
   }
+  if (!joined) return null
+  const back = Object.keys(viewOf(readCopy() ?? BARE, me).done).some((task) => task.startsWith('scene:')) || (!shared && Object.keys(readLocal().done).length > 0)
+  const others = shared ? Object.entries((readCopy() ?? BARE).people).flatMap(([id, { name }]) => (id === me.id ? [] : [name])) : []
   return (
     <>
-      <p>{trouble ?? 'It only opens for one person. Is that you?'}</p>
-      <div className="google" ref={place} />
+      <p className="handwritten">{welcome(back, others)}</p>
+      <button type="button" className="button primary" disabled={!open} onClick={onEnter}>
+        {back ? 'Back to the garden' : 'Go in'}
+      </button>
+      <button
+        type="button"
+        className="text-button"
+        disabled={!open}
+        onClick={() => {
+          writeMe(null)
+          window.location.reload()
+        }}
+      >
+        Not {me.name}?
+      </button>
+    </>
+  )
+}
+
+function welcome(back: boolean, others: readonly string[]): string {
+  if (back) {
+    return others.length > 0
+      ? fill(`Welcome back{, name}. Somebody small has been watching the gate, and ${listed(others)} may have been busy.`)
+      : fill('Welcome back{, name}. Everything is just as you left it, and somebody small has been watching the gate.')
+  }
+  return others.length > 0
+    ? `${listed(others)} got here first. There’s a garden in here that has forgotten nearly everything. It was always going to take two.`
+    : 'There’s a garden in here. It has forgotten nearly everything, and it’s been waiting for exactly the two of you.'
+}
+
+/** Asks who is there, so that Pip knows what to call them. */
+function Signature({ names, open, onSign }: { names: readonly string[]; open: boolean; onSign: (me: Me) => void }) {
+  const [text, setText] = useState('')
+  const me = personCalled(text)
+  const sign = (event: FormEvent) => {
+    event.preventDefault()
+    if (me) onSign(me)
+  }
+  return (
+    <>
+      <p className="handwritten">{names.length > 0 ? 'Who’s this?' : 'Before you go in: what should we call you?'}</p>
+      {names.length > 0 && (
+        <div className="letter-choices">
+          {names.map((name) => (
+            <button key={name} type="button" className="button" disabled={!open} onClick={() => onSign(personCalled(name)!)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <form className="signature" onSubmit={sign}>
+        <input
+          className="handwritten"
+          value={text}
+          disabled={!open}
+          maxLength={20}
+          autoComplete="given-name"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          spellCheck={false}
+          aria-label="Your name"
+          placeholder={names.length > 0 ? 'or somebody new' : 'your name'}
+          onChange={(event) => setText(event.target.value)}
+        />
+        {me && (
+          <button type="submit" className="button primary">
+            That’s me
+          </button>
+        )}
+      </form>
     </>
   )
 }

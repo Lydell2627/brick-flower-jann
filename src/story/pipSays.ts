@@ -42,10 +42,33 @@ export const PETTED = [
   'You’re my favourite. There isn’t a list, but you’re at the top of it.',
 ] as const
 
-/** Said when she comes back, by the hour on her own clock. */
+/** Said when somebody comes back, by the hour on their own clock. */
 export function greeting(hour: number): string {
   if (hour < 5) return 'It’s very late{, name}. I won’t tell anyone. Come in.'
   if (hour < 12) return 'Good morning{, name}! I’ve been up for hours. I saved you the best bit.'
   if (hour < 18) return 'You came back! I wasn’t waiting. I just happened to be at the gate. All day.'
   return 'Good evening{, name}. I kept the garden warm for you.'
+}
+
+/* With two in the garden. Names go in as they are: nobody gets called he or she. */
+
+const IN = [
+  (who: string) => `${who} just came through the gate! Quick, look busy.`,
+  (who: string) => `Look who it is! It’s ${who}! I knew it. I had a feeling in my feelers.`,
+  (who: string) => `${who}’s here! That makes three of us. I counted twice.`,
+]
+let turns = Math.floor(Math.random() * IN.length)
+
+/** Said when the other one turns up. */
+export const cameIn = (who: string) => IN[turns++ % IN.length]!(who)
+
+/** Said to someone who finds the other already there. */
+export const alreadyHere = (who: string) => `There you are{, name}! ${who}’s here already. We were just talking about you. Nicely.`
+
+/** What was finished while somebody was away: who did it, and up to a few things. */
+export function whileAway(who: string, things: readonly string[]): string {
+  const [first, ...rest] = things
+  if (rest.length === 0) return `While you were away{, name}, ${who} built ${first}. I supervised.`
+  if (rest.length === 1) return `While you were away{, name}, ${who} built ${first} and ${rest[0]}. I carried nothing, but with feeling.`
+  return `While you were away{, name}, ${who} built ${first} and ${rest.length} other things. I’m exhausted, and I only watched.`
 }

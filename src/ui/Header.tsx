@@ -8,6 +8,7 @@ import { useGardenStore } from '../state/gardenStore'
 import { useViewStore } from '../state/viewStore'
 import { buildTask, chapterOf } from '../story/chapters'
 import { heartsFor, rulesFor } from '../story/rules'
+import { Company } from './Company'
 import { Icon } from './Icon'
 import { Hearts } from './Hearts'
 import { SoundButton } from './SoundButton'
@@ -84,6 +85,7 @@ export function Header() {
         {!rulesFor(flower).guided && <Hearts won={heartsFor(slips, total)} />}
       </div>
       <StepCard />
+      <Company with={`build:${flower.id}`} />
     </header>
   )
 }

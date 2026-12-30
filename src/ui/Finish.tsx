@@ -3,6 +3,7 @@ import { savePicture } from '../scene/picture'
 import { useBuildStore, useFlower } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
 import { useStoryStore } from '../state/storyStore'
+import { useMakers } from '../state/together'
 import { useViewStore } from '../state/viewStore'
 import { PRAISE } from '../story/pipSays'
 import { Icon } from './Icon'
@@ -21,6 +22,7 @@ export function Finish() {
   const leaving = useViewStore((state) => state.leaving)
   const slips = useBuildStore((state) => state.slips)
   const first = flower.id === 'pip'
+  const makers = useMakers(`build:${flower.id}`)
 
   // A flower just finished goes to the garden by itself, unless the player is busy with it.
   const [waiting, setWaiting] = useState(celebration > 0)
@@ -71,6 +73,7 @@ export function Finish() {
         {first ? 'Did it just move?' : PRAISE[hearts][slips % PRAISE[hearts].length]}
       </p>
       {!first && <Hearts won={hearts} />}
+      {makers && <small className="makers">Built {makers}</small>}
       <div className="finish-actions">
         <button type="button" className="button" onClick={() => void save()}>
           <Icon name="picture" />

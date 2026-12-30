@@ -1,87 +1,214 @@
-import { create } from 'zustand'
-import { forgetEveryone, readSave, readStep, writeSave, writeStep } from '../save/device'
-import { merge, tidy } from '../save/save'
+import { gardenKey, readCopy, readMe, writeCopy, writeLocal, writeMe } from '../save/device'
+import { absorb, BARE, exactly, merge, printOf, tidyGarden, viewOf, type Garden, type Local, type Me } from '../save/garden'
+import { KEY_HEADER, type Company, type Knock, type Welcome } from '../save/visit'
+import { MODELS } from '../models'
 import { JUMP } from '../story/jump'
-import { takeInBuilds } from './buildStore'
-import { useStoryStore } from './storyStore'
+import { cameIn } from '../story/pipSays'
+import { allBuilds, takeInBuild, useBuildStore } from './buildStore'
+import { useGardenStore } from './gardenStore'
+import { useStoryStore, type Hearts } from './storyStore'
+import { useTogetherStore } from './together'
+import { useViewStore } from './viewStore'
 
 /*
- * Keeps the server's copy in step with this device. The game saves to the device as it
- * always has; this looks every few seconds whether anything has changed, and sends it.
+ * Keeps this device and the shared garden in step. The game saves to the device as it
+ * always has. Every few seconds this writes down what has changed, trades copies with the
+ * server, and shows whatever the other person has done.
  */
 
-interface SyncState {
-  /** `here`: on this device only. `away`: signed in, but the server can't be reached. */
-  status: 'here' | 'saved' | 'saving' | 'away'
+/** Between calls, in ms: alone, with company, and when the server can't be reached. */
+const ALONE = 9000
+const TOGETHER = 2000
+const LOST = 10_000
+/** How soon after doing something the others hear of it. */
+const SOON_ALONE = 2500
+const SOON_TOGETHER = 300
+const BREATH = 900
+
+let me: Me
+/** The whole garden, as this device knows it. */
+let garden: Garden = BARE
+let serverPrint = ''
+let busy = false
+let over = false
+let timer: ReturnType<typeof setTimeout> | undefined
+let due = Infinity
+let last = 0
+
+const tell = useTogetherStore.setState
+
+/** What the game holds right now. */
+function shown(): Local {
+  const { life, done, seen, work } = useStoryStore.getState()
+  const builds: Local['builds'] = {}
+  for (const [id, { placed, slips }] of Object.entries(allBuilds())) builds[id] = { placed: [...placed], slips }
+  return { life, done: { ...done }, seen: [...seen], work: { ...work }, builds }
 }
 
-export const useSyncStore = create<SyncState>()(() => ({ status: 'here' }))
-const tell = (status: SyncState['status']) => {
-  if (useSyncStore.getState().status !== status) useSyncStore.setState({ status })
+/** Shows what has come in, touching only what is different. */
+function show(next: Local) {
+  const now = shown()
+  for (const model of MODELS) {
+    const build = next.builds[model.id] ?? { placed: [], slips: 0 }
+    const old = now.builds[model.id] ?? { placed: [], slips: 0 }
+    const same = old.slips === build.slips && old.placed.length === build.placed.length && old.placed.every((id) => build.placed.includes(id))
+    if (!same) takeInBuild(model, build)
+  }
+  const changed = (['done', 'work'] as const).filter((part) => exactly(now[part]) !== exactly(next[part]))
+  if (changed.length === 0 && next.seen.every((one) => now.seen.includes(one))) return
+  const { done } = next
+  useStoryStore.setState({ done: done as Record<string, Hearts>, work: next.work, seen: [...new Set([...now.seen, ...next.seen])] })
 }
 
-const EVERY = 2500
-let sending = false
+function writeDown() {
+  const next = absorb(garden, me, shown())
+  if (printOf(next) === printOf(garden)) return
+  garden = next
+  writeCopy(garden)
+}
 
-async function send(leaving = false): Promise<void> {
-  const step = readStep()
-  if (!step || sending) return
-  const save = readSave()
-  const text = JSON.stringify(save)
-  if (text === step.save) return tell('saved')
-  sending = true
-  tell('saving')
+const introduce = () =>
+  tell({ hands: garden.hands, names: Object.fromEntries(Object.entries(garden.people).map(([id, { name }]) => [id, name])) })
+
+function doing(): string {
+  const { open } = useStoryStore.getState()
+  if (open) return `puzzle:${open}`
+  return useViewStore.getState().screen === 'build' ? `build:${useBuildStore.getState().flower.id}` : 'garden'
+}
+
+function knock(leaving: boolean): Promise<Response> {
+  const print = printOf(garden)
+  const body: Knock = {
+    print,
+    visitor: { ...me, doing: doing() },
+    ...(print !== serverPrint && { garden }),
+    ...(leaving && { leaving }),
+  }
+  return fetch('/api/garden', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', [KEY_HEADER]: gardenKey() },
+    body: JSON.stringify(body),
+    keepalive: leaving,
+  })
+}
+
+/** Says hello for someone who has just turned up, if Pip has nothing better to do. */
+function greet(here: readonly Company[]) {
+  const before = useTogetherStore.getState().here
+  const fresh = here.find(({ id }) => !before.some((one) => one.id === id))
+  const { settled, talking, note, scene } = useGardenStore.getState()
+  if (!fresh || last === 0 || !settled || talking || note !== null || scene || doing() !== 'garden') return
+  useGardenStore.getState().say(cameIn(fresh.name))
+}
+
+async function beat() {
+  if (busy || over) return
+  busy = true
   try {
-    const response = await fetch('/api/garden', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ save, tag: step.tag || null }),
-      keepalive: leaving,
-    })
-    if (response.ok) {
-      const { tag } = (await response.json()) as { tag: string }
-      writeStep({ ...step, tag, save: text })
-      return tell('saved')
+    writeDown()
+    if (printOf(garden) !== serverPrint) tell({ status: 'saving' })
+    const response = await knock(false)
+    if (!response.ok) throw new Error(String(response.status))
+    const reply = (await response.json()) as Welcome
+    if (reply.alone) throw new Error('alone')
+    if (reply.garden) {
+      const theirs = tidyGarden(reply.garden)
+      // Whatever was done while the answer was on its way counts too.
+      writeDown()
+      if (theirs.life > garden.life) return startAfresh(theirs)
+      garden = merge(garden, theirs)
+      show(viewOf(garden, me))
+      writeCopy(garden)
     }
-    if (response.status !== 409) return tell('away')
-
-    // Another device wrote first. Put the two together; the next look sends the result.
-    const kept = (await response.json()) as { save: unknown; tag: string } | null
-    if (!kept) return tell('away')
-    const theirs = tidy(kept.save)
-    const both = merge(readSave(), theirs)
-    writeStep({ ...step, tag: kept.tag, save: JSON.stringify(theirs) })
-    if (both.story.life !== save.story.life) {
-      writeSave(both)
-      return window.location.reload()
-    }
-    useStoryStore.setState({ done: both.story.done as never, seen: both.story.seen, work: both.story.work })
-    takeInBuilds(both.builds)
+    serverPrint = reply.print
+    introduce()
+    greet(reply.here)
+    last = Date.now()
+    tell({ here: reply.here, status: printOf(garden) === serverPrint ? 'saved' : 'saving' })
   } catch {
-    tell('away')
+    tell({ here: [], status: 'away' })
   } finally {
-    sending = false
+    busy = false
+    due = Infinity
+    const { status, here } = useTogetherStore.getState()
+    plan(status === 'away' ? LOST : status === 'saving' ? SOON_TOGETHER : here.length > 0 ? TOGETHER : ALONE)
   }
 }
 
-/** Starts keeping the garden safe, if anyone is signed in. Returns a way to stop. */
+/** Calls again after this long, or sooner if that was planned already. */
+function plan(wait: number) {
+  const at = Math.max(Date.now() + wait, last + BREATH)
+  if (over || document.hidden || at >= due) return
+  due = at
+  clearTimeout(timer)
+  timer = setTimeout(() => void beat(), at - Date.now())
+}
+
+/** Somebody has started the story again, so this game starts again with them. */
+function startAfresh(theirs: Garden) {
+  over = true
+  writeCopy(theirs)
+  writeLocal(viewOf(theirs, me))
+  window.location.reload()
+}
+
+/** Starts sharing, if there is anyone to be and anywhere to share. Returns a way to stop. */
 export function startSync(): () => void {
-  if (JUMP > 0 || !readStep()) return () => {}
-  void send()
-  const timer = setInterval(() => void send(), EVERY)
-  // The last moment a phone gives a page before putting it away.
-  const leave = () => document.visibilityState === 'hidden' && void send(true)
-  document.addEventListener('visibilitychange', leave)
+  const known = readMe()
+  const copy = readCopy()
+  if (JUMP > 0 || !known || !copy) return () => {}
+  me = known
+  garden = copy
+  over = false
+  tell({ me: me.id, status: 'saving' })
+  introduce()
+  void beat()
+
+  const changed = () => {
+    // While a call is on its way this is done when it comes back.
+    if (busy) return
+    writeDown()
+    plan(useTogetherStore.getState().here.length > 0 ? SOON_TOGETHER : SOON_ALONE)
+  }
+  const stops = [
+    useStoryStore.subscribe((now, old) => {
+      if (now.done !== old.done || now.seen !== old.seen || now.work !== old.work || now.life !== old.life || now.open !== old.open) changed()
+    }),
+    useBuildStore.subscribe((now, old) => {
+      if (now.placed !== old.placed || now.slips !== old.slips) changed()
+    }),
+    useViewStore.subscribe((now, old) => {
+      if (now.screen !== old.screen) changed()
+    }),
+  ]
+  const turn = () => {
+    if (over) return
+    if (document.hidden) {
+      // The last moment a phone gives a page before putting it away.
+      clearTimeout(timer)
+      due = Infinity
+      writeDown()
+      void knock(true).catch(() => {})
+    } else {
+      due = Infinity
+      void beat()
+    }
+  }
+  document.addEventListener('visibilitychange', turn)
   return () => {
-    clearInterval(timer)
-    document.removeEventListener('visibilitychange', leave)
+    over = true
+    clearTimeout(timer)
+    due = Infinity
+    document.removeEventListener('visibilitychange', turn)
+    stops.forEach((stop) => stop())
   }
 }
 
-/** Sends whatever is left, then leaves nothing on this device. */
-export async function signOut() {
-  await send()
-  await fetch('/api/session', { method: 'DELETE' }).catch(() => {})
-  forgetEveryone()
-  window.location.replace('/')
+/** Lets somebody else take this device: the garden stays, and it asks who they are. */
+export async function changePerson() {
+  writeDown()
+  over = true
+  await knock(true).catch(() => {})
+  writeMe(null)
+  window.location.reload()
 }

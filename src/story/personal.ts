@@ -1,11 +1,11 @@
 /*
- * The parts of the story that are meant for one person. The words here are the story's
- * own. Real ones come from the server, and only once the right person has signed in: see
- * `src/server/settings.ts`. They must never be written into this public code.
+ * The parts of the story that are meant for the people in it. The words here are the
+ * story's own. Real ones come from the server, and only to someone with the garden's link:
+ * see `src/server/settings.ts`. They must never be written into this public code.
  */
 
 export interface Personal {
-  /** What Pip calls her. Left empty, Pip manages without. */
+  /** What Pip calls whoever is playing. Each says so at the gate. */
   name: string
   /** Who the gardener turns out to be. */
   from: string
@@ -40,7 +40,7 @@ export function personalise(words: Partial<Personal>) {
 }
 
 /**
- * Fills in the gaps left for her name. `{, name}` brings its own comma and vanishes without
+ * Fills in the gaps left for a name. `{, name}` brings its own comma and vanishes without
  * a name; `{name}` becomes "you".
  */
 export const fill = (text: string) =>

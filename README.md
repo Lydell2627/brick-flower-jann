@@ -21,23 +21,18 @@ npm run build
 - `src/state`: zustand stores.
 - `src/ui`: on-screen controls.
 
-## Make it personal
+## One garden for two
 
-Everything private lives in environment variables on the server (in Vercel: Settings, Environment Variables, then redeploy). None of it is in this repository or in the code the browser gets.
+Everyone who opens the garden's own link shares one garden. Puzzles and builds are done once, for everybody, and can be done together at the same time; each person reads the story for themselves. There are no accounts: the link is the key, so only send it to someone who should have it.
 
-**Who may come in.** Without these the game is open to anyone and keeps progress on the device only.
+Everything private lives in environment variables on the server (in Vercel: Settings, Environment Variables, then redeploy). None of it is in this repository.
 
-- `GOOGLE_CLIENT_ID`: a Web application client from the Google Cloud console, with the site's address under Authorized JavaScript origins.
-- `GARDEN_EMAILS`: the Google accounts that may sign in, separated by commas. Each gets a garden of its own.
-
-**What it says.** Only sent to someone who has signed in.
-
-- `STORY_NAME`: what the bee calls her.
+- `GARDEN_KEY`: the end of the link, after the `#`: `https://your-site/#the-key`. 16 characters or more, and hard to guess. Changing it shuts out every old link. Without it nothing is shared, and each device keeps a garden of its own.
 - `STORY_SECRET`: the sentence hidden in the last puzzle. 25 to 60 letters works best. Changing it later undoes a half-solved last page.
 - `STORY_LETTER` and `STORY_FROM`: the note at the very end, and who signs it.
 - `STORY_NOTES`: little notes hidden in the garden, one to a line, up to seven.
 
-Progress is kept in a private Vercel Blob store, connected to the project. `/api/health` says whether all of this is set up.
+The garden is kept in a private Vercel Blob store, connected to the project. `/api/health` says whether all of this is set up.
 
 ## Checking it
 

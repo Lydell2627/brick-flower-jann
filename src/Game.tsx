@@ -9,6 +9,7 @@ import { HeldBlock, HOVER } from './scene/HeldBlock'
 import { Stage } from './scene/Stage'
 import { PictureTaker } from './scene/picture'
 import { useBuildStore, useFlower, useStep, type Point } from './state/buildStore'
+import { useGardenStore } from './state/gardenStore'
 import { startSync } from './state/sync'
 import { useViewStore } from './state/viewStore'
 import { rulesFor } from './story/rules'
@@ -33,6 +34,7 @@ export default function Game() {
   const step = useStep()
   const screen = useViewStore((state) => state.screen)
   const leaving = useViewStore((state) => state.leaving)
+  const visits = useGardenStore((state) => state.visits)
   const celebrating = useBuildStore((state) => state.celebration > 0)
   const spin = celebrating && screen === 'build' && !reducedMotion.matches
   const whole = useMemo(() => frameBounds(modelBounds(flower), reachOf(flower)), [flower])
@@ -89,7 +91,7 @@ export default function Game() {
       <PuzzleScreen />
       {screen === 'garden' && (
         <Suspense fallback={<div className="garden" />}>
-          <Garden />
+          <Garden key={visits} />
         </Suspense>
       )}
     </>

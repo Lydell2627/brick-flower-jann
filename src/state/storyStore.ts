@@ -9,7 +9,7 @@ import type { PuzzleName, Task } from '../story/types'
 export type Hearts = 1 | 2 | 3
 
 interface StoryState {
-  /** Goes up each time the story is started again, so that every device follows. */
+  /** Goes up each time the story is started again, so that everybody follows. */
   life: number
   /** Hearts won for each finished task, by its id. */
   done: Readonly<Record<string, Hearts>>

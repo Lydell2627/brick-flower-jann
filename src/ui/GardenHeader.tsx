@@ -2,6 +2,7 @@ import { heartCount, useIsDone, useNextTask, useStoryStore } from '../state/stor
 import { useGardenStore } from '../state/gardenStore'
 import { useViewStore } from '../state/viewStore'
 import { CHAPTERS, chapterOf } from '../story/chapters'
+import { Company } from './Company'
 import { Icon } from './Icon'
 import { Hearts } from './Hearts'
 import { SoundButton } from './SoundButton'
@@ -15,6 +16,11 @@ export function GardenHeader() {
   const { won } = heartCount(done)
   return (
     <header className="garden-header" data-quiet={!settled}>
+      {!awake && (
+        <h1>
+          <Company />
+        </h1>
+      )}
       {awake && (
         <>
           <button
@@ -31,6 +37,7 @@ export function GardenHeader() {
             <small>
               <Hearts won={1} of={1} /> {won}
             </small>
+            <Company />
           </h1>
         </>
       )}

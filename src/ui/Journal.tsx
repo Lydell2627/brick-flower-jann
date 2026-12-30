@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { modelOf } from '../models'
 import type { FlowerModel } from '../models/types'
+import { gardenLink } from '../save/device'
 import { flowerPhoto } from '../scene/photos'
 import { useBuildStore } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
 import { heartCount, useNextTask, useStoryStore } from '../state/storyStore'
 import { useViewStore } from '../state/viewStore'
-import { signOut, useSyncStore } from '../state/sync'
+import { changePerson } from '../state/sync'
+import { listed, useMakers, useTogetherStore } from '../state/together'
 import { CHAPTERS } from '../story/chapters'
 import { noteKey } from '../story/notes'
 import { personal } from '../story/personal'
@@ -87,12 +89,14 @@ function ChapterEntry({ chapter, number, state, next }: ChapterEntryProps) {
 }
 
 function Entry({ task, hearts }: { task: Task; hearts: number | undefined }) {
+  const makers = useMakers(task.id)
   if (task.kind === 'puzzle') {
     return (
       <button type="button" className="entry" onClick={() => useStoryStore.getState().openPuzzle(task.puzzle)}>
         <span className="entry-page handwritten">?</span>
         <span className="entry-name">{task.title}</span>
         {hearts ? <Hearts won={hearts} /> : <span className="quiet">Unanswered</span>}
+        {hearts && makers && <span className="makers">{makers}</span>}
       </button>
     )
   }
@@ -107,6 +111,7 @@ function Entry({ task, hearts }: { task: Task; hearts: number | undefined }) {
       <span className="entry-page">{hearts ? <ModelPhoto model={model} /> : <span className="handwritten">…</span>}</span>
       <span className="entry-name">{hearts ? model.name : 'Next page'}</span>
       {hearts ? <Hearts won={hearts} /> : <span className="quiet">Not built yet</span>}
+      {hearts && makers && <span className="makers">{makers}</span>}
     </button>
   )
 }
@@ -141,32 +146,34 @@ function FoundNotes() {
 
 const KEPT = {
   here: 'Your garden is kept on this device only',
-  saved: 'Your garden is safe. It’ll be here on any device you sign in on',
+  saved: 'Your garden is safe. It’ll be here on any device that opens its link',
   saving: 'Putting your garden somewhere safe…',
   away: 'No connection. Your garden is kept here until there is one',
 } as const
 
-/** Says where the garden is kept, and lets her leave. */
+/** Says where the garden is kept, and how to get back to it from somewhere else. */
 function Keeping() {
-  const status = useSyncStore((state) => state.status)
-  const [leaving, setLeaving] = useState(false)
+  const { status, me, names } = useTogetherStore()
+  const [copied, setCopied] = useState(false)
+  const copy = () =>
+    navigator.clipboard.writeText(gardenLink()).then(
+      () => setCopied(true),
+      () => window.prompt('Your garden’s link', gardenLink()),
+    )
   return (
     <footer className="keeping">
       <p role="status">
         <Hearts won={status === 'saved' ? 1 : 0} of={1} /> {KEPT[status]}
       </p>
-      {(status === 'saved' || status === 'saving') && (
-        <button
-          type="button"
-          className="text-button"
-          disabled={leaving}
-          onClick={() => {
-            setLeaving(true)
-            void signOut()
-          }}
-        >
-          Sign out
-        </button>
+      {status !== 'here' && (
+        <>
+          <button type="button" className="text-button" onClick={() => void copy()}>
+            {copied ? 'Copied' : 'Copy the garden’s link'}
+          </button>
+          <button type="button" className="text-button" onClick={() => void changePerson()}>
+            Not {names[me]}?
+          </button>
+        </>
       )}
     </footer>
   )
@@ -175,6 +182,8 @@ function Keeping() {
 /** Closes the story and goes back to the very first page, after asking twice. */
 function StartAgain() {
   const [asking, setAsking] = useState(false)
+  const { me, names } = useTogetherStore()
+  const others = Object.keys(names).filter((id) => id !== me)
   if (!asking) {
     return (
       <button type="button" className="text-button" onClick={() => setAsking(true)}>
@@ -189,7 +198,9 @@ function StartAgain() {
   }
   return (
     <div className="start-again">
-      <p>The garden will forget everything you’ve built.</p>
+      <p>
+        The garden will forget everything you’ve built{others.length > 0 && `, for ${listed(others.map((id) => names[id]!))} as well as you`}.
+      </p>
       <button type="button" className="button" onClick={() => setAsking(false)}>
         Keep my garden
       </button>

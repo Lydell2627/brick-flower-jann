@@ -27,9 +27,9 @@ vi.mock('@vercel/blob', () => {
   }
 })
 
-const { load, Overtaken, store } = await import('./saves')
+const { Overtaken, saves } = await import('./saves')
 
-describe('keeping saves on Vercel', () => {
+describe('keeping the garden on Vercel', () => {
   beforeEach(() => {
     vi.stubEnv('VERCEL', '1')
     files.clear()
@@ -37,24 +37,20 @@ describe('keeping saves on Vercel', () => {
   afterEach(() => vi.unstubAllEnvs())
 
   it('gives back what it was given', async () => {
-    expect(await load('her')).toBeNull()
-    const tag = await store('her', { a: 1 }, null)
-    expect(await load('her')).toEqual({ save: { a: 1 }, tag })
-    const next = await store('her', { a: 2 }, tag)
-    expect(await load('her')).toEqual({ save: { a: 2 }, tag: next })
+    const { load, store } = saves()
+    expect(await load()).toBeNull()
+    const tag = await store({ a: 1 }, null)
+    expect(await load()).toEqual({ file: { a: 1 }, tag })
+    const next = await store({ a: 2 }, tag)
+    expect(await load()).toEqual({ file: { a: 2 }, tag: next })
   })
 
   it('refuses to write over something newer', async () => {
-    const tag = await store('her', { a: 1 }, null)
-    await store('her', { a: 2 }, tag)
-    await expect(store('her', { a: 3 }, tag)).rejects.toBeInstanceOf(Overtaken)
-    await expect(store('her', { a: 3 }, null)).rejects.toBeInstanceOf(Overtaken)
-    expect((await load('her'))?.save).toEqual({ a: 2 })
-  })
-
-  it('keeps people apart, and their accounts out of file names', async () => {
-    await store('1001', { a: 1 }, null)
-    expect(await load('1002')).toBeNull()
-    expect([...files.keys()].join()).not.toContain('1001')
+    const { load, store } = saves()
+    const tag = await store({ a: 1 }, null)
+    await store({ a: 2 }, tag)
+    await expect(store({ a: 3 }, tag)).rejects.toBeInstanceOf(Overtaken)
+    await expect(store({ a: 3 }, null)).rejects.toBeInstanceOf(Overtaken)
+    expect((await load())?.file).toEqual({ a: 2 })
   })
 })

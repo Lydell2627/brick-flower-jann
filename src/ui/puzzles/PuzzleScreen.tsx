@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { play } from '../../audio/sounds'
-import { useIsDone, useStoryStore, type Hearts as Marks } from '../../state/storyStore'
+import { useStoryStore, type Hearts as Marks } from '../../state/storyStore'
 import { TASKS } from '../../story/chapters'
 import type { PuzzleName, Task } from '../../story/types'
+import { Company } from '../Company'
 import { Icon } from '../Icon'
 import { Hearts } from '../Hearts'
 import { PipFace } from '../PipFace'
@@ -41,21 +42,22 @@ export function PuzzleScreen() {
 function PuzzlePage({ name }: { name: PuzzleName }) {
   const task = TASKS.find((one) => one.kind === 'puzzle' && one.puzzle === name) as Extract<Task, { kind: 'puzzle' }>
   const kind = KINDS[name]
-  const already = useIsDone(task.id)
   const { keep, finish, openPuzzle } = useStoryStore.getState()
-  const [{ work, asked }, setKept] = useState<Kept>(
-    () => (already ? null : (useStoryStore.getState().work[name] as Kept)) ?? { work: kind.start, asked: 0 },
-  )
+  const fresh: Kept = { work: kind.start, asked: 0 }
+  // Solved before, it is there to be played with, and nobody else sees that. Otherwise the
+  // page is the shared one, and may change under this person's hands.
+  const [replay, setReplay] = useState<Kept | null>(() => (useStoryStore.getState().done[task.id] ? fresh : null))
+  const shared = useStoryStore((state) => state.work[name]) as Kept | undefined
+  const { work, asked } = replay ?? shared ?? fresh
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null)
   const solved = kind.isSolved(work)
   const marks = Math.max(1, 3 - asked) as Marks
 
-  const update = (next: Partial<Kept>) =>
-    setKept((now) => {
-      const kept = { ...now, ...next }
-      if (!already) keep(name, kept)
-      return kept
-    })
+  const update = (next: Partial<Kept>) => {
+    if (replay) return setReplay((now) => ({ ...now!, ...next }))
+    const now = (useStoryStore.getState().work[name] as Kept | undefined) ?? fresh
+    keep(name, { ...now, ...next })
+  }
 
   const celebrated = useRef(false)
   useEffect(() => {
@@ -84,7 +86,10 @@ function PuzzlePage({ name }: { name: PuzzleName }) {
         <button type="button" className="round-button" aria-label="Close the journal" title="Close the journal" onClick={leave}>
           <Icon name="close" />
         </button>
-        <h1>{task.title}</h1>
+        <h1>
+          {task.title}
+          {!replay && <Company with={task.id} />}
+        </h1>
         <Hearts won={marks} />
       </header>
       <p className="handwritten puzzle-note">{task.note}</p>
@@ -102,7 +107,7 @@ function PuzzlePage({ name }: { name: PuzzleName }) {
       <footer>
         {solved ? (
           <button type="button" className="button primary" onClick={leave}>
-            {already ? 'Close the journal' : 'Turn the page'}
+            {replay ? 'Close the journal' : 'Turn the page'}
             <Icon name="forward" />
           </button>
         ) : (

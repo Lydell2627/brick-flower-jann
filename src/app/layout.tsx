@@ -5,9 +5,9 @@ import type { ReactNode } from 'react'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'A garden for you',
-  description: 'It has forgotten nearly everything, and it’s been waiting for someone exactly like you.',
-  // Made for one person. It has no business in search results.
+  title: 'Our garden',
+  description: 'It has forgotten nearly everything, and it’s been waiting for the two of us.',
+  // Made for two people. It has no business in search results.
   robots: { index: false, follow: false },
 }
 

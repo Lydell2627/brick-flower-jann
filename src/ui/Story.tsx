@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play } from '../audio/sounds'
 import { modelOf } from '../models'
 import { reducedMotion } from '../motion'
 import { useBuildStore } from '../state/buildStore'
-import { useGardenStore, usePlantedCount } from '../state/gardenStore'
-import { heartCount, useNextTask, useStoryStore } from '../state/storyStore'
+import { plantedModels, useGardenStore, usePlantedCount } from '../state/gardenStore'
+import { heartCount, useIsDone, useNextTask, useStoryStore } from '../state/storyStore'
+import { useMakers, useTogetherStore } from '../state/together'
 import { useViewStore } from '../state/viewStore'
 import { CHAPTERS, chapterOf } from '../story/chapters'
 import { noteKey } from '../story/notes'
 import { fill, personal } from '../story/personal'
-import { greeting } from '../story/pipSays'
+import { alreadyHere, greeting, whileAway } from '../story/pipSays'
 import type { Answer, Beat, Task } from '../story/types'
 import { Icon } from './Icon'
 import { Hearts } from './Hearts'
@@ -25,18 +26,66 @@ export function Story() {
 
   const chat = useGardenStore((state) => state.chat)
   const note = useGardenStore((state) => state.note)
+  const scene = useGardenStore((state) => state.scene)
+  const missing = useMissing()
+  const awake = useIsDone('scene:wake')
+  const news = useTogetherStore((state) => state.news.length > 0) && awake
   useGreeting()
 
   if (open) return null
   if (note !== null) return <FoundNote note={note} />
   if (closeUp && next?.kind !== 'scene') return <CloseUp id={closeUp} />
   if (!settled) return null
+  if (missing && (scene === null || scene !== next?.id)) return <Arrival key={missing} id={missing} />
+  if (news && scene === null) return <News />
   if (!titled) return <ChapterTitle key={chapter} number={chapter} />
   if (!next) return chat ? <Chat key={chat} text={chat} /> : <TheEnd />
   if (next.kind === 'scene') return <Scene key={next.id} task={next} />
   if (chat) return <Chat key={chat} text={chat} />
   return <NextPage key={next.id} task={next} />
 }
+
+/** Something the other one has built since this garden was planted, or null. */
+function useMissing(): string | null {
+  const standing = useGardenStore((state) => state.standing)
+  const done = useStoryStore((state) => state.done)
+  return plantedModels(done).find(({ id }) => !standing.includes(id))?.id ?? null
+}
+
+/** Lets it come down into the garden, just as if it had been built here. */
+function Arrival({ id }: { id: string }) {
+  useEffect(() => {
+    // The garden may only just have been planted, with this in it.
+    const { standing, visit } = useGardenStore.getState()
+    if (!standing.includes(id)) visit(id)
+  }, [id])
+  return null
+}
+
+/** Pip tells someone coming back what the other one has been up to. Before anything else: it can't wait. */
+function News() {
+  const [text] = useState(() => {
+    const { news } = useTogetherStore.getState()
+    const { who } = news[0]!
+    return fill(whileAway(who, news.filter((one) => one.who === who).map(({ what }) => called(modelOf(what)?.name ?? 'something'))))
+  })
+  useEffect(() => {
+    greeted = true
+    play('pip')
+    useGardenStore.getState().talk(true)
+    return () => useGardenStore.getState().talk(false)
+  }, [])
+  return <Speech text={text} onNext={() => useTogetherStore.setState({ news: [] })} />
+}
+
+/** What Pip says to someone coming back when nothing has happened. */
+function hello(): string {
+  const { here } = useTogetherStore.getState()
+  return here[0] ? alreadyHere(here[0].name) : greeting(new Date().getHours())
+}
+
+/** "The hive" is "the hive" in the middle of a sentence, and "Sundial" is "the sundial". */
+const called = (name: string) => `the ${name.replace(/^The /, '').replace(/^(?!California)./, (letter) => letter.toLowerCase())}`
 
 /** Whether Pip has said hello yet on this visit to the page. */
 let greeted = false
@@ -54,7 +103,7 @@ function useGreeting() {
     greeted = true
     const timer = setTimeout(() => {
       play('pip')
-      useGardenStore.getState().say(greeting(new Date().getHours()))
+      useGardenStore.getState().say(hello())
     }, 2600)
     return () => clearTimeout(timer)
   }, [known, quiet, story])
@@ -134,6 +183,12 @@ function Scene({ task }: { task: Extract<Task, { kind: 'scene' }> }) {
   /** What Pip said back to the last choice, shown before moving on. */
   const [reply, setReply] = useState<string | null>(null)
   const beat: Beat = reply !== null ? { pip: reply } : task.beats[at]!
+
+  // Whatever the other one does meanwhile waits until this has been told.
+  useLayoutEffect(() => {
+    useGardenStore.setState({ scene: task.id })
+    return () => useGardenStore.setState({ scene: null })
+  }, [task.id])
 
   const { talk, look } = useGardenStore.getState()
   const speaks = 'pip' in beat ? beat.pip : null
@@ -279,6 +334,7 @@ const PAGE_SAYS = {
 
 /** The next thing to do, waiting at the bottom of the garden. */
 function NextPage({ task }: { task: Exclude<Task, { kind: 'scene' }> }) {
+  const busy = useTogetherStore((state) => state.here.find(({ doing }) => doing === task.id))
   const start = () => {
     play('page')
     if (task.kind === 'puzzle') return useStoryStore.getState().openPuzzle(task.puzzle)
@@ -289,10 +345,10 @@ function NextPage({ task }: { task: Exclude<Task, { kind: 'scene' }> }) {
     <section className="garden-card">
       <p>
         <strong>{task.kind === 'puzzle' ? task.title : task.model === 'pip' ? 'A paper bag' : 'The next page'}</strong>
-        {task.kind === 'puzzle' ? 'A question to answer first' : PAGE_SAYS[task.twist]}
+        {busy ? `${busy.name} has already started` : task.kind === 'puzzle' ? 'A question to answer first' : PAGE_SAYS[task.twist]}
       </p>
       <button type="button" className="button primary" onClick={start}>
-        {task.kind === 'puzzle' ? 'Open the journal' : task.call}
+        {busy ? 'Join in' : task.kind === 'puzzle' ? 'Open the journal' : task.call}
       </button>
     </section>
   )
@@ -301,12 +357,13 @@ function NextPage({ task }: { task: Exclude<Task, { kind: 'scene' }> }) {
 function CloseUp({ id }: { id: string }) {
   const model = modelOf(id)
   const hearts = useStoryStore((state) => state.done[`build:${id}`])
+  const makers = useMakers(`build:${id}`)
   if (!model) return null
   return (
     <section className="garden-card" key={id}>
       <p>
         <strong>{model.name}</strong>
-        {model.pieces.length} blocks <Hearts won={hearts ?? 1} />
+        {model.pieces.length} blocks {makers} <Hearts won={hearts ?? 1} />
       </p>
       <button type="button" className="button" onClick={() => useGardenStore.getState().lookAt(null)}>
         Whole garden

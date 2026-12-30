@@ -1,6 +1,6 @@
 import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ACESFilmicToneMapping, type DirectionalLight, type InstancedBufferGeometry, type Mesh } from 'three'
 import { startAmbience } from '../audio/ambience'
 import { PALETTE } from '../materials/palette'
@@ -31,6 +31,7 @@ const SHARPEST = SMALL ? 1.6 : 1.75
 export default function Garden() {
   // What is planted is settled on the way in: anything new comes with a visit of its own.
   const [flowers] = useState(() => plantedModels(useStoryStore.getState().done))
+  useLayoutEffect(() => useGardenStore.setState({ standing: flowers.map(({ id }) => id) }), [flowers])
   const sunny = useIsDone('build:sundial')
   const arriving = useGardenStore((state) => state.arriving)
   const flock = useMemo(() => new Butterflies(SMALL ? 12 : 21), [])

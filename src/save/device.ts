@@ -1,10 +1,17 @@
-import { tidy, type Save, type Step } from './save'
+import type { Personal } from '../story/personal'
+import { tidyGarden, tidyLocal, type Garden, type Local, type Me } from './garden'
 
 /* This device's own copy, exactly where the game itself keeps it. */
 
-export const KEYS = { story: 'brick-flower:story', builds: 'brick-flower' } as const
-const STEP = 'brick-flower:step'
+const STORY = 'brick-flower:story'
+const BUILDS = 'brick-flower'
+/** The whole shared garden, as this device last knew it. */
+const GARDEN = 'brick-flower:garden-copy'
+const ME = 'brick-flower:me'
+const KEY = 'brick-flower:key'
 const WORDS = 'brick-flower:words'
+/** A garden begun on this device before it joined the shared one, if it was left behind. */
+const BEFORE = 'brick-flower:before'
 
 function read(key: string): unknown {
   try {
@@ -25,22 +32,38 @@ function write(key: string, value: unknown) {
 
 const stateOf = (key: string) => (read(key) as { state?: Record<string, unknown> } | null)?.state
 
-export const readSave = (): Save => tidy({ story: stateOf(KEYS.story), builds: stateOf(KEYS.builds)?.builds })
+/** What the game last saved here. */
+export const readLocal = (): Local => tidyLocal({ ...stateOf(STORY), builds: stateOf(BUILDS)?.builds })
 
-/** Only safe before the game has loaded: after that it keeps its own copy in mind. */
-export function writeSave({ story, builds }: Save) {
-  write(KEYS.story, { state: story, version: 0 })
-  write(KEYS.builds, { state: { current: stateOf(KEYS.builds)?.current, builds }, version: 0 })
+/** Only safe before the game has loaded, or right before it is loaded again. */
+export function writeLocal({ builds, ...story }: Local) {
+  write(STORY, { state: story, version: 0 })
+  write(BUILDS, { state: { current: stateOf(BUILDS)?.current, builds }, version: 0 })
 }
 
-export const readStep = () => read(STEP) as Step | null
-export const writeStep = (step: Step | null) => write(STEP, step)
+export const setAside = (local: Local) => write(BEFORE, local)
 
-/** The words written for her, so the garden opens without a connection too. */
-export const readWords = () => read(WORDS)
-export const writeWords = (words: unknown) => write(WORDS, words)
-
-/** Leaves nothing of one person's behind for the next. */
-export function forgetEveryone() {
-  for (const key of [KEYS.story, KEYS.builds, STEP, WORDS]) write(key, null)
+export const readCopy = (): Garden | null => {
+  const copy = read(GARDEN)
+  return copy ? tidyGarden(copy) : null
 }
+export const writeCopy = (garden: Garden) => write(GARDEN, garden)
+
+export const readMe = () => read(ME) as Me | null
+export const writeMe = (me: Me | null) => write(ME, me)
+
+/** The words written for the story, so the garden opens without a connection too. */
+export const readWords = () => (read(WORDS) ?? {}) as Partial<Personal>
+export const writeWords = (words: Partial<Personal>) => write(WORDS, words)
+
+/**
+ * The key to the garden: whatever follows the # in its link. It stays in the address, so a
+ * bookmark or a home screen icon keeps it too, and is never sent to the server as part of it.
+ */
+export function gardenKey(): string {
+  const here = decodeURIComponent(window.location.hash.slice(1))
+  if (here) write(KEY, here)
+  return here || String(read(KEY) ?? '')
+}
+
+export const gardenLink = () => `${window.location.origin}/#${gardenKey()}`
