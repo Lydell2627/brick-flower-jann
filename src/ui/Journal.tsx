@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { GUIDE } from '../models'
 import type { FlowerModel } from '../models/types'
 import { gardenLink } from '../save/device'
@@ -19,7 +19,9 @@ import { Icon } from './Icon'
 import { inTurn } from './inTurn'
 import { Hearts } from './Hearts'
 import { PipFace } from './PipFace'
-import { SoundButton } from './SoundButton'
+import { Menu } from './Menu'
+
+const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven']
 
 /** The contents page: every chapter so far, what was made in it, and how well. */
 export function Journal() {
@@ -27,7 +29,13 @@ export function Journal() {
   const next = useNextTask()
   const { won, all } = heartCount(done)
   const now = next ? CHAPTERS.findIndex(({ tasks }) => tasks.includes(next)) : CHAPTERS.length
+  const left = CHAPTERS.length - 1 - now
   const back = () => useGardenStore.getState().visit()
+  // Opens where the ribbon is: at the chapter being read.
+  const here = useRef<HTMLLIElement>(null)
+  useLayoutEffect(() => {
+    if (now > 1) here.current?.scrollIntoView({ block: 'center' })
+  }, [])
   return (
     <main className="journal">
       <header>
@@ -35,19 +43,24 @@ export function Journal() {
           <Icon name="back" />
         </button>
         <h1>The journal</h1>
-        <SoundButton />
+        <Menu />
       </header>
       <p className="journal-hearts">
-        <Hearts won={1} of={1} />
-        {won} of {all} hearts
+        <Hearts won={1} of={1} /> {won} of {all} hearts
       </p>
       <ol>
-        {CHAPTERS.map((chapter, i) => (
-          <li key={chapter.title} data-shut={i > now}>
-            <ChapterEntry chapter={chapter} number={i} state={i > now ? 'shut' : i === now ? 'open' : 'done'} next={next} />
+        {CHAPTERS.slice(0, now + 1).map((chapter, i) => (
+          <li key={chapter.title} ref={i === now ? here : undefined}>
+            <ChapterEntry chapter={chapter} number={i} next={next} />
           </li>
         ))}
       </ol>
+      {left > 0 && (
+        <p className="still-shut">
+          <Icon name="lock" />
+          {left === 1 ? 'One more chapter' : `${NUMBERS[left] ?? left} more chapters`}, still shut
+        </p>
+      )}
       {now > 0 && <WhoItIs />}
       <FoundNotes />
       {now > 0 && <StartAgain />}
@@ -59,20 +72,11 @@ export function Journal() {
 interface ChapterEntryProps {
   chapter: Chapter
   number: number
-  state: 'shut' | 'open' | 'done'
   next: Task | null
 }
 
-function ChapterEntry({ chapter, number, state, next }: ChapterEntryProps) {
+function ChapterEntry({ chapter, number, next }: ChapterEntryProps) {
   const done = useStoryStore((story) => story.done)
-  if (state === 'shut') {
-    return (
-      <h2>
-        <small>Chapter {number}</small>
-        <Icon name="lock" />
-      </h2>
-    )
-  }
   const shown = chapter.tasks.filter((task) => task.kind !== 'scene' && (done[task.id] || task === next))
   return (
     <>

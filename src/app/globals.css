@@ -9,8 +9,8 @@
   --surface: #ffffff;
   --well: #fbeff3;
   --line: #f0dfe6;
-  /* The book's grey paper. White on it only at large sizes; small print is ink. */
-  --page: #8b9599;
+  /* The book's paper, a dusty rose grey. White on it only at large sizes; small print is ink. */
+  --page: #a0838d;
   --page-ink: #17181b;
   /* The gardener's journal. */
   --paper: #f4ead3;
@@ -107,6 +107,123 @@ button:focus-visible {
   background: var(--surface);
   box-shadow: var(--shadow);
   transition: transform 0.12s ease;
+}
+
+/* Small things out of the way */
+
+.menu {
+  position: relative;
+  flex: none;
+  pointer-events: auto;
+}
+
+.icon[data-name='more'] {
+  stroke-width: 4;
+}
+
+.menu-panel {
+  position: absolute;
+  z-index: 120;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 214px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 4px 10px rgb(90 30 55 / 0.1), 0 12px 36px rgb(90 30 55 / 0.2);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  text-shadow: none;
+  transform-origin: top right;
+  animation: menu-in 0.16s ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.menu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+}
+
+.menu-panel button:hover:not(:disabled) {
+  background: var(--well);
+}
+
+.menu-panel button:disabled {
+  opacity: 0.4;
+}
+
+.menu-panel hr {
+  width: calc(100% - 24px);
+  margin: 6px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* A switch. */
+.menu-panel i {
+  position: relative;
+  width: 42px;
+  height: 25px;
+  margin-left: auto;
+  border-radius: 99px;
+  background: #d9c9d1;
+  transition: background 0.2s ease;
+}
+
+.menu-panel i::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: translate 0.2s ease;
+}
+
+.menu-panel [aria-checked='true'] i {
+  background: var(--rose);
+}
+
+.menu-panel [aria-checked='true'] i::after {
+  translate: 17px;
+}
+
+/* When she seems stuck, the guide offers. It never insists. */
+[data-nudge='true'] .pip-face {
+  animation: offer 2.6s ease-in-out infinite;
+}
+
+@keyframes offer {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  68%,
+  84% {
+    transform: translateY(-5px) rotate(-7deg);
+  }
+  76% {
+    transform: translateY(-2px) rotate(7deg);
+  }
 }
 
 .round-button:active:not(:disabled) {
@@ -250,7 +367,7 @@ progress::-moz-progress-bar {
 
 .step-card .step-number {
   color: #fff;
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
 }
 
@@ -287,7 +404,7 @@ progress::-moz-progress-bar {
   min-width: 19px;
   height: 19px;
   padding: 0 4px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 [data-done='true'] img {
@@ -310,7 +427,7 @@ progress::-moz-progress-bar {
 .step-card-open {
   display: grid;
   justify-items: center;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* Tray */
@@ -387,7 +504,7 @@ progress::-moz-progress-bar {
 }
 
 .sealed-about strong {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.15;
 }
@@ -609,12 +726,12 @@ progress::-moz-progress-bar {
 
 .finish p {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .finish strong {
   display: block;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
 }
 
@@ -746,7 +863,7 @@ progress::-moz-progress-bar {
 .garden-card strong {
   display: block;
   color: var(--ink);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
 }
 
@@ -972,7 +1089,7 @@ progress::-moz-progress-bar {
 
 .envelope-letter p {
   margin: 0;
-  font-size: 24px;
+  font-size: 25px;
   line-height: 1.14;
 }
 
@@ -1217,7 +1334,7 @@ progress::-moz-progress-bar {
 
 .speech p {
   margin: 1px 0 0;
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1.38;
 }
 
@@ -1329,7 +1446,7 @@ progress::-moz-progress-bar {
 }
 
 .chapter-title small {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
 }
 
@@ -1341,7 +1458,7 @@ progress::-moz-progress-bar {
 
 .chapter-title .handwritten {
   max-width: 17em;
-  font-size: 27px;
+  font-size: 28px;
   line-height: 1.15;
 }
 
@@ -1383,13 +1500,41 @@ progress::-moz-progress-bar {
 .puzzle h1 {
   flex: 1;
   margin: 0;
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 900;
   line-height: 1.1;
 }
 
 .journal-hearts {
   margin: 10px 4px 0;
+}
+
+/* The journal opens part way down, so the way out comes along. */
+.journal {
+  padding-top: 0;
+}
+
+.journal > header {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  margin-inline: -4px;
+  padding: calc(12px + env(safe-area-inset-top)) 4px 10px;
+  background: linear-gradient(var(--paper) 82%, transparent);
+}
+
+.journal li {
+  scroll-margin-top: 90px;
+}
+
+/* Links in the journal line up with the writing above them. */
+.journal .text-button {
+  min-height: 44px;
+  padding: 0 4px;
+}
+
+.keeping .text-button {
+  margin-right: 14px;
 }
 
 .journal ol {
@@ -1406,25 +1551,28 @@ progress::-moz-progress-bar {
   align-items: baseline;
   gap: 0 10px;
   margin: 0;
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 900;
   line-height: 1.15;
 }
 
 .journal h2 small {
   color: var(--rust);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
 }
 
-.journal li[data-shut='true'] {
-  opacity: 0.45;
+.still-shut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 28px;
+  opacity: 0.7;
 }
 
-.journal li[data-shut='true'] .icon {
+.still-shut .icon {
   width: 18px;
   height: 18px;
-  translate: 0 3px;
 }
 
 .journal li > .handwritten {
@@ -1539,7 +1687,7 @@ progress::-moz-progress-bar {
   top: 20%;
   bottom: auto;
   color: #fff;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   text-align: center;
   text-shadow: 0 2px 12px rgb(60 20 34 / 0.7);
@@ -1554,7 +1702,7 @@ progress::-moz-progress-bar {
 
 .puzzle-note {
   margin: 8px 4px 10px;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.16;
 }
 
@@ -1587,7 +1735,7 @@ progress::-moz-progress-bar {
 
   .puzzle-note {
     margin-block: 4px 6px;
-    font-size: 18.5px;
+    font-size: 19px;
     line-height: 1.08;
   }
 
@@ -1654,7 +1802,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   min-width: 0;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -1690,7 +1838,7 @@ progress::-moz-progress-bar {
 
 .pick.wide {
   padding: 0 14px;
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .pick[aria-pressed='true'] {
@@ -1731,7 +1879,7 @@ progress::-moz-progress-bar {
   border-radius: 5px;
   background: #c3cb93;
   color: #fffaf0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
 }
 
@@ -1885,7 +2033,7 @@ progress::-moz-progress-bar {
   display: grid;
   place-items: center;
   color: #fffaf0;
-  font-size: 15px;
+  font-size: 14px;
   text-shadow: 0 1px 2px rgb(40 30 10 / 0.7);
 }
 
@@ -1935,7 +2083,7 @@ progress::-moz-progress-bar {
   right: 5px;
   bottom: 2px;
   color: var(--sepia);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .notes {
@@ -2115,7 +2263,7 @@ progress::-moz-progress-bar {
 
 .weighings b {
   color: var(--rust);
-  font-size: 18px;
+  font-size: 19px;
 }
 
 /* The seeds */
@@ -2178,7 +2326,7 @@ progress::-moz-progress-bar {
 }
 
 .turn b {
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -2330,7 +2478,7 @@ progress::-moz-progress-bar {
   width: 74%;
   height: 27px;
   border-bottom: 2px solid rgb(67 48 31 / 0.5);
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 900;
   line-height: 26px;
 }
@@ -2435,7 +2583,7 @@ progress::-moz-progress-bar {
 
 .page h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -2492,7 +2640,7 @@ progress::-moz-progress-bar {
 
 .block-name {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.25;
 }
 
@@ -2561,13 +2709,13 @@ progress::-moz-progress-bar {
 .book-place input::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 3px;
-  background: linear-gradient(to right, #4d5457 var(--read), #c3cacc var(--read));
+  background: linear-gradient(to right, #5f4550 var(--read), #cfc0c8 var(--read));
 }
 
 .book-place input::-moz-range-track {
   height: 5px;
   border-radius: 3px;
-  background: linear-gradient(to right, #4d5457 var(--read), #c3cacc var(--read));
+  background: linear-gradient(to right, #5f4550 var(--read), #cfc0c8 var(--read));
 }
 
 .book-place input::-webkit-slider-thumb {
@@ -2576,7 +2724,7 @@ progress::-moz-progress-bar {
   margin-top: -6.5px;
   border: 2.5px solid #2f3436;
   border-radius: 50%;
-  background: #6b7376;
+  background: #7f636d;
   appearance: none;
 }
 
@@ -2585,7 +2733,7 @@ progress::-moz-progress-bar {
   height: 13px;
   border: 2.5px solid #2f3436;
   border-radius: 50%;
-  background: #6b7376;
+  background: #7f636d;
 }
 
 .text-button {
@@ -2646,7 +2794,7 @@ progress::-moz-progress-bar {
 .page-note {
   margin: -4px 0 0;
   color: #fff;
-  font-size: 21px;
+  font-size: 22px;
   line-height: 1.12;
 }
 
@@ -2728,14 +2876,14 @@ progress::-moz-progress-bar {
 .snapshot figcaption {
   padding-top: 4px;
   color: var(--sepia);
-  font-size: 21px;
+  font-size: 22px;
   text-align: center;
 }
 
 .step-card-photo {
   flex: 1;
   color: #fff;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.05;
 }
 
@@ -2802,7 +2950,7 @@ progress::-moz-progress-bar {
   border-radius: 12px;
   background: var(--ink);
   color: var(--surface);
-  font-size: 15px;
+  font-size: 14px;
   text-align: center;
   animation: toast-in 0.18s ease-out;
 }
@@ -2901,7 +3049,7 @@ progress::-moz-progress-bar {
     max-width: 15em;
     margin: 0;
     color: #a52f5c;
-    font-size: 27px;
+    font-size: 28px;
     line-height: 1.1;
   }
 
@@ -2950,7 +3098,7 @@ progress::-moz-progress-bar {
   max-width: 27em;
   margin: 0;
   color: #92385a;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -2976,7 +3124,7 @@ progress::-moz-progress-bar {
 .choose .about {
   max-width: none;
   color: #a52f5c;
-  font-size: 24px;
+  font-size: 25px;
   font-weight: 560;
   line-height: 1.05;
 }

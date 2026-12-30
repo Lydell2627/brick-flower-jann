@@ -13,7 +13,7 @@ import { heartsFor, rulesFor } from '../story/rules'
 import { Company } from './Company'
 import { Icon } from './Icon'
 import { Hearts } from './Hearts'
-import { SoundButton } from './SoundButton'
+import { Menu } from './Menu'
 import { useInset } from './useInset'
 
 export function Header() {
@@ -46,20 +46,34 @@ export function Header() {
         <button type="button" className="round-button" aria-label="Undo" title="Undo" disabled={!canUndo} onClick={undo}>
           <Icon name="undo" />
         </button>
-        <button
-          type="button"
-          className="round-button"
-          aria-label="Start over"
-          title="Start over"
-          disabled={placed === 0}
-          onClick={startOver}
-        >
-          <Icon name="clear" />
-        </button>
-        <button type="button" className="round-button" aria-label="Reset view" title="Reset view" onClick={resetView}>
-          <Icon name="view" />
-        </button>
-        <SoundButton />
+        <Menu>
+          {(close) => (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  resetView()
+                  close()
+                }}
+              >
+                <Icon name="view" />
+                Straighten the view
+              </button>
+              <button
+                type="button"
+                disabled={placed === 0}
+                onClick={() => {
+                  startOver()
+                  close()
+                }}
+              >
+                <Icon name="clear" />
+                Take it apart
+              </button>
+              <hr />
+            </>
+          )}
+        </Menu>
       </div>
       <div className="progress">
         <div

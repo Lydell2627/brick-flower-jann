@@ -5,7 +5,7 @@ import { CHAPTERS, chapterOf } from '../story/chapters'
 import { Company } from './Company'
 import { Icon } from './Icon'
 import { Hearts } from './Hearts'
-import { SoundButton } from './SoundButton'
+import { Menu } from './Menu'
 
 /** Where you are in the story, and the way to the journal. */
 export function GardenHeader() {
@@ -41,7 +41,7 @@ export function GardenHeader() {
           </h1>
         </>
       )}
-      <SoundButton />
+      <Menu />
     </header>
   )
 }

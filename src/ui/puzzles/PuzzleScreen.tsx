@@ -8,6 +8,7 @@ import { Company } from '../Company'
 import { Icon } from '../Icon'
 import { Hearts } from '../Hearts'
 import { PipFace } from '../PipFace'
+import { useStuck } from '../useStuck'
 import { jarPuzzle } from './JarBoard'
 import type { PuzzleKind } from './kind'
 import { lanternPuzzle } from './LanternBoard'
@@ -53,6 +54,8 @@ function PuzzlePage({ name }: { name: PuzzleName }) {
   const [said, setSaid] = useState<{ text: string; key: number } | null>(null)
   const solved = kind.isSolved(work)
   const marks = Math.max(1, 3 - asked) as Marks
+  // A puzzle deserves a good long think before anybody offers.
+  const stuck = useStuck(asked, 0, { seconds: 240, inARow: 1 })
 
   const update = (next: Partial<Kept>) => {
     if (replay) return setReplay((now) => ({ ...now!, ...next }))
@@ -116,7 +119,7 @@ function PuzzlePage({ name }: { name: PuzzleName }) {
             <p className="puzzle-say" role="status" key={said?.key ?? 'how'}>
               {said ? said.text : kind.how}
             </p>
-            <button type="button" className="button ask" onClick={ask}>
+            <button type="button" className="button ask" data-nudge={stuck} onClick={ask}>
               <PipFace />
               Ask {personal.guide}
             </button>

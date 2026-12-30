@@ -18,6 +18,7 @@ import { BagArt } from './BagArt'
 import { Icon } from './Icon'
 import { personal } from '../story/personal'
 import { PipFace } from './PipFace'
+import { useStuck } from './useStuck'
 
 /** Movement that turns a press into a drag. */
 const DRAG_START = 7
@@ -144,6 +145,11 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
   const turnable = pile.some(({ id, number }) => here.has(id) && canTurn(flower, number))
   const turned = useBuildStore((state) => state.turned)
   const hint = useBuildStore((state) => state.hint)
+  const stuck = useStuck(
+    useBuildStore((state) => state.placed.length),
+    useBuildStore((state) => state.slips),
+    { seconds: 75, inARow: 3 },
+  )
   const askPip = () => {
     const { askPip: ask, tell, slips } = useBuildStore.getState()
     const spot = ask()
@@ -336,7 +342,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
         )}
       </div>
       {!guided && (
-        <button type="button" className="round-button ask-pip" aria-label={`Ask ${personal.guide}. Costs a heart or part of one`} title={`Ask ${personal.guide}`} disabled={hint !== null} onClick={askPip}>
+        <button type="button" className="round-button ask-pip" data-nudge={stuck && !hint} aria-label={`Ask ${personal.guide}. Costs a heart or part of one`} title={`Ask ${personal.guide}`} disabled={hint !== null} onClick={askPip}>
           <PipFace />
         </button>
       )}

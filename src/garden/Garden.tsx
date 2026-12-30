@@ -34,6 +34,7 @@ export default function Garden() {
   const [flowers] = useState(() => plantedModels(useStoryStore.getState().done))
   useLayoutEffect(() => useGardenStore.setState({ standing: flowers.map(({ id }) => id) }), [flowers])
   const sunny = useIsDone('build:sundial')
+  const covered = useStoryStore((state) => state.open !== null)
   const arriving = useGardenStore((state) => state.arriving)
   const flock = useMemo(() => new Butterflies(SMALL ? 12 : 21), [])
   // The flower on its way has nothing to shed yet.
@@ -53,6 +54,8 @@ export default function Garden() {
   return (
     <main className="garden">
       <Canvas
+        // Nobody can see it behind a puzzle, so it rests, and the phone stays cool.
+        frameloop={covered ? 'never' : 'always'}
         dpr={[1, SHARPEST]}
         camera={{ fov: 42, near: 0.08, far: 400 }}
         gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.95, antialias: true }}

@@ -14,11 +14,13 @@ const PATHS = {
   turn: 'M20 12a8 8 0 1 1-2.5-5.8M20 4v4.5h-4.5',
   garden: 'M12 21v-9M12 16c-3.5 0-5.5-1.5-6-4.5 3 0 5.5 1.2 6 4.5ZM12 14c.5-3 2.5-4.3 5.5-4.3-.3 2.9-2.3 4.3-5.5 4.3ZM12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM5 21h14',
   close: 'm6 6 12 12M18 6 6 18',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  music: 'M9 18V6l10-2v11M9 18a2.5 2.5 0 1 1-2.5-2.5A2.5 2.5 0 0 1 9 18ZM19 15a2.5 2.5 0 1 1-2.5-2.5A2.5 2.5 0 0 1 19 15Z',
 } as const
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {
   return (
-    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="icon" data-name={name} viewBox="0 0 24 24" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
   )

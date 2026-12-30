@@ -19,6 +19,8 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 
 - [x] Four rosebuds and a heart (owner's third booklet), just before the bouquet. Sizes, trackpad, keys and home screen gone through for a Mac and an iPhone, which is what the player has. Never yet run in a real Safari: there is only Chromium here.
 
+- [x] A designer's and a developer's pass (owner's request: fix, keep it clean, soft music): one warm palette, fewer text sizes, one menu instead of five buttons, a journal that opens where you are, music, an offer of help when stuck, a garden that rests while it is covered.
+
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
 ## Commands
@@ -43,10 +45,12 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - Finding the blocks is part of the fun (owner's request, after two real instruction booklets). A flower comes in numbered bags, one per chunk of the build. Later bags stay sealed. Tearing one open tips its blocks into a jumbled, overlapping pile, some on their side or upside down.
 - On `clear` pages every kind of block has a number. In the pile the number is hidden until the block is picked up, so blocks are found by shape and colour. Blocks can be pushed aside, and the pile shaken.
 - Tapping a block in the book makes one hop in the pile, or says which bag it is in. Blocks used in the current step are ticked off.
-- The book has a list of every bag's blocks, then one page per step. It looks like a real printed booklet (owner's request): grey pages, a white-framed parts box, a big white step number, inked drawings with a blue line round the new blocks, and a slider along the bottom to leaf through.
+- The book has a list of every bag's blocks, then one page per step. It looks like a real printed booklet (owner's request): pages in a dusty rose grey that suits the rest, a white-framed parts box, a big white step number, inked drawings with a blue line round the new blocks, and a slider along the bottom to leaf through.
 - Dragging is the main way to build, on phones too. Tapping a block and then its spot also works. A finger taps once to see a block held over a place and again to click it on; a mouse sees it on hover. R or the turn button turns long blocks.
 - Within a step, blocks can go on in any order that has something to hold on to. The piece snaps with a small bounce and a click sound.
-- Undo, restart, mute, progress bar, auto-save to localStorage.
+- Undo, progress bar, auto-save to localStorage. Everything used less often (straighten the view, take it apart, music, sounds) is in `Menu.tsx`. Keep the header to three buttons.
+- Text sizes in `globals.css`: 11, 13, 14, 17, 19, 22, 25, 28, 34, then display sizes. Use one of these.
+- When someone seems stuck (`useStuck`: a while without progress, or three slips in a row) the guide's face wiggles. It offers; it never interrupts, and the hint still costs the same.
 - On completion: petals bloom open, confetti, slow auto-rotate and "save picture". Then the flower lifts off for the garden by itself.
 - The garden (owner's request): a very natural, slightly old-fashioned meadow in low sun, with sun rays, mist, dew, butterflies, birdsong and drifting petals. A new flower floats down in a beam of light, the grass ripples outward, and hundreds of real-looking flowers of its kind open in a wave. Tapping a flower walks up to it. The garden is home: the game starts there and always comes back.
 
@@ -79,7 +83,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - `src/models`: `flowers/*.ts` and `things/*.ts` (both auto-registered), `placing.ts` (every place a block could click on, right or wrong), `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `joints.ts` (what grips what), `pile.ts` (how a bag's blocks land), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
 - `src/scene`: canvas, lighting, camera rig, framing, built pieces, `HeldBlock.tsx` (block in hand and ghosts), `aim.ts` (which spot a screen point hits), `photos.ts` (pictures for the tray, book and levels), `picture.ts` (saving a picture), `Confetti.tsx`.
 - `src/garden`: the garden, a second canvas loaded on first visit. `land.ts` (shape of the ground, path, beds, places for built things, trees, sun direction), `air.ts` (one lighting, wind and haze model shared by every natural surface), `growth.ts` and `Memory.tsx` (which parts have come back, and how far), `mood.ts` (grey, golden, dusk), `nature.ts` (sky, hills, grass, trees, stones, climber), `effects.ts` (rays, mist, sparkles, birds, bees, lanterns, fireflies), `wild.ts` (wild flowers), `brickFlower.ts` (builds as single meshes, with dew), `Pip.tsx` (the guide, whichever it is), `butterflies.ts`, `Planting.tsx` (arrivals), `Viewpoint.tsx` (camera), `Garden.tsx`.
-- `src/audio`: `sounds.ts` (every sound, made from oscillators and noise), `ambience.ts` (breeze and birds).
+- `src/audio`: `sounds.ts` (every sound, made from oscillators and noise), `ambience.ts` (breeze and birds), `score.ts` (what the music plays, for grey, golden, dusk and the table), `music.ts` (when). Music and chimes are both in C, so they always agree: keep it that way.
 - `src/state`: zustand stores: `storyStore` (what is done, petals, half-solved puzzles), `buildStore` (builds and slips), both saved to localStorage, `bookStore`, `viewStore`, `soundStore`, `gardenStore`. `src/ui`: DOM controls: `Tray.tsx` switches between `SealedBag`, `Pile` and `Finish`.
 
 ## Things to know

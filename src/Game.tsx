@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react'
+import { startMusic } from './audio/music'
 import { modelBounds, reachOf, stepBounds } from './models/bounds'
 import { reducedMotion } from './motion'
 import { aim } from './scene/aim'
@@ -33,6 +34,7 @@ const DROP_FROM = 3
 export default function Game() {
   useEffect(startSync, [])
   useEffect(noPageZoom, [])
+  useEffect(startMusic, [])
   const flower = useFlower()
   const step = useStep()
   const screen = useViewStore((state) => state.screen)

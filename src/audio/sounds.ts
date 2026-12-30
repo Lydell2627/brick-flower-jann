@@ -25,6 +25,13 @@ function start() {
 // Phones only allow sound that began with a completed touch, so get ready on any of these.
 for (const gesture of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(gesture, start)
 
+// Music from a page nobody is looking at is only a nuisance.
+document.addEventListener('visibilitychange', () => {
+  if (!context) return
+  if (document.hidden) void context.suspend()
+  else void context.resume().catch(() => {})
+})
+
 /** The running sound system, or null until the first touch has allowed it to start. */
 export const audio = () => (context ? { context, output, noise } : null)
 

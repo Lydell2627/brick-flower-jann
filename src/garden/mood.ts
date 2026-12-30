@@ -1,6 +1,6 @@
 import { Color, type IUniform } from 'three'
-import { nextTask, type Hearts } from '../state/storyStore'
-import { CHAPTERS } from '../story/chapters'
+import { hourOf } from '../state/hour'
+import type { Hearts } from '../state/storyStore'
 import { air } from './air'
 import { growth } from './growth'
 
@@ -42,15 +42,8 @@ const MOODS = {
   },
 } satisfies Record<string, Mood>
 
-const EVENING = CHAPTERS.findIndex(({ title }) => title === 'The lanterns')
-
-/** The light the story calls for: grey until the sundial, evening for the lanterns, then a last bright morning. */
-export function moodFor(done: Done, sunBack: boolean): Mood {
-  if (!sunBack) return MOODS.grey
-  const next = nextTask(done)
-  const chapter = next ? CHAPTERS.findIndex(({ tasks }) => tasks.includes(next)) : CHAPTERS.length
-  return chapter >= EVENING && !done['build:grand-bouquet'] ? MOODS.dusk : MOODS.golden
-}
+/** The light the story calls for. */
+export const moodFor = (done: Done, sunBack: boolean): Mood => MOODS[hourOf(done, sunBack)]
 
 /** Moves the light a share of the way towards a mood. */
 export function lean(mood: Mood, share: number) {
