@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { remembered } from '../garden/growth'
-import { CHAPTERS, TASKS } from '../story/chapters'
+import { CHAPTERS, isPast, TASKS } from '../story/chapters'
 import { JUMP, keyFor } from '../story/jump'
 import type { PuzzleName, Task } from '../story/types'
 
@@ -54,7 +54,7 @@ export const useStoryStore = create<StoryState>()(
 )
 
 /** What comes next, or null once the whole story is told. */
-export const nextTask = (done: Readonly<Record<string, Hearts>>): Task | null => TASKS.find(({ id }) => !done[id]) ?? null
+export const nextTask = (done: Readonly<Record<string, Hearts>>): Task | null => TASKS.find((task) => !isPast(task, done)) ?? null
 
 export const useNextTask = () => useStoryStore((state) => nextTask(state.done))
 export const useIsDone = (id: string) => useStoryStore((state) => !!state.done[id])

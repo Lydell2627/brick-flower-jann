@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GUIDE, GUIDES, MODELS } from '../models'
-import { CHAPTERS, TASKS } from './chapters'
+import { CHAPTERS, isPast, TASKS } from './chapters'
 import { ANIMALS, told, type Kind, type Line } from './line'
 import { personal, personalise } from './personal'
 import { alreadyHere, cameIn, CHANGED, greeting, pettedLines, whileAway } from './pipSays'
@@ -20,6 +20,23 @@ describe('the story', () => {
     expect([...built].sort()).toEqual([GUIDE, ...MODELS.map(({ id }) => id)].sort())
     expect(built[0]).toBe(GUIDE)
     expect(built.at(-1)).toBe('grand-bouquet')
+  })
+
+  it('mixes puzzles and flowers, so that no chapter after the first opens with its puzzle', () => {
+    for (const { title, tasks } of CHAPTERS.slice(2)) {
+      const played = tasks.filter(({ kind }) => kind !== 'scene').map(({ kind }) => kind)
+      expect(played[0], title).toBe('build')
+      expect(played.at(-1), title).toBe('build')
+    }
+  })
+
+  it('never sends anybody back for a few words about something they have built', () => {
+    for (const task of TASKS) {
+      if (task.kind !== 'scene' || !task.opens) continue
+      expect(TASKS[TASKS.indexOf(task) + 1]!.id).toBe(task.opens)
+      expect(isPast(task, {})).toBe(false)
+      expect(isPast(task, { [task.opens]: 1 })).toBe(true)
+    }
   })
 
   it('never uses a name twice, or leaves anyone with nothing to say', () => {

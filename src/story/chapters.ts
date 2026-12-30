@@ -9,6 +9,8 @@ import type { Beat, Chapter, PuzzleName, Task, Twist } from './types'
  */
 
 const scene = (id: string, ...beats: Beat[]): Task => ({ kind: 'scene', id: `scene:${id}`, beats })
+/** A few words before a build, for whoever has not built it yet. */
+const opener = (id: string, model: string, ...beats: Beat[]): Task => ({ ...scene(id, ...beats), opens: `build:${model}` }) as Task
 const puzzle = (name: PuzzleName, title: string, note: string): Task => ({ kind: 'puzzle', id: `puzzle:${name}`, puzzle: name, title, note })
 const build = (model: string, twist: Twist, call: string): Task => ({ kind: 'build', id: `build:${model}`, model, twist, call })
 
@@ -96,9 +98,29 @@ const STORY: readonly Chapter[] = [
     title: 'The shadow',
     epigraph: 'Light is only interesting where something stands in its way.',
     tasks: [
+      opener(
+        'rain',
+        'pink-daisy',
+        pip('It’s still so grey. The sun is up there somewhere. I think it’s shy.'),
+        pip('Next page. Ah. It’s been rained on. The numbers have washed off.'),
+        {
+          ask: [
+            { say: 'I don’t need numbers.', reply: 'That’s exactly what the gardener used to say, usually just before asking for the numbers.' },
+            { say: 'That seems unfair.', reply: 'It’s a journal, not a referee. But yes. A little.' },
+          ],
+        },
+      ),
+      build('pink-daisy', 'faded', 'Turn the page'),
+      scene(
+        'daisy',
+        pip({
+          any: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. A bee once told me, at length.',
+          butterfly: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.',
+          bee: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.',
+        }),
+      ),
       scene(
         'grey',
-        pip('It’s still so grey. The sun is up there somewhere. I think it’s shy.'),
         pip('The gardener told the time by shadows. The next page is nothing but shadows. I turned it upside down and it didn’t help.'),
       ),
       puzzle(
@@ -109,13 +131,6 @@ const STORY: readonly Chapter[] = [
       scene(
         'shadows-found',
         pip('One stone, two shadows. That’s the trick, isn’t it? Everything has to do two jobs.'),
-        pip('Next page. Ah. It’s been rained on. The numbers have washed off.'),
-        {
-          ask: [
-            { say: 'I don’t need numbers.', reply: 'That’s exactly what the gardener used to say, usually just before asking for the numbers.' },
-            { say: 'That seems unfair.', reply: 'It’s a journal, not a referee. But yes. A little.' },
-          ],
-        },
       ),
       build('sundial', 'faded', 'Build it by eye'),
       scene(
@@ -123,15 +138,6 @@ const STORY: readonly Chapter[] = [
         note('I count only the sunny hours. It is carved on half the sundials in the world, and it is the best advice any of them give.'),
         pip('Look at that light! It’s coming through! Hello! HELLO! Are you seeing this{, name}?'),
         pip('Sorry. I’ve been a very small {kind} in a very grey field for a very long time.'),
-      ),
-      build('pink-daisy', 'faded', 'Turn the page'),
-      scene(
-        'daisy',
-        pip({
-          any: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. A bee once told me, at length.',
-          butterfly: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.',
-          bee: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.',
-        }),
       ),
       build('moth-orchid', 'mirrored', 'Read the stained page'),
       scene(
@@ -146,6 +152,12 @@ const STORY: readonly Chapter[] = [
     title: 'The wood',
     epigraph: 'Plant tall things behind short things, unless you like surprises.',
     tasks: [
+      opener('edges', 'white-daisies', pip('Daisies first. If you want a wood, start at the edges and work your way in.')),
+      build('white-daisies', 'mirrored', 'Read the stained page'),
+      scene(
+        'white-daisies',
+        note('Daisy, from the old English for “the day’s eye”. It opens at dawn and closes at dusk, and has never once been late.'),
+      ),
       scene(
         'quiet',
         pip('Can you hear that?'),
@@ -169,11 +181,6 @@ const STORY: readonly Chapter[] = [
         note('An oak spends three hundred years growing, three hundred years resting, and three hundred years declining gracefully. I hope to copy at least the middle part.'),
         pip('They’ve been waiting years to finish that conversation.'),
       ),
-      build('white-daisies', 'mirrored', 'Read the stained page'),
-      scene(
-        'white-daisies',
-        note('Daisy, from the old English for “the day’s eye”. It opens at dawn and closes at dusk, and has never once been late.'),
-      ),
       build('snapdragon', 'glimpse', 'Read quickly'),
       scene(
         'snapdragon',
@@ -186,6 +193,12 @@ const STORY: readonly Chapter[] = [
     title: 'The hive',
     epigraph: 'Sweetness should be checked for accuracy.',
     tasks: [
+      opener('welcome', 'lavender', pip('We’re expecting company. So first we need something worth coming home to.')),
+      build('lavender', 'photograph', 'Work from the photograph'),
+      scene(
+        'lavender',
+        note('The old books say lavender means distrust. The old books were written by people who never sat next to it in July.'),
+      ),
       scene(
         'family',
         pip('This next one is personal.'),
@@ -215,11 +228,6 @@ const STORY: readonly Chapter[] = [
           bee: 'Right! Bees can count, you know. Up to four. And we understand zero, which took humans rather longer.',
         }),
       ),
-      build('lavender', 'photograph', 'Work from the photograph'),
-      scene(
-        'lavender',
-        note('The old books say lavender means distrust. The old books were written by people who never sat next to it in July.'),
-      ),
       build('aster', 'glimpse', 'Read quickly'),
       scene(
         'aster',
@@ -232,6 +240,13 @@ const STORY: readonly Chapter[] = [
     title: 'The spiral',
     epigraph: 'Nature has no opinions about numbers. It just keeps using the same ones.',
     tasks: [
+      opener('no-name', 'coral-bloom', pip('This page doesn’t have a name on it. I like it already.')),
+      build('coral-bloom', 'mirrored', 'Read the stained page'),
+      scene(
+        'coral',
+        pip('That one isn’t in any of my books.'),
+        note('Coral bloom. Not a real flower. Someone told me you can’t simply invent one. I have met people like that.'),
+      ),
       scene(
         'dial',
         pip('This page only has one line on it. “How far should the next seed turn?”'),
@@ -257,12 +272,6 @@ const STORY: readonly Chapter[] = [
           bee: 'They warm up sooner that way, so more bees call round. We do notice.',
         }),
       ),
-      build('coral-bloom', 'mirrored', 'Read the stained page'),
-      scene(
-        'coral',
-        pip('That one isn’t in any of my books.'),
-        note('Coral bloom. Not a real flower. Someone told me you can’t simply invent one. I have met people like that.'),
-      ),
       build('grand-dahlia', 'glimpse', 'Read quickly'),
       scene(
         'dahlia',
@@ -274,6 +283,13 @@ const STORY: readonly Chapter[] = [
     title: 'The lanterns',
     epigraph: 'If you cannot see the end of the path, light the next step.',
     tasks: [
+      opener('last-light', 'tulip-trio', pip('Quick, one more while there’s still some light to see by.')),
+      build('tulip-trio', 'mirrored', 'Read the stained page'),
+      scene(
+        'tulips',
+        note('Tulip, red. In the language of flowers: a declaration.'),
+        pip('In 1637, one tulip bulb was on sale for the price of a house on a canal. Then one morning, nobody wanted any. The tulips hadn’t changed at all.'),
+      ),
       scene(
         'dusk',
         pip('It gets dark at the bottom of the garden. There used to be lanterns.'),
@@ -287,12 +303,6 @@ const STORY: readonly Chapter[] = [
       scene('lanterns-found', pip('All of them. At the same time!'), pip('I’ve only ever seen most of them.')),
       build('lantern', 'photograph', 'Work from the photograph'),
       scene('lantern', pip('Now nobody has to go home when it gets late.')),
-      build('tulip-trio', 'mirrored', 'Read the stained page'),
-      scene(
-        'tulips',
-        note('Tulip, red. In the language of flowers: a declaration.'),
-        pip('In 1637, one tulip bulb was on sale for the price of a house on a canal. Then one morning, nobody wanted any. The tulips hadn’t changed at all.'),
-      ),
       build('cherry-blossom', 'photograph', 'Work from the photograph'),
       scene(
         'blossom',
@@ -305,6 +315,13 @@ const STORY: readonly Chapter[] = [
     title: 'The letter',
     epigraph: 'The last page is not instructions.',
     tasks: [
+      opener('saved', 'rosebuds', pip('I’ve been saving this page. I’m terrible at waiting, so you know it matters.')),
+      build('rosebuds', 'mirrored', 'Read the stained page'),
+      scene(
+        'rosebuds',
+        note('Rosebud, red. In the language of flowers: pure and lovely. I counted four of them into the bag, and one heart. I know a heart isn’t a flower. It can stay.'),
+        pip('Roses don’t have thorns, by the way. Those are prickles. They only grow out of the skin, so they snap straight off. All that fuss, and it was never very deep.'),
+      ),
       scene(
         'last-page',
         pip('There’s one page left, and it isn’t instructions.'),
@@ -317,12 +334,6 @@ const STORY: readonly Chapter[] = [
       scene('arch', pip('Somebody could walk under that. Two somebodies, if they stood close.')),
       build('red-rose', 'glimpse', 'Read quickly'),
       scene('rose', note('Rose, red. I don’t think this one needs the book.')),
-      build('rosebuds', 'mirrored', 'Read the stained page'),
-      scene(
-        'rosebuds',
-        note('Rosebud, red. In the language of flowers: pure and lovely. I counted four of them into the bag, and one heart. I know a heart isn’t a flower. It can stay.'),
-        pip('Roses don’t have thorns, by the way. Those are prickles. They only grow out of the skin, so they snap straight off. All that fuss, and it was never very deep.'),
-      ),
       build('grand-bouquet', 'photograph', 'One last photograph'),
       scene(
         'finale',
@@ -356,6 +367,10 @@ export const CHAPTERS: readonly Chapter[] =
     : [...STORY, { title: 'New shoots', epigraph: 'A garden is never finished.', tasks: extra.map(({ id }) => build(id, 'faded', 'Turn the page')) }]
 
 export const TASKS: readonly Task[] = CHAPTERS.flatMap(({ tasks }) => tasks)
+
+/** Whether a task is behind somebody, given what they have done. */
+export const isPast = (task: Task, done: Readonly<Record<string, number>>): boolean =>
+  !!done[task.id] || (task.kind === 'scene' && !!task.opens && !!done[task.opens])
 
 export const buildTask = (model: string) =>
   TASKS.find((task) => task.kind === 'build' && task.model === partInStory(model)) as Extract<Task, { kind: 'build' }>

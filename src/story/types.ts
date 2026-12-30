@@ -33,7 +33,13 @@ export type Beat =
   | { ask: readonly Answer[] }
 
 export type Task =
-  | { kind: 'scene'; id: string; beats: readonly Beat[] }
+  | {
+      kind: 'scene'
+      id: string
+      beats: readonly Beat[]
+      /** The task it leads up to. Once that is done there is no point in it any more. */
+      opens?: string
+    }
   | { kind: 'puzzle'; id: string; puzzle: PuzzleName; title: string; note: string }
   | { kind: 'build'; id: string; model: string; twist: Twist; call: string }
 
