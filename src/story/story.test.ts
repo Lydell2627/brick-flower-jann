@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { MODELS } from '../models'
 import { CHAPTERS, TASKS } from './chapters'
+import { fill, personal, personalise } from './personal'
+import { greeting, PETTED } from './pipSays'
 import { everySuspect, tiltFor, weigh, WEIGHINGS, type Suspect } from './puzzles/jars'
 import { solveLanterns, touched } from './puzzles/lanterns'
 import { cipherOf, encode, isRead } from './puzzles/letter'
@@ -21,6 +23,24 @@ describe('the story', () => {
     expect(new Set(TASKS.map(({ id }) => id)).size).toBe(TASKS.length)
     for (const task of TASKS) if (task.kind === 'scene') expect(task.beats.length, task.id).toBeGreaterThan(0)
     for (const { tasks } of CHAPTERS.slice(1)) expect(tasks.filter(({ kind }) => kind === 'puzzle').length).toBe(1)
+  })
+})
+
+describe('her name', () => {
+  it('fits every line, and every line manages without it', () => {
+    const lines = [...TASKS.flatMap((task) => (task.kind === 'scene' ? task.beats.flatMap((beat) => ('pip' in beat ? [beat.pip] : [])) : [])), ...PETTED, ...[2, 9, 15, 21].map(greeting)]
+    for (const name of ['', 'Rose']) {
+      personalise({ name })
+      for (const line of lines) {
+        expect(fill(line)).not.toMatch(/[{}]|, [.,!?]|undefined/)
+        expect(fill(line).includes('Rose')).toBe(name !== '' && /name\}/.test(line))
+      }
+    }
+    personalise({ name: '' })
+  })
+
+  it('leaves a hidden note for every chapter', () => {
+    expect(personal.notes.length).toBe(CHAPTERS.length - 1)
   })
 })
 

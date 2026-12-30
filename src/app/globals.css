@@ -1,10 +1,14 @@
 :root {
   color-scheme: light;
-  --ink: #2c2430;
-  --quiet: #6d6572;
+  --ink: #452c3d;
+  /* Warm pinks: for buttons, for highlights, for backgrounds. */
+  --rose: #cf3a72;
+  --pink: #f0719b;
+  --blush: #fdeef2;
+  --quiet: #7b6473;
   --surface: #ffffff;
-  --well: #f4f2f6;
-  --line: #e7e3ea;
+  --well: #fbeff3;
+  --line: #f0dfe6;
   /* The book's grey paper. White on it only at large sizes; small print is ink. */
   --page: #8b9599;
   --page-ink: #17181b;
@@ -14,7 +18,7 @@
   --sepia: #43301f;
   --rust: #a8502c;
   --moss: #5c7a34;
-  --accent: #e2484e;
+  --accent: #ea5c8b;
   /* Height of the mat the blocks are tipped out on. */
   --mat: clamp(172px, 25vh, 216px);
   --shadow: 0 1px 2px rgb(44 36 48 / 0.08), 0 3px 12px rgb(44 36 48 / 0.09);
@@ -625,8 +629,9 @@ progress::-moz-progress-bar {
 }
 
 .button.primary {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--rose);
+  color: #fff;
+  box-shadow: 0 3px 0 #a52a58;
 }
 
 /* Levels */
@@ -754,21 +759,238 @@ progress::-moz-progress-bar {
   width: 100%;
 }
 
-.petals {
+.hearts {
   display: inline-flex;
   gap: 1px;
   vertical-align: -3px;
 }
 
-.petals svg {
+.hearts svg {
   width: 17px;
   height: 17px;
-  fill: rgb(120 110 120 / 0.28);
+  fill: rgb(150 105 125 / 0.26);
   transition: fill 0.3s ease;
 }
 
-.petals [data-won='true'] {
-  fill: #ec5f8a;
+.hearts [data-won='true'] {
+  fill: #ee4f82;
+}
+
+/* The front door: an envelope that only opens for her */
+
+.front {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  overflow: hidden;
+  padding: 24px;
+  background: radial-gradient(90% 70% at 50% 38%, #fffafb, #fde3ea 62%, #f9cdd9);
+  transition: opacity 1.1s 0.35s ease;
+}
+
+.front[data-leaving='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drifting svg {
+  position: absolute;
+  bottom: -50px;
+  width: 30px;
+  fill: #f59ab6;
+  opacity: 0.4;
+  animation: drift-up linear infinite;
+}
+
+@keyframes drift-up {
+  50% {
+    translate: 26px -58vh;
+    rotate: 16deg;
+  }
+  100% {
+    opacity: 0;
+    translate: -14px -112vh;
+    rotate: -12deg;
+  }
+}
+
+.envelope {
+  --wide: min(330px, 84vw);
+  position: relative;
+  width: var(--wide);
+  height: calc(var(--wide) * 0.72);
+  margin-top: 60px;
+  filter: drop-shadow(0 16px 26px rgb(160 50 90 / 0.25));
+  transition: translate 0.9s cubic-bezier(0.3, 1.2, 0.4, 1);
+  animation: card-in 0.9s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.envelope[data-open='true'] {
+  translate: 0 62px;
+}
+
+.envelope-back,
+.envelope-front,
+.envelope-flap {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.envelope-back {
+  background: #ee9fb7;
+}
+
+.envelope-front {
+  z-index: 2;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 7%;
+  background: linear-gradient(#ffd9e3, #ffcbd9);
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  color: #a52f5c;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.envelope-flap {
+  z-index: 3;
+  background: linear-gradient(#ffe6ed, #ffd2de);
+  clip-path: polygon(0 0, 100% 0, 50% 61%);
+  transform-origin: top;
+  transition:
+    transform 0.55s ease-in,
+    z-index 0s 0.55s;
+}
+
+[data-open='true'] .envelope-flap {
+  z-index: 0;
+  transform: rotateX(180deg);
+}
+
+.seal {
+  position: absolute;
+  z-index: 4;
+  top: 35%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin: 0 -37px;
+  padding: 0;
+  border: 0;
+  border-radius: 47% 53% 51% 49% / 52% 47% 53% 48%;
+  background: radial-gradient(circle at 36% 28%, #ec6f97, #c42e65 68%);
+  box-shadow:
+    inset 0 0 0 6px rgb(255 255 255 / 0.12),
+    0 4px 9px rgb(130 20 60 / 0.4);
+  transition:
+    scale 0.35s ease,
+    opacity 0.35s ease;
+}
+
+.seal svg {
+  width: 36px;
+  fill: #ffdbe5;
+}
+
+.seal:not(:disabled) {
+  animation: heartbeat 1.7s ease-in-out infinite;
+}
+
+[data-open='true'] .seal {
+  opacity: 0;
+  scale: 1.5;
+}
+
+@keyframes heartbeat {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: scale(1.1);
+  }
+  24% {
+    transform: scale(1.02);
+  }
+  32% {
+    transform: scale(1.08);
+  }
+}
+
+.envelope-letter {
+  position: absolute;
+  z-index: 1;
+  right: 5%;
+  bottom: 5%;
+  left: 5%;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 12px;
+  height: 90%;
+  padding: 20px 18px;
+  border-radius: 6px;
+  background: #fffaf2;
+  color: var(--sepia);
+  text-align: center;
+  visibility: hidden;
+  transition:
+    translate 0.8s 0.5s cubic-bezier(0.3, 1.15, 0.4, 1),
+    height 0.8s 0.5s ease,
+    visibility 0s 0.4s;
+}
+
+[data-open='true'] .envelope-letter {
+  height: 122%;
+  visibility: visible;
+  translate: 0 -52%;
+}
+
+.envelope-letter p {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.14;
+}
+
+.front-foot {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  min-height: 104px;
+  text-align: center;
+}
+
+.front-foot p {
+  max-width: 21em;
+  margin: 0;
+  color: #92385a;
+  font-weight: 700;
+}
+
+.front-foot .button {
+  background: #fff;
+}
+
+.google {
+  min-height: 44px;
+}
+
+.burst-heart {
+  position: fixed;
+  z-index: 20;
+  width: 26px;
+  fill: #ee4f82;
+  pointer-events: none;
 }
 
 /* What is said in the garden */
@@ -861,7 +1083,7 @@ progress::-moz-progress-bar {
 }
 
 .speech b {
-  color: #b77400;
+  color: var(--rose);
   font-size: 14px;
   font-weight: 900;
 }
@@ -1039,7 +1261,7 @@ progress::-moz-progress-bar {
   line-height: 1.1;
 }
 
-.journal-petals {
+.journal-hearts {
   margin: 10px 4px 0;
 }
 
@@ -1137,6 +1359,64 @@ progress::-moz-progress-bar {
 .start-again p {
   flex: 1 1 100%;
   margin: 0;
+}
+
+.found-notes {
+  padding: 0 4px;
+}
+
+.found-notes p {
+  margin: 10px 0 0;
+  padding: 12px 16px;
+  border-radius: 3px;
+  background: #ffeef2;
+  box-shadow: 0 1px 5px rgb(120 40 60 / 0.18);
+  font-size: 22px;
+  line-height: 1.16;
+}
+
+.found-notes + * {
+  margin-top: 22px;
+}
+
+.keeping {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 24px;
+  padding: 14px 4px 0;
+  border-top: 1.5px dashed rgb(67 48 31 / 0.25);
+  font-size: 14px;
+}
+
+.keeping p {
+  margin: 0;
+}
+
+.found {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  margin: 0;
+}
+
+.found-note .note {
+  background:
+    linear-gradient(100deg, rgb(230 120 150 / 0.14), transparent 12% 88%, rgb(230 120 150 / 0.14)),
+    #fff1f4;
+}
+
+.found-note .found {
+  top: 20%;
+  bottom: auto;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 2px 12px rgb(60 20 34 / 0.7);
+  animation: fade-in 0.8s ease;
 }
 
 .puzzle {
@@ -2321,7 +2601,7 @@ progress::-moz-progress-bar {
   height: 38px;
 }
 
-.finish .petals svg {
+.finish .hearts svg {
   width: 30px;
   height: 30px;
 }

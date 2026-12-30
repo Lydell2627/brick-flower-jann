@@ -278,7 +278,7 @@ export function pipPhoto(): string {
     const meshes = pieces.map((piece) => meshOf(piece, plastic(piece.color)))
     const face = new Object3D().add(...meshes)
     face.rotation.set(-MathUtils.degToRad(17), MathUtils.degToRad(25), 0, 'YXZ')
-    pip = photograph({ meshes: [face], bounds: head, zoomOut: 0.92, size: 176 }).canvas.toDataURL()
+    pip = photograph({ meshes: [face], bounds: head, zoomOut: 0.92, size: 256 }).canvas.toDataURL()
   }
   return pip
 }

@@ -23,14 +23,21 @@ npm run build
 
 ## Make it personal
 
-Set any of these where the site is built (in Vercel: Settings, Environment Variables, then redeploy):
+Everything private lives in environment variables on the server (in Vercel: Settings, Environment Variables, then redeploy). None of it is in this repository or in the code the browser gets.
 
-- `NEXT_PUBLIC_STORY_NAME`: what the bee calls the player.
-- `NEXT_PUBLIC_STORY_SECRET`: the sentence hidden in the last puzzle. 25 to 60 letters works best.
-- `NEXT_PUBLIC_STORY_LETTER`: the note at the very end.
-- `NEXT_PUBLIC_STORY_FROM`: who signs it.
+**Who may come in.** Without these the game is open to anyone and keeps progress on the device only.
 
-They end up in the finished site's code, so anyone determined could find them there.
+- `GOOGLE_CLIENT_ID`: a Web application client from the Google Cloud console, with the site's address under Authorized JavaScript origins.
+- `GARDEN_EMAILS`: the Google accounts that may sign in, separated by commas. Each gets a garden of its own.
+
+**What it says.** Only sent to someone who has signed in.
+
+- `STORY_NAME`: what the bee calls her.
+- `STORY_SECRET`: the sentence hidden in the last puzzle. 25 to 60 letters works best. Changing it later undoes a half-solved last page.
+- `STORY_LETTER` and `STORY_FROM`: the note at the very end, and who signs it.
+- `STORY_NOTES`: little notes hidden in the garden, one to a line, up to seven.
+
+Progress is kept in a private Vercel Blob store, connected to the project. `/api/health` says whether all of this is set up.
 
 ## Checking it
 

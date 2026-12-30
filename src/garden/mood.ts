@@ -1,10 +1,10 @@
 import { Color, type IUniform } from 'three'
-import { nextTask, type Petals } from '../state/storyStore'
+import { nextTask, type Hearts } from '../state/storyStore'
 import { CHAPTERS } from '../story/chapters'
 import { air } from './air'
 import { growth } from './growth'
 
-type Done = Readonly<Record<string, Petals>>
+type Done = Readonly<Record<string, Hearts>>
 
 /* Light */
 

@@ -2,12 +2,12 @@
 
 import dynamic from 'next/dynamic'
 
-// The game needs WebGL and localStorage, so it only ever runs in the browser.
-const Game = dynamic(() => import('../Game'), {
+// The game needs WebGL and localStorage, so all of it only ever runs in the browser.
+const Front = dynamic(() => import('../ui/Front'), {
   ssr: false,
-  loading: () => <p className="notice">Getting the bricks out…</p>,
+  loading: () => <main className="front" />,
 })
 
 export default function Page() {
-  return <Game />
+  return <Front />
 }

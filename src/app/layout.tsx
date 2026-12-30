@@ -5,15 +5,17 @@ import type { ReactNode } from 'react'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Brick flower',
-  description: 'Build brick flowers, block by block, in 3D.',
+  title: 'A garden for you',
+  description: 'It has forgotten nearly everything, and it’s been waiting for someone exactly like you.',
+  // Made for one person. It has no business in search results.
+  robots: { index: false, follow: false },
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#ffffff',
+  themeColor: '#fdeef2',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

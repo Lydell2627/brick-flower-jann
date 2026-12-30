@@ -4,12 +4,15 @@ import { modelOf } from '../models'
 import { reducedMotion } from '../motion'
 import { useBuildStore } from '../state/buildStore'
 import { useGardenStore, usePlantedCount } from '../state/gardenStore'
-import { petalCount, useNextTask, useStoryStore } from '../state/storyStore'
+import { heartCount, useNextTask, useStoryStore } from '../state/storyStore'
 import { useViewStore } from '../state/viewStore'
 import { CHAPTERS, chapterOf } from '../story/chapters'
+import { noteKey } from '../story/notes'
+import { fill, personal } from '../story/personal'
+import { greeting } from '../story/pipSays'
 import type { Answer, Beat, Task } from '../story/types'
 import { Icon } from './Icon'
-import { Petals } from './Petals'
+import { Hearts } from './Hearts'
 
 /** Whatever the story has to say in the garden right now. */
 export function Story() {
@@ -20,13 +23,81 @@ export function Story() {
   const chapter = next ? chapterOf(next) : CHAPTERS.length
   const titled = useStoryStore((state) => chapter === 0 || !next || state.seen.includes(`chapter:${chapter}`))
 
+  const chat = useGardenStore((state) => state.chat)
+  const note = useGardenStore((state) => state.note)
+  useGreeting()
+
   if (open) return null
+  if (note !== null) return <FoundNote note={note} />
   if (closeUp && next?.kind !== 'scene') return <CloseUp id={closeUp} />
   if (!settled) return null
   if (!titled) return <ChapterTitle key={chapter} number={chapter} />
-  if (!next) return <TheEnd />
+  if (!next) return chat ? <Chat key={chat} text={chat} /> : <TheEnd />
   if (next.kind === 'scene') return <Scene key={next.id} task={next} />
+  if (chat) return <Chat key={chat} text={chat} />
   return <NextPage key={next.id} task={next} />
+}
+
+/** Whether Pip has said hello yet on this visit to the page. */
+let greeted = false
+
+/** Pip says hello once, to someone coming back. */
+function useGreeting() {
+  const known = useStoryStore((state) => !!state.done['scene:wake'])
+  const next = useNextTask()
+  const quiet = useGardenStore((state) => state.settled && !state.arriving)
+  const story = next?.kind === 'scene'
+  useEffect(() => {
+    if (greeted) return
+    // Someone meeting Pip for the first time has already been introduced.
+    if (!known || !quiet || story) return void (greeted ||= !known || story)
+    greeted = true
+    const timer = setTimeout(() => {
+      play('pip')
+      useGardenStore.getState().say(greeting(new Date().getHours()))
+    }, 2600)
+    return () => clearTimeout(timer)
+  }, [known, quiet, story])
+}
+
+/** How long a passing remark stays, by how long it is, in ms. */
+const chatTime = (text: string) => 2600 + text.length * 48
+
+/** Something Pip says in passing. Goes away by itself, or with a tap. */
+function Chat({ text }: { text: string }) {
+  const words = fill(text)
+  const { count } = useTyped(words)
+  useEffect(() => {
+    const timer = setTimeout(() => useGardenStore.getState().say(null), chatTime(words))
+    return () => clearTimeout(timer)
+  }, [words])
+  return (
+    <div className="story-foot">
+      <button type="button" className="speech" onClick={() => useGardenStore.getState().say(null)}>
+        <b>Pip</b>
+        <p>
+          <Typed text={words} count={count} />
+        </p>
+      </button>
+    </div>
+  )
+}
+
+/** One of the notes hidden about the garden. */
+function FoundNote({ note }: { note: number }) {
+  const close = () => {
+    play('step')
+    useGardenStore.getState().read(null)
+    useStoryStore.getState().see([noteKey(note)])
+  }
+  return (
+    <div className="found-note">
+      <p className="found">
+        <Hearts won={1} of={1} /> A hidden note, {note + 1} of {personal.notes.length}
+      </p>
+      <Note text={personal.notes[note] ?? ''} onNext={close} />
+    </div>
+  )
 }
 
 /* Scenes */
@@ -97,7 +168,7 @@ function Scene({ task }: { task: Extract<Task, { kind: 'scene' }> }) {
   const key = `${at} ${reply !== null}`
   if ('tell' in beat) return <Telling key={key} text={beat.tell} onNext={on} />
   if ('note' in beat) return <Note key={key} text={beat.note} onNext={on} />
-  return <Speech key={key} text={beat.pip} onNext={on} onSkip={task.beats.length > 1 ? end : undefined} />
+  return <Speech key={key} text={fill(beat.pip)} onNext={on} onSkip={task.beats.length > 1 ? end : undefined} />
 }
 
 /** Enter or space moves on, wherever the focus is. */
@@ -229,13 +300,13 @@ function NextPage({ task }: { task: Exclude<Task, { kind: 'scene' }> }) {
 
 function CloseUp({ id }: { id: string }) {
   const model = modelOf(id)
-  const petals = useStoryStore((state) => state.done[`build:${id}`])
+  const hearts = useStoryStore((state) => state.done[`build:${id}`])
   if (!model) return null
   return (
     <section className="garden-card" key={id}>
       <p>
         <strong>{model.name}</strong>
-        {model.pieces.length} blocks <Petals won={petals ?? 1} />
+        {model.pieces.length} blocks <Hearts won={hearts ?? 1} />
       </p>
       <button type="button" className="button" onClick={() => useGardenStore.getState().lookAt(null)}>
         Whole garden
@@ -247,14 +318,14 @@ function CloseUp({ id }: { id: string }) {
 function TheEnd() {
   const done = useStoryStore((state) => state.done)
   const planted = usePlantedCount()
-  const { won, all } = petalCount(done)
+  const { won, all } = heartCount(done)
   const [shut, setShut] = useState(false)
   if (shut) return null
   return (
     <section className="garden-card">
       <p>
-        <strong>{won === all ? 'Every last petal' : 'It’s all yours now'}</strong>
-        {planted} things built, {won} of {all} petals. Tap anything to walk up to it
+        <strong>{won === all ? 'Every last heart' : 'It’s all yours now'}</strong>
+        {planted} things built, {won} of {all} hearts. Tap anything to walk up to it
       </p>
       <button type="button" className="button" onClick={() => setShut(true)}>
         Just look

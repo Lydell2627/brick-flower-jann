@@ -1,9 +1,9 @@
-import { petalCount, useIsDone, useNextTask, useStoryStore } from '../state/storyStore'
+import { heartCount, useIsDone, useNextTask, useStoryStore } from '../state/storyStore'
 import { useGardenStore } from '../state/gardenStore'
 import { useViewStore } from '../state/viewStore'
 import { CHAPTERS, chapterOf } from '../story/chapters'
 import { Icon } from './Icon'
-import { Petals } from './Petals'
+import { Hearts } from './Hearts'
 import { SoundButton } from './SoundButton'
 
 /** Where you are in the story, and the way to the journal. */
@@ -12,7 +12,7 @@ export function GardenHeader() {
   const settled = useGardenStore((state) => state.settled)
   const next = useNextTask()
   const done = useStoryStore((state) => state.done)
-  const { won } = petalCount(done)
+  const { won } = heartCount(done)
   return (
     <header className="garden-header" data-quiet={!settled}>
       {awake && (
@@ -29,7 +29,7 @@ export function GardenHeader() {
           <h1>
             {next ? CHAPTERS[chapterOf(next)]!.title : 'Your garden'}
             <small>
-              <Petals won={1} of={1} /> {won}
+              <Hearts won={1} of={1} /> {won}
             </small>
           </h1>
         </>

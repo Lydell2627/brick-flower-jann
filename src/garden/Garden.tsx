@@ -13,6 +13,7 @@ import { Story } from '../ui/Story'
 import { air } from './air'
 import { Butterflies } from './butterflies'
 import { SUN } from './land'
+import { HiddenNote } from './HiddenNote'
 import { Memory } from './Memory'
 import { growth } from './growth'
 import { Pip } from './Pip'
@@ -65,6 +66,7 @@ export default function Garden() {
         {/* Butterflies need warmth, so they come with the sun. */}
         {sunny && <Flight flock={flock} />}
         <Pip />
+        <HiddenNote />
         <BrickLight />
         <Environment resolution={64} frames={1}>
           <color attach="background" args={['#8d9a86']} />

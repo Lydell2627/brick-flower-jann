@@ -7,8 +7,9 @@ import { blockOf } from '../models/partsList'
 import { placesFor, whyNot, type Place } from '../models/placing'
 import { blocksLeft, currentBag, currentStep, openSpots, piecesLeft, restore } from '../models/progress'
 import type { Bag, FlowerModel, PieceData } from '../models/types'
+import { keyFor } from '../story/jump'
 import { slipSaid } from '../story/pipSays'
-import { petalsFor, rulesFor } from '../story/rules'
+import { heartsFor, rulesFor } from '../story/rules'
 import { useStoryStore } from './storyStore'
 
 export interface Point {
@@ -181,7 +182,7 @@ export const useBuildStore = create<BuildState>()(
           ...(again ? {} : HANDS_FREE),
           ...(complete && { celebration: celebration + 1 }),
         })
-        if (complete) useStoryStore.getState().finish(`build:${flower.id}`, petalsFor(slips, flower.pieces.length))
+        if (complete) useStoryStore.getState().finish(`build:${flower.id}`, heartsFor(slips, flower.pieces.length))
       },
 
       refuse: (number) => {
@@ -227,7 +228,7 @@ export const useBuildStore = create<BuildState>()(
       },
     }),
     {
-      name: 'brick-flower',
+      name: keyFor('brick-flower'),
       partialize: ({ flower, placed, cleared, slips, shelf }) => ({
         current: flower.id,
         builds: { ...shelf, [flower.id]: { placed, cleared, slips } },
@@ -236,6 +237,13 @@ export const useBuildStore = create<BuildState>()(
     },
   ),
 )
+
+/** Takes in builds that came from another device, leaving what is on the table alone. */
+export function takeInBuilds(builds: Record<string, Partial<Build>>) {
+  const { flower, shelf } = useBuildStore.getState()
+  const { shelf: others } = load({ builds })
+  useBuildStore.setState({ shelf: { ...shelf, ...others, [flower.id]: shelf[flower.id] ?? others[flower.id]! } })
+}
 
 /** Reads a save, trusting none of it: builds may have changed since it was written. */
 function load(saved: unknown): Pick<BuildState, 'flower' | 'shelf' | keyof Build> {

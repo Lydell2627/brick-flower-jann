@@ -7,9 +7,9 @@ import { useBuildStore, useFlower, useStep } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
 import { useViewStore } from '../state/viewStore'
 import { buildTask, chapterOf } from '../story/chapters'
-import { petalsFor, rulesFor } from '../story/rules'
+import { heartsFor, rulesFor } from '../story/rules'
 import { Icon } from './Icon'
-import { Petals } from './Petals'
+import { Hearts } from './Hearts'
 import { SoundButton } from './SoundButton'
 import { useInset } from './useInset'
 
@@ -81,7 +81,7 @@ export function Header() {
         <span>
           {placed} of {total}
         </span>
-        {!rulesFor(flower).guided && <Petals won={petalsFor(slips, total)} />}
+        {!rulesFor(flower).guided && <Hearts won={heartsFor(slips, total)} />}
       </div>
       <StepCard />
     </header>

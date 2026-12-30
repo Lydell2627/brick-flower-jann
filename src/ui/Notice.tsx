@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useBag, useBuildStore, useFlower } from '../state/buildStore'
+import { fill } from '../story/personal'
 import { rulesFor } from '../story/rules'
 import { PipFace } from './PipFace'
 
@@ -35,7 +36,7 @@ export function Notice() {
       ) : showing ? (
         <p key={notice.key} className="toast">
           {speaks && <PipFace />}
-          {notice.text}
+          {fill(notice.text)}
         </p>
       ) : (
         untouched &&

@@ -1,5 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape } from 'three'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { bladeGeometry, type BladeShape } from './blade'
 import { steps } from './detail'
 import { circleOutline, filletProfile, lobedOutline, roundedRectOutline, sweep, type Corner, type Strip } from './sweep'
@@ -387,7 +387,42 @@ export function smileGeometry(): BufferGeometry {
   return merge([ball(0.12, 8).translate(-0.04, 0, 0), ...dots])
 }
 
-/** A curling feeler on a round foot. */
+/** A plump heart, standing upright in the x-y plane, about `size` across. */
+export function heartGeometry(size: number, thick: number): BufferGeometry {
+  const s = size / 2
+  const shape = new Shape()
+  shape.moveTo(0, -s)
+  shape.bezierCurveTo(-s * 0.55, -s * 0.5, -s, -s * 0.12, -s, s * 0.34)
+  shape.bezierCurveTo(-s, s * 0.78, -s * 0.34, s * 1.02, 0, s * 0.46)
+  shape.bezierCurveTo(s * 0.34, s * 1.02, s, s * 0.78, s, s * 0.34)
+  shape.bezierCurveTo(s, -s * 0.12, s * 0.55, -s * 0.5, 0, -s)
+  const bevel = Math.min(thick * 0.5, s * 0.3)
+  const solid = new ExtrudeGeometry(shape, {
+    depth: Math.max(0.001, thick - bevel * 2),
+    bevelThickness: bevel,
+    bevelSize: bevel * 0.8,
+    bevelOffset: -bevel * 0.8,
+    bevelSegments: steps(4, 2),
+    curveSegments: steps(10, 4),
+  })
+  solid.deleteAttribute('uv')
+  solid.deleteAttribute('normal')
+  const heart = mergeVertices(solid, 1e-4).translate(0, 0, -(thick - bevel * 2) / 2)
+  heart.computeVertexNormals()
+  return heart
+}
+
+/** A bow tie, plugging in by the back of its knot. */
+export function bowGeometry(): BufferGeometry {
+  const loop = (side: number) =>
+    ball(0.5, 16)
+      .scale(0.34, 0.72, 1)
+      .rotateX(side * 0.16)
+      .translate(0.2, 0, side * 0.5)
+  return merge([ball(PETAL_BALL_RADIUS * 0.8, 10), loop(1), loop(-1), ball(0.24, 14).translate(0.3, 0, 0)])
+}
+
+/** A curling feeler on a round foot, with a heart on the end. */
 export function antennaGeometry(): BufferGeometry {
   const pieces = 6
   const parts = [sweep(circleOutline(0.4, 20), shellProfile(PLATE_HEIGHT * 0.75, 0.02))]
@@ -404,7 +439,7 @@ export function antennaGeometry(): BufferGeometry {
     x += Math.sin(lean) * length
     y += Math.cos(lean) * length
   }
-  parts.push(ball(0.2, 14).translate(x, y, 0))
+  parts.push(heartGeometry(0.62, 0.26).rotateZ(-0.35).translate(x + 0.08, y + 0.14, 0))
   return merge(parts)
 }
 

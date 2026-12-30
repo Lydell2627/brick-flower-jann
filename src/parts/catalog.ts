@@ -3,6 +3,7 @@ import { atDetail } from './detail'
 import {
   antennaGeometry,
   bellGeometry,
+  bowGeometry,
   boughGeometry,
   brickGeometry,
   budGeometry,
@@ -118,7 +119,7 @@ const ROD_HEIGHT = BRICK_HEIGHT * 2
 const DOME_HEIGHT = 0.95
 const BUD_HEIGHT = 1.5
 const WHORL_HEIGHT = 0.56
-const HEAD = { height: 2.5, girth: 1.62, studs: [[-0.5, 2.5, 0], [0.5, 2.5, 0]] as const }
+const HEAD = { height: 2.8, girth: 1.88, studs: [[-0.5, 2.8, 0], [0.5, 2.8, 0]] as const }
 
 /** A storey of the straw hive. `foot` and `top` are the diameters it grips and offers. */
 function coil(foot: number, top: number, narrowTo: number): PartDefinition {
@@ -280,9 +281,10 @@ const PARTS = {
     girth: HEAD.girth,
     build: () => headGeometry(HEAD.height, HEAD.girth, HEAD.studs),
   },
-  eye: { ...fixture('Eye', () => buttonGeometry(0.27, 0.58, 0.44)), glint: { at: [0.355, 0.22, 0.14], radius: 0.135 } },
+  eye: { ...fixture('Eye', () => buttonGeometry(0.27, 0.7, 0.55)), glint: { at: [0.35, 0.27, 0.17], radius: 0.18 } },
   smile: fixture('Smile', smileGeometry),
-  cheek: fixture('Cheek', () => buttonGeometry(0.15, 0.26, 0.36)),
+  bow: fixture('Bow tie', bowGeometry),
+  cheek: fixture('Cheek', () => buttonGeometry(0.15, 0.28, 0.42)),
   wing: {
     ...petal('Wing', { length: 3, halfWidth: 0.98, widestAt: 0.62, tip: 0.46, rootPitch: 0.75, tipPitch: 0.5, cup: 0.1 }),
     still: true,

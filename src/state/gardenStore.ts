@@ -23,6 +23,12 @@ interface GardenState {
   sight: Sight | null
   /** Counts Pip's lines; zero while Pip has nothing to say. */
   talking: number
+  /** Something Pip says in passing, outside the story. */
+  chat: string | null
+  /** The hidden note being read, by chapter from 0. */
+  note: number | null
+  say: (chat: string | null) => void
+  read: (note: number | null) => void
   /** Goes to the garden, bringing something along or just to look. */
   visit: (arriving?: string) => void
   land: () => void
@@ -41,8 +47,12 @@ export const useGardenStore = create<GardenState>()((set) => ({
   closeUp: null,
   sight: null,
   talking: 0,
+  chat: null,
+  note: null,
+  say: (chat) => set((state) => ({ chat, talking: chat ? state.talking + 1 : 0 })),
+  read: (note) => set({ note }),
   visit: (arriving) => {
-    set({ arriving: arriving ?? null, landed: !arriving, settled: !arriving, closeUp: null, sight: null, talking: 0 })
+    set({ arriving: arriving ?? null, landed: !arriving, settled: !arriving, closeUp: null, sight: null, talking: 0, chat: null, note: null })
     useViewStore.getState().showScreen('garden')
   },
   land: () => set({ landed: true }),

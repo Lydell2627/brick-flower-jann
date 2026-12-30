@@ -3,7 +3,7 @@ import type { FC } from 'react'
 export interface BoardProps<Work> {
   work: Work
   set: (work: Work) => void
-  /** Counts against the petals, like a hint: for a wrong answer that had to be a decision. */
+  /** Counts against the hearts, like a hint: for a wrong answer that had to be a decision. */
   slip: () => void
   solved: boolean
 }

@@ -1,5 +1,5 @@
 import type { FlowerModel } from '../models/types'
-import type { Petals } from '../state/storyStore'
+import type { Hearts } from '../state/storyStore'
 import { twistOf } from './chapters'
 import type { Twist } from './types'
 
@@ -26,8 +26,8 @@ export function rulesFor({ id }: FlowerModel): Rules {
   }
 }
 
-/** Petals for a build. A big one forgives a few more slips. */
-export function petalsFor(slips: number, blocks: number): Petals {
+/** Hearts for a build. A big one forgives a few more slips. */
+export function heartsFor(slips: number, blocks: number): Hearts {
   if (slips <= Math.max(1, Math.round(blocks * 0.05))) return 3
   return slips <= Math.max(4, Math.round(blocks * 0.2)) ? 2 : 1
 }

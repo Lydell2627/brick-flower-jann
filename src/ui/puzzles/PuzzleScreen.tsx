@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { play } from '../../audio/sounds'
-import { useIsDone, useStoryStore, type Petals as Marks } from '../../state/storyStore'
+import { useIsDone, useStoryStore, type Hearts as Marks } from '../../state/storyStore'
 import { TASKS } from '../../story/chapters'
 import type { PuzzleName, Task } from '../../story/types'
 import { Icon } from '../Icon'
-import { Petals } from '../Petals'
+import { Hearts } from '../Hearts'
 import { PipFace } from '../PipFace'
 import { jarPuzzle } from './JarBoard'
 import type { PuzzleKind } from './kind'
@@ -85,7 +85,7 @@ function PuzzlePage({ name }: { name: PuzzleName }) {
           <Icon name="close" />
         </button>
         <h1>{task.title}</h1>
-        <Petals won={marks} />
+        <Hearts won={marks} />
       </header>
       <p className="handwritten puzzle-note">{task.note}</p>
       <div className="puzzle-board">

@@ -1,9 +1,11 @@
 import { useFrame } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Color, Object3D, type InstancedMesh } from 'three'
 import { PALETTE } from '../materials/palette'
 import { modelBounds } from '../models/bounds'
 import { reducedMotion } from '../motion'
+import { atDetail } from '../parts/detail'
+import { heartGeometry } from '../parts/geometry'
 import { useBuildStore, useFlower } from '../state/buildStore'
 
 /** Plays once for each time the flower is finished. */
@@ -13,14 +15,14 @@ export function Confetti() {
   return <Burst key={celebration} />
 }
 
-const COUNT = 110
+const COUNT = 96
 const DURATION = 5
 const DELAY = 1.1
 const GRAVITY = 7
 /** Flat pieces flutter down at a steady speed rather than speeding up. */
 const FALL_SPEED = 4.5
 
-const COLORS = ['coral', 'blush', 'sunshine', 'teal', 'violet', 'lilac'] as const
+const COLORS = ['pink', 'blush', 'blossom', 'scarlet', 'sunshine', 'lavender'] as const
 const scratch = new Object3D()
 
 function Burst() {
@@ -28,6 +30,8 @@ function Burst() {
   const time = useRef(-DELAY)
   const [over, setOver] = useState(false)
   const top = modelBounds(useFlower()).max.y
+  const heart = useMemo(() => atDetail(0.5, () => heartGeometry(0.46, 0.13)), [])
+  useEffect(() => () => heart.dispose(), [heart])
 
   const scraps = useMemo(
     () =>
@@ -82,8 +86,7 @@ function Burst() {
 
   if (over) return null
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, COUNT]} frustumCulled={false} visible={false}>
-      <boxGeometry args={[0.36, 0.06, 0.24]} />
+    <instancedMesh ref={mesh} args={[heart, undefined, COUNT]} frustumCulled={false} visible={false}>
       <meshStandardMaterial roughness={0.35} />
     </instancedMesh>
   )

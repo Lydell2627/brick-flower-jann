@@ -13,6 +13,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - [x] The owner's two instruction booklets used in earnest: a palette taken from real brick colours, a book drawn like theirs, and six of their flowers as our own designs (poppy, lavender, snapdragon, aster, daisies, a vase bouquet). Fifteen levels now.
 - [x] The garden: every finished flower goes there by itself and hundreds of wild flowers open round it.
 - [x] The story, "The Garden That Forgot": eight chapters, seven puzzles, 21 builds. Nothing is there until it is earned. Built and played through by script; waiting for feedback, above all on difficulty and on speed on a real phone.
+- [x] Only hers (owner's request: cuter, saved, Google login): an envelope as the front door, sign-in for invited accounts only, progress kept on the server, hearts for marks, a rounder Pip who can be petted, a hidden note for each chapter. Tested with a stand-in for Google; waiting for the owner's client ID to try the real thing.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -23,15 +24,16 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 
 ## Spec
 
-**Stack:** Next.js (App Router, Turbopack), React, TypeScript, Three.js via React Three Fiber, drei, zustand. No backend. Check version compatibility before installing anything.
+**Stack:** Next.js (App Router, Turbopack), React, TypeScript, Three.js via React Three Fiber, drei, zustand. The only backend is a few route handlers for signing in and keeping progress. Check version compatibility before installing anything.
 
 **Gameplay**
 - Story (owner's request): nothing is prebuilt. The garden starts as grey grass and stones, and each solved puzzle or finished build brings one thing back: path, sun and colour, trees, oak and birds, hive and bees, lanterns and dusk, rose arch.
 - Pip, a brick bee built first, is the guide: warm, funny, never condescending. The absent gardener speaks only through handwritten notes. Facts in either voice must be true; the player will check.
-- Keep it hard. Puzzles must have exactly one answer (tests prove it) and never be solved by guessing. Hints are always there but cost petals.
+- Keep it hard. Puzzles must have exactly one answer (tests prove it) and never be solved by guessing. Hints are always there but cost hearts.
 - Building is not shown: a block clicks on to any stud that fits, right or wrong. A wrong one jumps off again, Pip says something, and it counts as a slip. Only Pip's own build shows glowing places.
 - Pages of the journal hide things: `clear`, `faded` (no numbers or outlines), `mirrored`, `glimpse` (ink that vanishes), `photograph` (no steps, any order within a bag). See `src/story/types.ts`.
-- Petals: three per puzzle or build, fewer for slips and hints.
+- Hearts: three per puzzle or build, fewer for slips and hints.
+- It should feel made for one person: warm pinks, handwriting, her name wherever Pip would naturally use it, small surprises. Cute is in the words, the colours and the bee, never in making it easier.
 - Guided build in order: base, stem, leaves, petals, flower centre.
 - It should feel like building a real set (owner's request, replacing the first tray design): separate blocks, dragged on one at a time, following a book.
 - Finding the blocks is part of the fun (owner's request, after two real instruction booklets). A flower comes in numbered bags, one per chunk of the build. Later bags stay sealed. Tearing one open tips its blocks into a jumbled, overlapping pile, some on their side or upside down.
@@ -65,7 +67,8 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 
 ## Code map
 
-- `src/story`: `chapters.ts` (the whole script, in order), `personal.ts` (name, secret message and letter, from environment variables), `rules.ts` (what each kind of page hides), `pipSays.ts`, `puzzles/*.ts` (pure rules and solvers), `story.test.ts`. `src/ui/Story.tsx` plays scenes; `src/ui/puzzles` has one board per puzzle; `src/ui/Journal.tsx` is the contents page.
+- `src/ui/Front.tsx`: the envelope. Nothing of the game loads until it knows who is there. `src/app/api`: `session` (sign in and out), `garden` (words and progress), `health`. `src/server`: settings from environment variables, checking Google's tokens and our cookie, saves in Blob. `src/save`: the shape of a save, merging, this device's copy. `src/state/sync.ts`: sends changes every few seconds.
+- `src/story`: `chapters.ts` (the whole script, in order), `personal.ts` (name, secret message, letter and notes, with `{name}` gaps filled by `fill`), `rules.ts` (what each kind of page hides), `pipSays.ts`, `puzzles/*.ts` (pure rules and solvers), `story.test.ts`. `src/ui/Story.tsx` plays scenes; `src/ui/puzzles` has one board per puzzle; `src/ui/Journal.tsx` is the contents page.
 - `src/app`: Next.js shell (layout, page, global CSS). `src/Game.tsx` is the game's root and loads in the browser only.
 - `src/parts`: `sweep.ts` (profile swept round an outline: bricks, rounds, rods, domes), `blade.ts` (petals and leaves), `geometry.ts` (each part), `catalog.ts` (part registry with studs and footprints, plus the shared geometry cache).
 - `src/materials`: named palette, and one shared material per colour.
@@ -91,6 +94,11 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - For checking, add to the address: `?chapter=5` jumps there with everything before it done (nothing is saved to the real story), `?story=all` finishes it, `ghosts=on` shows where every block goes, `step=0.5` lets slow test browsers keep up with the animation.
 - To add something to build: a file in `flowers/` (with the next `bed`) or `things/` (with a place in `SPOTS`), and a `build(...)` line in `chapters.ts`. Forgotten ones turn up in an extra last chapter.
 - To bring something back with the story: add it to `FEATURES` in `growth.ts`, give its material a `uRise` from `growth`, and list it in `Scenery.tsx`.
+- Private words and addresses go in environment variables, never in this public repository, and never in a `NEXT_PUBLIC_` one: those end up in the browser's code. The story reads `personal` only after `personalise`, so nothing may import the story before the gate has opened.
+- The game keeps saving to localStorage as before; `src/save` reads those keys directly. A change to what the stores save needs a matching change to `tidy` there, or it is dropped on the way.
+- When two devices disagree: untouched since last in step takes the other's word, otherwise they are merged and nothing earned is lost. `life` goes up when the story is started again, and the higher one wins outright.
+- To try sign-in without Google, start the server with its variables set and stand in for `accounts.google.com/gsi/client` and Google's key list. Away from Vercel, saves go to `.garden-saves`.
+- Google refuses to sign anyone in inside apps like Instagram; `google.ts` spots those and asks for a real browser.
 - Never name two files alike but for capitals (`Weather.tsx`, `weather.ts`): on Mac and Windows disks the wrong one gets loaded.
 - A new flower needs nothing extra for the garden: its bed comes from `beds()`, and `wildFor()` grows it a wild cousin in its own petal colours. Add an entry to `WILD` for a truer likeness.
 - Garden budget: about 0.8 million triangles and 65 draws a frame on a phone with everything planted. Everything that repeats is instanced and moved in shaders. `Pace` lowers sharpness, then grass and wild flowers, if frames come slowly. It has never been timed on a real phone.

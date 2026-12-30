@@ -335,7 +335,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
         )}
       </div>
       {!guided && (
-        <button type="button" className="round-button ask-pip" aria-label="Ask Pip. Costs a petal or part of one" title="Ask Pip" disabled={hint !== null} onClick={askPip}>
+        <button type="button" className="round-button ask-pip" aria-label="Ask Pip. Costs a heart or part of one" title="Ask Pip" disabled={hint !== null} onClick={askPip}>
           <PipFace />
         </button>
       )}

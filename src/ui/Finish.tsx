@@ -6,7 +6,7 @@ import { useStoryStore } from '../state/storyStore'
 import { useViewStore } from '../state/viewStore'
 import { PRAISE } from '../story/pipSays'
 import { Icon } from './Icon'
-import { Petals } from './Petals'
+import { Hearts } from './Hearts'
 
 /** Time to enjoy the bloom and the confetti before the flower leaves for the garden, in ms. */
 const LINGER = 7000
@@ -17,7 +17,7 @@ const LIFT = 1100
 export function Finish() {
   const flower = useFlower()
   const celebration = useBuildStore((state) => state.celebration)
-  const petals = useStoryStore((state) => state.done[`build:${flower.id}`] ?? 1)
+  const hearts = useStoryStore((state) => state.done[`build:${flower.id}`] ?? 1)
   const leaving = useViewStore((state) => state.leaving)
   const slips = useBuildStore((state) => state.slips)
   const first = flower.id === 'pip'
@@ -68,9 +68,9 @@ export function Finish() {
     <div className="finish">
       <p>
         <strong>{first ? 'It has wings' : `${flower.name} is built`}</strong>
-        {first ? 'Did it just move?' : PRAISE[petals][slips % PRAISE[petals].length]}
+        {first ? 'Did it just move?' : PRAISE[hearts][slips % PRAISE[hearts].length]}
       </p>
-      {!first && <Petals won={petals} />}
+      {!first && <Hearts won={hearts} />}
       <div className="finish-actions">
         <button type="button" className="button" onClick={() => void save()}>
           <Icon name="picture" />

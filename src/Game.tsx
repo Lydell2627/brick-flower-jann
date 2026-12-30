@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { modelBounds, reachOf, stepBounds } from './models/bounds'
 import { reducedMotion } from './motion'
 import { aim } from './scene/aim'
@@ -9,6 +9,7 @@ import { HeldBlock, HOVER } from './scene/HeldBlock'
 import { Stage } from './scene/Stage'
 import { PictureTaker } from './scene/picture'
 import { useBuildStore, useFlower, useStep, type Point } from './state/buildStore'
+import { startSync } from './state/sync'
 import { useViewStore } from './state/viewStore'
 import { rulesFor } from './story/rules'
 import { Book } from './ui/Book'
@@ -27,6 +28,7 @@ const TAP_SLOP = 8
 const DROP_FROM = 3
 
 export default function Game() {
+  useEffect(startSync, [])
   const flower = useFlower()
   const step = useStep()
   const screen = useViewStore((state) => state.screen)

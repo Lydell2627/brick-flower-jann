@@ -15,8 +15,6 @@ const pip = (text: string): Beat => ({ pip: text })
 const note = (text: string): Beat => ({ note: text })
 const tell = (text: string): Beat => ({ tell: text })
 
-const you = personal.name || 'you'
-
 const STORY: readonly Chapter[] = [
   {
     title: 'Under a stone',
@@ -45,7 +43,7 @@ const STORY: readonly Chapter[] = [
         pip('There’s a journal. Every page tells you how to bring back one piece of the garden. But the gardener never trusted locks.'),
         note('Keys belong to people who own things. A garden should belong to someone who thinks about it. So I have locked mine with questions.'),
         pip('I’ve tried the first page eleven times. In my defence, my brain is the size of a sesame seed.'),
-        pip(personal.name ? `Yours looks bigger, ${personal.name}. Shall we?` : 'Yours looks bigger. Shall we?'),
+        pip('Yours looks bigger{, name}. Shall we?'),
       ),
     ],
   },
@@ -62,7 +60,7 @@ const STORY: readonly Chapter[] = [
         'path-found',
         pip('Listen to that! That’s the sound of stones remembering where they were going.'),
         pip('Now, a warning. From here on the journal shows you what to build, but never where. A block will click on to any stud that fits. Only one of them is right.'),
-        pip('Every page is worth three petals, and wrong clicks cost you. I don’t make the rules. I just enjoy them.'),
+        pip('Every page is worth three hearts, and wrong clicks cost you. I don’t make the rules. I just enjoy them.'),
       ),
       build('little-violet', 'clear', 'Turn the page'),
       scene(
@@ -107,7 +105,7 @@ const STORY: readonly Chapter[] = [
       scene(
         'sundial',
         note('I count only the sunny hours. It is carved on half the sundials in the world, and it is the best advice any of them give.'),
-        pip('Look at that light! It’s coming through! Hello! HELLO!'),
+        pip('Look at that light! It’s coming through! Hello! HELLO! Are you seeing this{, name}?'),
         pip('Sorry. I’ve been a very small bee in a very grey field for a very long time.'),
       ),
       build('pink-daisy', 'faded', 'Turn the page'),
@@ -187,7 +185,7 @@ const STORY: readonly Chapter[] = [
       build('hive', 'glimpse', 'Build them a home'),
       scene(
         'hive',
-        pip('They’re back. All of them.'),
+        pip('They’re back{, name}. All of them.'),
         pip('…Give me a moment.'),
         pip('Right! Bees can count, you know. Up to four. And we understand zero, which took humans rather longer.'),
       ),
@@ -200,7 +198,7 @@ const STORY: readonly Chapter[] = [
       scene(
         'aster',
         note('Aster is Greek for star. They say a goddess once cried because there were so few of them, and these came up where the tears landed. In the language of flowers: patience.'),
-        pip('You’ve got plenty of that. I’ve been watching.'),
+        pip('You’ve got plenty of that{, name}. I’ve been watching.'),
       ),
     ],
   },
@@ -220,7 +218,7 @@ const STORY: readonly Chapter[] = [
       ),
       scene(
         'spiral-found',
-        pip('A hundred and thirty-seven and a half degrees, near enough. The most stubborn angle there is.'),
+        pip('A hundred and thirty-seven and a half degrees, near enough. The most stubborn angle there is. You’d get on.'),
         pip('Turn by it as often as you like, and you never once line up with where you’ve been. So nobody has to stand in anybody’s light.'),
         note('Thirteen one way, twenty-one the other. Pine cones use numbers from the same family, and so do pineapples and daisies. Not one of them can count.'),
       ),
@@ -296,9 +294,10 @@ const STORY: readonly Chapter[] = [
         tell('There is a garden here.'),
         pip('It remembers everything now. Even me.'),
         pip('I asked the gardener once who all the questions were for. “Somebody who won’t want the easy version,” they said.'),
-        pip(personal.name ? `That’s you, ${you}. It was always you.` : 'I think that might be you.'),
+        pip('That’s you{, name}. It was always you.'),
         note(`${personal.letter}\n\n${personal.from}`),
         pip('I’m not crying. Bees can’t cry. It’s dew.'),
+        pip('…Can we just sit here for a bit{, name}?'),
       ),
     ],
   },

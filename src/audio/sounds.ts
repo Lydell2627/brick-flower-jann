@@ -108,6 +108,13 @@ const SOUNDS = {
       tone(at + i * 0.085, pitch, 0.07, 0.075, 'triangle', pitch * (0.82 + Math.random() * 0.5))
     }
   },
+  /** Pip being petted. */
+  giggle: (at: number) => {
+    for (let i = 0; i < 5; i++) {
+      const pitch = 760 + i * 70 + Math.random() * 60
+      tone(at + i * 0.07, pitch, 0.075, 0.06, 'triangle', pitch * 1.28)
+    }
+  },
   /** A page turning. */
   page: (at: number) => {
     for (let i = 0; i < 7; i++) tap(at + i * 0.028, 900 + i * 420, 0.1 + i * 0.012, 0.05)

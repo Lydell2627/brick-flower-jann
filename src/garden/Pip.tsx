@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { MathUtils, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three'
 import { play } from '../audio/sounds'
@@ -6,13 +6,15 @@ import { modelOf } from '../models'
 import { reducedMotion } from '../motion'
 import { useGardenStore } from '../state/gardenStore'
 import { useIsDone } from '../state/storyStore'
+import { PETTED } from '../story/pipSays'
+import { burst } from '../ui/burst'
 import { whole } from './brickFlower'
 import { ground, STONE } from './land'
 import { tick } from './tick'
 
-const STUD_SIZE = 0.05
+const STUD_SIZE = 0.054
 /** Studs from Pip's feet to the middle. */
-const MIDDLE = 3.6
+const MIDDLE = 3.3
 
 /* Waking up, in seconds from being carried out into the garden. */
 const SHIVER = 1.5
@@ -43,6 +45,8 @@ function Bee() {
   const said = useRef(0)
   const speed = useRef(new Vector3())
   const heard = useRef(false)
+  // Somewhere different each visit, then one after another, so nothing repeats too soon.
+  const pets = useRef(Math.floor(Math.random() * PETTED.length))
 
   const parts = useMemo(() => {
     const { pieces } = modelOf('pip')!
@@ -134,8 +138,18 @@ function Bee() {
   })
 
   const [bodyX, bodyY, bodyZ] = [0, -MIDDLE * STUD_SIZE, 0]
+  const pet = (event: ThreeEvent<MouseEvent>) => {
+    const { chat, talking, settled, say } = useGardenStore.getState()
+    if (event.delta > 8 || !settled || (talking > 0 && !chat)) return
+    event.stopPropagation()
+    burst(event.nativeEvent.clientX, event.nativeEvent.clientY)
+    play('giggle')
+    pets.current = (pets.current + 1) % PETTED.length
+    say(PETTED[pets.current]!)
+  }
+
   return (
-    <group ref={body}>
+    <group ref={body} onClick={pet}>
       <group position={[bodyX, bodyY, bodyZ]}>
         <primitive object={parts.body} />
         {parts.wings.map(({ mesh, position, rotation }, i) => (
