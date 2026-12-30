@@ -15,6 +15,8 @@ interface TogetherState {
   news: readonly { who: string; what: string }[]
   /** `here`: on this device only. `away`: shared, but the server can't be reached. */
   status: 'here' | 'saved' | 'saving' | 'away'
+  /** The game itself is on this device, and opens without a connection. */
+  offline: boolean
 }
 
 export const useTogetherStore = create<TogetherState>()(() => ({
@@ -24,6 +26,7 @@ export const useTogetherStore = create<TogetherState>()(() => ({
   hands: {},
   news: [],
   status: 'here',
+  offline: false,
 }))
 
 /** "Rose", "Rose and Sam", "Rose, Sam and Kit". */

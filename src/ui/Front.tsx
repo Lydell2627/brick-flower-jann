@@ -37,6 +37,8 @@ export default function Front() {
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json', [KEY_HEADER]: gardenKey() },
         body: JSON.stringify({ print: '', hello: true } satisfies Knock),
+        // One bar of signal must not keep anybody at the gate who could play without.
+        signal: AbortSignal.timeout(readCopy() ? 6000 : 20_000),
       })
       if (response.status === 403) return setGate({ at: 'closed' })
       if (!response.ok) throw new Error(String(response.status))

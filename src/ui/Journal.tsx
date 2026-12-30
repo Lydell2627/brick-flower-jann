@@ -177,12 +177,12 @@ const KEPT = {
   here: 'Your garden is kept on this device only',
   saved: 'Your garden is safe. It’ll be here on any device that opens its link',
   saving: 'Putting your garden somewhere safe…',
-  away: 'No connection. Your garden is kept here until there is one',
+  away: 'No connection just now. Play on: it’s all kept here, and goes to the cloud when you’re back',
 } as const
 
 /** Says where the garden is kept, and how to get back to it from somewhere else. */
 function Keeping() {
-  const { status, me, names } = useTogetherStore()
+  const { status, me, names, offline } = useTogetherStore()
   const [copied, setCopied] = useState(false)
   const copy = () =>
     navigator.clipboard.writeText(gardenLink()).then(
@@ -193,6 +193,7 @@ function Keeping() {
     <footer className="keeping">
       <p role="status">
         <Hearts won={status === 'saved' ? 1 : 0} of={1} /> {KEPT[status]}
+        {offline && status !== 'away' && '. You can play without internet too'}
       </p>
       {status !== 'here' && (
         <>

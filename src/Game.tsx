@@ -11,6 +11,7 @@ import { Stage } from './scene/Stage'
 import { PictureTaker } from './scene/picture'
 import { useBuildStore, useFlower, useStep, type Point } from './state/buildStore'
 import { useGardenStore } from './state/gardenStore'
+import { keepForOffline } from './state/offline'
 import { startSync } from './state/sync'
 import { useViewStore } from './state/viewStore'
 import { rulesFor } from './story/rules'
@@ -35,6 +36,7 @@ export default function Game() {
   useEffect(startSync, [])
   useEffect(noPageZoom, [])
   useEffect(startMusic, [])
+  useEffect(keepForOffline, [])
   const flower = useFlower()
   const step = useStep()
   const screen = useViewStore((state) => state.screen)

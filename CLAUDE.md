@@ -21,6 +21,8 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 
 - [x] A designer's and a developer's pass (owner's request: fix, keep it clean, soft music): one warm palette, fewer text sizes, one menu instead of five buttons, a journal that opens where you are, music, an offer of help when stuck, a garden that rests while it is covered.
 
+- [x] Playing without a connection (owner's request): the game keeps a copy of itself on the device, and progress goes to the cloud when there is one again.
+
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
 ## Commands
@@ -111,6 +113,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - Scenes, chapter titles and hidden notes are each person's own; `nextTask` takes both kinds from one `done`. Anything new has to work for someone whose partner is chapters ahead.
 - Vercel's free plan allows about 2,000 Blob writes a month and shuts the store for 30 days beyond that. `keeper.ts` writes at most about once a minute, and less as the month's count grows. Never write to Blob per move, and never let a public address cause a write.
 - The Runtime Cache may forget anything at any moment. That has to stay harmless.
+- Offline: `public/sw.js` keeps the page and its parts, `src/state/offline.ts` tells it which. It takes the newest page whenever there is a connection, and only ever keeps a page together with parts of the same version. It runs in production builds only. A new part that is loaded later on must be imported in `keepForOffline` too, or it will be missing offline. Progress has nothing to do with it: that is localStorage and `sync.ts`, and goes out only while the page is open.
 - To try sharing locally, start with `GARDEN_KEY` set and open `/#the-key` in two browsers. Away from Vercel, the garden goes to `.garden-saves`; stop the old server as well as deleting that, since it keeps the garden in mind.
 - Two software-rendered browsers on this machine are slow. Wait for what should appear, not for a fixed time.
 - Never name two files alike but for capitals (`Weather.tsx`, `weather.ts`): on Mac and Windows disks the wrong one gets loaded.

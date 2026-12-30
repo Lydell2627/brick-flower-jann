@@ -194,8 +194,14 @@ export function startSync(): () => void {
       void beat()
     }
   }
+  // Back on the network: no need to wait for the next try.
+  const back = () => {
+    if (!document.hidden) plan(0)
+  }
+  window.addEventListener('online', back)
   document.addEventListener('visibilitychange', turn)
   return () => {
+    window.removeEventListener('online', back)
     over = true
     clearTimeout(timer)
     due = Infinity
