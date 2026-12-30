@@ -13,12 +13,12 @@ A browser-based 3D brick-building game. The player assembles a brick flower piec
 
 ## Commands
 
-- `npm run dev`: dev server, exposed on the local network for phone testing.
-- `npm run typecheck`, `npm test`, `npm run build`, `npm run preview`.
+- `npm run dev`: dev server at localhost:3000. Open the "Network" address it prints to test on a phone on the same Wi-Fi.
+- `npm run typecheck`, `npm test`, `npm run build`, `npm start` (serves the build).
 
 ## Spec
 
-**Stack:** Vite, React, TypeScript, Three.js via React Three Fiber, drei, zustand. No backend. Check version compatibility before installing anything.
+**Stack:** Next.js (App Router, Turbopack), React, TypeScript, Three.js via React Three Fiber, drei, zustand. No backend. Check version compatibility before installing anything.
 
 **Gameplay**
 - Guided build of 40-60 pieces in order: base, stem, leaves, petals, flower centre.
@@ -48,6 +48,7 @@ A browser-based 3D brick-building game. The player assembles a brick flower piec
 
 ## Code map
 
+- `src/app`: Next.js shell (layout, page, global CSS). `src/Game.tsx` is the game's root and loads in the browser only.
 - `src/parts`: `sweep.ts` (profile swept round an outline: bricks, rounds, rods, domes), `blade.ts` (petals and leaves), `geometry.ts` (each part), `catalog.ts` (part registry with studs and footprints, plus the shared geometry cache).
 - `src/materials`: named palette, and one shared material per colour.
 - `src/models`: `types.ts`, `layout.ts` (ring, pinwheel and quad placement), `flowers/*.ts` (auto-registered), `flowers.test.ts` (physical checks).
@@ -56,6 +57,9 @@ A browser-based 3D brick-building game. The player assembles a brick flower piec
 
 ## Things to know
 
+- Started on Vite, moved to Next.js at the owner's request. Next.js docs matching the installed version are in `node_modules/next/dist/docs`; check them rather than relying on memory.
+- Flowers register through `import.meta.glob`, which needs Turbopack (the default). It does not work with `--webpack`. Vitest supports it too.
+- The whole game is client-only (`ssr: false`), so WebGL, `window` and `localStorage` are safe to use inside it, but not in `src/app`.
 - Pieces are in build order. The tests require each one to attach to the table or to an earlier piece, and allow no visible overlap. Keep them passing when changing any shape or layout.
 - A petal's origin is its ball joint, half sunk in the hub wall. Tilting it about its local Z is the bloom hinge. Limit how far petals close, or they will cut into the hub.
 - Rotations are XYZ Euler: `[0, turn, tilt]` tilts the part, then turns it about the centre line.

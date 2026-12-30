@@ -16,7 +16,7 @@ export function Stage({ framing, children }: { framing: Framing; children: React
       shadows="percentage"
       camera={{ fov: 30, near: 1, far: 250 }}
       gl={{ alpha: true, toneMapping: NeutralToneMapping }}
-      fallback={<p className="no-webgl">This game needs WebGL, which this browser has turned off.</p>}
+      fallback={<p className="notice">This game needs WebGL, which this browser has turned off.</p>}
     >
       <Lighting framing={framing} />
       <CameraRig framing={framing} />

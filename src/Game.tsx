@@ -8,7 +8,7 @@ import { Hud } from './ui/Hud'
 const flower = FLOWERS[0]!
 const framing = frameBounds(modelBounds(flower))
 
-export function App() {
+export default function Game() {
   return (
     <>
       <Stage framing={framing}>
