@@ -1,6 +1,5 @@
 import {
   BackSide,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -14,11 +13,13 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Vector3,
+  type IUniform,
 } from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { seeded, type Random } from '../models/pile'
 import { air, natural, SKY_TOOLS } from './air'
-import { beds, between, fromPath, ground, mix, noise, pathPoints, pathX, rough, shade, TREES, type TreeSpot } from './land'
+import { beds, between, fromPath, ground, mix, noise, onSpot, pathPoints, rough, shade, SPOT_NAMES, SPOTS, STONE, TREES, type TreeSpot } from './land'
+import { bedPlot, growth, PATH_PLOT, PLOTS, spotPlot, uGone } from './growth'
 
 /* Everything in the garden that was there before the flowers. */
 
@@ -46,20 +47,26 @@ export function sky(): Mesh {
         vec3 look = normalize(vLook);
         float up = max(look.y, 0.0);
         float near = max(dot(look, uSun), 0.0);
-        vec3 color = mix(vec3(0.40, 0.62, 0.78), vec3(0.11, 0.31, 0.55), smoothstep(0.04, 0.6, up));
+        vec3 color = mix(uSkyLow, uSkyHigh, smoothstep(0.04, 0.6, up));
         vec3 horizon = mix(uHaze, uHazeSun, pow(near, 3.0));
         color = mix(horizon, color, smoothstep(0.0, 0.21, up));
         // A warm band low in the sky, strongest under the sun.
-        color = mix(color, vec3(1.0, 0.74, 0.46), exp(-pow((up - 0.09) * 9.0, 2.0)) * (0.16 + 0.4 * pow(near, 1.5)));
-        color += vec3(1.0, 0.78, 0.45) * (pow(near, 9.0) * 0.45 + pow(near, 90.0) * 0.8 + pow(near, 1400.0) * 8.0);
+        color = mix(color, uBand, exp(-pow((up - 0.09) * 9.0, 2.0)) * (0.16 + 0.4 * pow(near, 1.5)) * min(1.0, uBand.r));
+        color += vec3(1.0, 0.78, 0.45) * uDisc * (pow(near, 9.0) * 0.45 + pow(near, 90.0) * 0.8 + pow(near, 1400.0) * 8.0);
 
         // Long, soft, slow clouds, thinner overhead and lit from the side of the sun.
         vec2 across = look.xz / (look.y + 0.22);
         vec2 at = across * vec2(0.075, 0.13) + vec2(uTime * 0.0011, 0.0);
         float body = texture2D(uClouds, at).r * 0.65 + texture2D(uClouds, at * 2.7 + 0.31).g * 0.35;
         float cloud = smoothstep(0.42, 0.68, body) * smoothstep(0.03, 0.2, up) * (1.0 - smoothstep(0.55, 0.95, up) * 0.6);
-        vec3 lit = mix(vec3(1.02, 0.95, 0.90), vec3(1.45, 1.12, 0.78), pow(near, 1.6));
+        vec3 lit = mix(uHaze * 1.12, uHazeSun * 1.18, pow(near, 1.6));
         color = mix(color, lit, cloud * 0.88);
+        // Stars, once it is dark enough.
+        vec2 cell = floor(across * 46.0);
+        float pick = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+        vec2 inCell = fract(across * 46.0) - 0.5;
+        color += vec3(0.95, 0.95, 1.0) * uDark * step(0.965, pick) * smoothstep(0.16, 0.0, length(inCell))
+          * smoothstep(0.12, 0.5, up) * (1.0 - cloud) * (0.55 + 0.45 * sin(uTime * (1.0 + pick * 2.0) + pick * 90.0));
         gl_FragColor = vec4(color * (1.0 + uGlow * 0.12), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -141,6 +148,7 @@ export function land(): Mesh {
   const normals: number[] = []
   const colors: number[] = []
   const shades: number[] = []
+  const paths: number[] = []
   const index: number[] = []
   const step = 0.2
   for (let j = 0; j <= cells; j++) {
@@ -156,7 +164,8 @@ export function land(): Mesh {
       normals.push(normal.x, normal.y, normal.z)
       const dark = shade(x, z)
       const worn = 1 - between(fromPath(x, z) + (rough(x * 1.3, z * 1.3, 2) - 0.5) * 0.7, 0.45, 1.05)
-      const c = blend(blend(turf(x, z).multiplyScalar(0.5), LITTER, dark * 0.45), EARTH, worn * 0.85)
+      const c = blend(turf(x, z).multiplyScalar(0.5), LITTER, dark * 0.3)
+      paths.push(worn * 0.85)
       colors.push(c.r, c.g, c.b)
       shades.push(dark)
       if (i < cells && j < cells) {
@@ -170,12 +179,20 @@ export function land(): Mesh {
   geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
   geometry.setAttribute('aShade', new Float32BufferAttribute(shades, 1))
+  geometry.setAttribute('aPath', new Float32BufferAttribute(paths, 1))
   geometry.setIndex(index)
   return new Mesh(
     geometry,
     natural({
-      head: 'attribute vec3 color;',
-      body: 'vPlace = position; vFacing = normal; vTone = color;',
+      head: 'attribute vec3 color; attribute float aPath; uniform float uPath;',
+      // Worn from the gate onwards, just ahead of the stones.
+      body: /* glsl */ `
+        vPlace = position;
+        vFacing = normal;
+        float walked = smoothstep(0.0, 0.12, uPath * 1.3 - (13.0 - position.z) / 28.5);
+        vTone = mix(color, vec3(${EARTH.r.toFixed(3)}, ${EARTH.g.toFixed(3)}, ${EARTH.b.toFixed(3)}), aPath * walked);
+      `,
+      uniforms: { uPath: growth.path },
       tone: 'tone *= 0.66 + 0.5 * texture2D(uClouds, vPlace.xz * 0.43).r + 0.22 * texture2D(uClouds, vPlace.xz * 2.1).g;',
     }),
   )
@@ -222,6 +239,7 @@ export function grass(count: number, bedCount: number, width: number, fine: bool
   const looks: number[] = []
   const tones: number[] = []
   const shades: number[] = []
+  const plots: number[] = []
   const homes = beds(bedCount)
   let made = 0
   while (made < count) {
@@ -230,11 +248,13 @@ export function grass(count: number, bedCount: number, width: number, fine: bool
     const x = (random() * 2 - 1) * (7.5 + (12.5 - z) * 0.52)
     const off = fromPath(x, z)
     const edge = between(off + (noise(x * 2.4, z * 2.4) - 0.5) * 0.5, 0.42, 1.0)
-    if (random() > edge) continue
-    const bare = homes.some((bed) => Math.hypot(x - bed.x, z - bed.z) < 0.5)
-    if (bare) continue
+    // Everything starts as grass. What stands on the path or a bed goes when they come back.
+    const home = homes.findIndex((bed) => Math.hypot(x - bed.x, z - bed.z) < 0.5)
+    const spot = SPOT_NAMES.findIndex((name) => onSpot(name, x, z))
+    const plot = random() > edge ? PATH_PLOT : home >= 0 ? bedPlot(home) : spot >= 0 ? spotPlot(spot) : -1
     const tuft = rough(x * 0.5 + 7, z * 0.5, 2)
-    const height = (0.2 + tuft * 0.42 + random() * 0.14) * mix(0.45, 1, edge)
+    const height = (0.2 + tuft * 0.42 + random() * 0.14) * mix(0.62, 1, edge)
+    plots.push(plot)
     places.push(x, ground(x, z) - 0.02, z, height)
     looks.push(random() * Math.PI * 2, 0.2 + random() * 0.55, random(), width * (0.7 + random() * 0.6))
     const c = turf(x, z)
@@ -249,6 +269,7 @@ export function grass(count: number, bedCount: number, width: number, fine: bool
     iPlace: { size: 4, data: places },
     iLook: { size: 4, data: looks },
     iTone: { size: 3, data: tones },
+    iPlot: { size: 1, data: plots },
     aShade: { size: 1, data: shades },
   })
   const material = natural({
@@ -257,10 +278,16 @@ export function grass(count: number, bedCount: number, width: number, fine: bool
       attribute vec4 iPlace;
       attribute vec4 iLook;
       attribute vec3 iTone;
+      attribute float iPlot;
+      uniform float uGone[${PLOTS}];
     `,
+    uniforms: { uGone },
     body: /* glsl */ `
       float up = position.y;
-      float height = iPlace.w;
+      float gone = 0.0;
+      if (iPlot > 0.5) gone = uGone[int(iPlot + 0.5)];
+      else if (iPlot > -0.5) gone = smoothstep(0.0, 0.1, uGone[0] * 1.3 - (13.0 - iPlace.z) / 28.5);
+      float height = iPlace.w * (1.0 - gone);
       vec2 out2 = turned(iLook.x) * vec2(0.0, 1.0);
       vec2 side = vec2(out2.y, -out2.x);
       vec2 push = windAt(iPlace.xz, iLook.z) * 0.95 + rippleAt(iPlace.xz);
@@ -339,6 +366,17 @@ function limb(growth: Growth, from: Vector3, heading: Vector3, length: number, r
   growth.crowns.push({ center: at.clone(), size: 1 })
 }
 
+/**
+ * Grows a plant from its root: up first, then out, nearest ones earliest. Needs `uRise`,
+ * and a root for ROOT.
+ */
+const RISE = /* glsl */ `
+  float wait = clamp(length(ROOT.xz - vec2(0.0, 8.0)) / 62.0, 0.0, 0.62);
+  float risen = clamp((uRise - wait) / 0.38, 0.0, 1.0);
+  risen = 1.0 - pow(1.0 - risen, 2.4);
+  vPlace = ROOT + (vPlace - ROOT) * vec3(risen * risen, risen, risen * risen);
+`
+
 /** A leaf: base, two sides folded up a little, and tip. */
 function leafShape(): BufferGeometry {
   const geometry = new BufferGeometry()
@@ -353,15 +391,19 @@ export interface Leaf {
   facing: Vector3
   size: number
   color: Color
+  /** Foot of the plant it belongs to, which it grows up from. */
+  root?: readonly [x: number, z: number]
 }
 
 /** Thousands of leaves in one draw. */
-export function foliage(leaves: readonly Leaf[], random: Random): Mesh {
+export function foliage(leaves: readonly Leaf[], random: Random, rise: IUniform<number>): Mesh {
+  const roots: number[] = []
   const places: number[] = []
   const facings: number[] = []
   const turns: number[] = []
   const tones: number[] = []
-  for (const { at, facing, size, color } of leaves) {
+  for (const { at, facing, size, color, root = [at.x, at.z] } of leaves) {
+    roots.push(root[0], ground(root[0], root[1]), root[1])
     places.push(at.x, at.y, at.z, size)
     facings.push(facing.x, facing.y, facing.z)
     turns.push(random() * Math.PI * 2, random() * 2 - 1, random())
@@ -371,6 +413,7 @@ export function foliage(leaves: readonly Leaf[], random: Random): Mesh {
     iPlace: { size: 4, data: places },
     iFacing: { size: 3, data: facings },
     iTurn: { size: 3, data: turns },
+    iRoot: { size: 3, data: roots },
     iTone: { size: 3, data: tones },
   })
   const mesh = new Mesh(
@@ -381,8 +424,11 @@ export function foliage(leaves: readonly Leaf[], random: Random): Mesh {
         attribute vec4 iPlace;
         attribute vec3 iFacing;
         attribute vec3 iTurn;
+        attribute vec3 iRoot;
         attribute vec3 iTone;
+        uniform float uRise;
       `,
+      uniforms: { uRise: rise },
       body: /* glsl */ `
         float flat2 = sqrt(1.0 - iTurn.y * iTurn.y);
         vec3 along = vec3(cos(iTurn.x) * flat2, iTurn.y, sin(iTurn.x) * flat2);
@@ -393,6 +439,7 @@ export function foliage(leaves: readonly Leaf[], random: Random): Mesh {
         along = normalize(along + lift * flutter);
         vPlace = iPlace.xyz + (across * position.x + along * position.y + lift * position.z) * iPlace.w;
         vPlace.xz += wind * (0.05 + iPlace.y * 0.016);
+        ${RISE.replaceAll('ROOT', 'iRoot')}
         vFacing = normalize(iFacing + lift * 0.25);
         vTone = iTone;
         vThrough = 0.42;
@@ -421,6 +468,7 @@ function leavesOf(growth: Growth, spot: TreeSpot, count: number, random: Random)
       const color = lit < 0.5 ? blend(palette[0], palette[1], lit * 2) : blend(palette[1], palette[2], (lit - 0.5) * 2)
       return {
         at: at.add(new Vector3(spot.x, ground(spot.x, spot.z), spot.z)),
+        root: [spot.x, spot.z] as const,
         facing,
         size: (spot.grand ? 0.25 : 0.4) * (0.7 + random() * 0.6),
         color: color.multiplyScalar(0.45 + far * 0.5),
@@ -445,6 +493,7 @@ function bushes(density: number, random: Random): Leaf[] {
       const lit = between(far2 + out.y * 0.5, 0.5, 1.4)
       return {
         at: new Vector3(x + out.x * size * far2 * 1.35, ground(x, z) + out.y * size * far2, z + out.z * size * far2 * 1.35),
+        root: [x, z] as const,
         facing: out,
         size: 0.32 * (0.7 + random() * 0.6),
         color: blend(WOOD[0], WOOD[2], lit).multiplyScalar(0.5 + lit * 0.45),
@@ -470,6 +519,7 @@ function woods(density: number, random: Random): Leaf[] {
       const lit = between(out.y, -0.7, 0.9)
       return {
         at: new Vector3(x + out.x * wide, ground(x, z) + tall * 0.55 + out.y * tall * 0.5, z + out.z * wide),
+        root: [x, z] as const,
         facing: out,
         size: 0.72 * (0.7 + random() * 0.6),
         color: blend(WOOD[0], hue < 0.75 ? WOOD[1] : WOOD[2], lit).multiplyScalar(0.45 + lit * 0.45),
@@ -478,33 +528,40 @@ function woods(density: number, random: Random): Leaf[] {
   }).flat()
 }
 
-export function trees(density: number): Mesh[] {
+/** The great oak on its own, or every other tree with the bushes and woods. */
+export function trees(density: number, grand: boolean): Mesh[] {
   const trunks: BufferGeometry[] = []
   const leaves: Leaf[] = []
   const random = seeded('trees')
-  for (const spot of TREES) {
+  const rise = grand ? growth.oak : growth.orchard
+  for (const spot of TREES.filter((tree) => !!tree.grand === grand)) {
     const own = seeded(`tree ${spot.seed}`)
-    const growth: Growth = { positions: [], normals: [], index: [], crowns: [] }
+    const growing: Growth = { positions: [], normals: [], index: [], crowns: [] }
     limb(
-      growth,
+      growing,
       new Vector3(0, -0.25, 0),
       new Vector3((own() - 0.5) * 0.2, 1, (own() - 0.5) * 0.2).normalize(),
-      spot.height * (spot.grand ? 0.34 : 0.4),
-      spot.height * (spot.grand ? 0.062 : 0.032),
-      spot.grand ? 3 : 2,
+      spot.height * (grand ? 0.34 : 0.4),
+      spot.height * (grand ? 0.062 : 0.032),
+      grand ? 3 : 2,
       own,
     )
     const trunk = new BufferGeometry()
-    trunk.setAttribute('position', new Float32BufferAttribute(growth.positions, 3))
-    trunk.setAttribute('normal', new Float32BufferAttribute(growth.normals, 3))
-    trunk.setIndex(growth.index)
-    trunks.push(trunk.translate(spot.x, ground(spot.x, spot.z), spot.z))
-    leaves.push(...leavesOf(growth, spot, (spot.grand ? 15000 : 3000) * density, own))
+    const count = growing.positions.length / 3
+    const foot = [spot.x, ground(spot.x, spot.z), spot.z] as const
+    trunk.setAttribute('position', new Float32BufferAttribute(growing.positions, 3))
+    trunk.setAttribute('normal', new Float32BufferAttribute(growing.normals, 3))
+    trunk.setAttribute('aRoot', new Float32BufferAttribute(Array.from({ length: count }, () => foot).flat(), 3))
+    trunk.setIndex(growing.index)
+    trunks.push(trunk.translate(...foot))
+    leaves.push(...leavesOf(growing, spot, (grand ? 15000 : 3000) * density, own))
   }
   const bark = new Mesh(
     mergeGeometries(trunks),
     natural({
-      body: 'vPlace = position; vFacing = normal; vTone = vec3(0.115, 0.08, 0.052);',
+      head: 'attribute vec3 aRoot; uniform float uRise;',
+      uniforms: { uRise: rise },
+      body: `vPlace = position; ${RISE.replaceAll('ROOT', 'aRoot')} vFacing = normal; vTone = vec3(0.115, 0.08, 0.052);`,
       tone: /* glsl */ `
         float grain = texture2D(uClouds, vec2(atan(facing.x, facing.z) * 0.9, vPlace.y * 0.16)).r;
         float moss = smoothstep(0.42, 0.72, texture2D(uClouds, vPlace.xy * 0.16 + vPlace.z * 0.1).g) * smoothstep(5.5, 0.4, vPlace.y);
@@ -513,8 +570,8 @@ export function trees(density: number): Mesh[] {
     }),
   )
   bark.frustumCulled = false
-  leaves.push(...bushes(density, random), ...woods(density, random))
-  return [bark, foliage(leaves, random)]
+  if (!grand) leaves.push(...bushes(density, random), ...woods(density, random))
+  return [bark, foliage(leaves, random, rise)]
 }
 
 /* Stones */
@@ -537,12 +594,21 @@ function rock(seed: number, detail: number): BufferGeometry {
   return whole
 }
 
-function stones(shape: BufferGeometry, places: readonly Object3D[], moss: number): InstancedMesh {
+function stones(shape: BufferGeometry, places: readonly Object3D[], moss: number, rise?: IUniform<number>): InstancedMesh {
   const material = natural({
-    head: 'attribute vec3 iTone;',
+    head: 'attribute vec3 iTone; uniform float uRise;',
+    uniforms: { uRise: rise ?? { value: 1 } },
     body: /* glsl */ `
       vec4 at = modelMatrix * instanceMatrix * vec4(position, 1.0);
       vPlace = at.xyz;
+      ${
+        rise
+          ? `// Stepping stones push up through the turf one after another, from the gate.
+             float turn = uRise * 1.3 - (13.0 - instanceMatrix[3][2]) / 28.5;
+             float up = clamp(turn / 0.09, 0.0, 1.0);
+             vPlace.y -= 0.5 * (1.0 - up) - 0.12 * sin(up * 3.14159);`
+          : ''
+      }
       vFacing = normalize(mat3(instanceMatrix) * normal);
       vTone = iTone;
     `,
@@ -613,65 +679,80 @@ export function stonework(bedCount: number): Mesh[] {
   }
 
   const boulders = [
-    [-4.6, 3.4, 0.9], [5.6, 1.2, 1.15], [-6.4, -5.2, 1.3], [6.9, -9.4, 1.5], [7.6, -12.6, 1.0], [-5.8, -12.9, 0.95], [4.9, 7.6, 0.6],
+    [-4.6, 3.4, 0.9], [5.6, 1.2, 1.15], [-6.4, -5.2, 1.3], [6.9, -9.4, 1.5], [7.6, -12.6, 1.0], [-5.8, -12.9, 0.95], [STONE.x, STONE.z, STONE.size],
   ].map(([x, z, size]) => laid(x!, ground(x!, z!) + size! * 0.12, z!, [size! * 1.2, size! * 0.78, size!], random, 0.4))
 
   return [
-    stones(rock(1, 2), steps, 0.55),
+    stones(rock(1, 2), steps, 0.55, growth.path),
     stones(rock(2, 1), wall, 0.95),
     stones(rock(3, 3), boulders, 0.95),
   ]
 }
 
-/** A weathered wooden arch over the end of the path, half swallowed by a climber. */
-export function archway(density: number): Mesh[] {
+/** The climber that runs up the rose arch once it stands, and spills over the top. */
+export function climber(density: number): Mesh {
   const random = seeded('archway')
-  const z = -15.4
-  const middle = pathX(z)
+  const { x: middle, z } = SPOTS['rose-arch']
   const base = ground(middle, z)
-  const beam = (w: number, h: number, d: number, x: number, y: number, dz: number, lean = 0) =>
-    new BoxGeometry(w, h, d, 1, 3, 1).rotateZ(lean).translate(middle + x, base + y, z + dz)
-  const wide = 1.45
-  const timbers = [
-    ...[-1, 1].flatMap((side) =>
-      [-0.35, 0.35].map((dz) => beam(0.15, 3.1, 0.15, side * wide, 1.45, dz, side * 0.02 + (random() - 0.5) * 0.03)),
-    ),
-    ...[-0.35, 0.35].map((dz) => beam(3.7, 0.16, 0.13, 0, 2.98, dz, (random() - 0.5) * 0.03)),
-    ...[-1.3, -0.75, -0.2, 0.35, 0.9, 1.4].map((x) => beam(0.1, 0.1, 1.15, x, 3.1, 0, 0)),
-    ...[-1, 1].flatMap((side) => [0.7, 1.25, 1.8, 2.35].map((y) => beam(0.07, 0.07, 0.7, side * wide, y, 0))),
-  ]
-  const wood = mergeGeometries(timbers.map((timber) => timber.toNonIndexed()))
-  wood.deleteAttribute('uv')
-  const frame = new Mesh(
-    wood,
-    natural({
-      body: 'vPlace = position; vFacing = normal; vTone = vec3(0.19, 0.145, 0.105);',
-      tone: 'tone *= 0.45 + 1.2 * texture2D(uClouds, vec2(vPlace.x * 1.7 + vPlace.z, vPlace.y * 0.21)).r;',
-    }),
-  )
-
-  // The climber runs up both sides and spills over the top.
+  const [wide, tall] = [1.02, 2.85]
   const route = (t: number) => {
-    const along = t * (2 * 3 + 2 * wide)
-    if (along < 3) return new Vector3(-wide, along, 0)
-    if (along < 3 + 2 * wide) return new Vector3(-wide + along - 3, 3.08, 0)
-    return new Vector3(wide, 3 - (along - 3 - 2 * wide), 0)
+    const along = t * (2 * tall + 2 * wide)
+    if (along < tall) return new Vector3(-wide, along, 0)
+    if (along < tall + 2 * wide) return new Vector3(-wide + along - tall, tall + 0.08, 0)
+    return new Vector3(wide, tall - (along - tall - 2 * wide), 0)
   }
-  const leaves: Leaf[] = Array.from({ length: Math.round(1500 * density) }, () => {
+  const leaves: Leaf[] = Array.from({ length: Math.round(1300 * density) }, () => {
     const t = random()
     const center = route(t)
-    const thick = 0.16 + 0.3 * between(Math.sin(t * Math.PI), 0.2, 1) * (0.5 + noise(t * 13, 4))
+    const thick = 0.2 + 0.26 * between(Math.sin(t * Math.PI), 0.2, 1) * (0.5 + noise(t * 13, 4))
     const out = new Vector3(random() - 0.5, random() - 0.45, random() - 0.5).normalize()
-    const at = center.addScaledVector(out, thick * (0.4 + random() * 0.8))
-    at.z += (random() - 0.5) * 0.6
-    if (center.y > 2.9) at.y -= random() ** 3 * 0.5
-    const bloom = random() < 0.13
+    const at = center.addScaledVector(out, thick * (0.6 + random() * 0.8))
+    at.z += (random() - 0.5) * 0.5
+    if (center.y > tall - 0.1) at.y -= random() ** 3 * 0.5
+    const bloom = random() < 0.16
     return {
       at: at.add(new Vector3(middle, base, z)),
+      root: [middle, z] as const,
       facing: out,
-      size: bloom ? 0.15 : 0.17 + random() * 0.08,
+      size: bloom ? 0.15 : 0.16 + random() * 0.08,
       color: bloom ? blend(tone('#f7dfe0'), tone('#e9a7b4'), random()) : blend(tone('#3f5f26'), tone('#83a03f'), random()),
     }
   })
-  return [frame, foliage(leaves, random)]
+  return foliage(leaves, random, growth.arch)
+}
+
+/** The bag Pip comes in, leaning on the stone: the one warm thing in a grey field. */
+export function paperBag(): Mesh {
+  const shape = new BufferGeometry()
+  const [w, h, d] = [0.17, 0.4, 0.1]
+  const rings = [0, 0.5, 0.86, 1].map((t, i) => {
+    const pinch = [1, 1.06, 0.92, 0.98][i]!
+    const thin = [1, 1, 0.42, 0.14][i]!
+    const crumple = [0, 0.008, 0.012, 0][i]!
+    return [
+      [-w * pinch, h * t, -d * thin + crumple],
+      [w * pinch, h * t + crumple, -d * thin],
+      [w * pinch, h * t, d * thin],
+      [-w * pinch, h * t - crumple, d * thin + crumple],
+    ]
+  })
+  const positions: number[] = []
+  const quad = (a: number[], b: number[], c: number[], e: number[]) => positions.push(...a, ...b, ...c, ...a, ...c, ...e)
+  for (let i = 0; i < 3; i++) {
+    for (let s = 0; s < 4; s++) quad(rings[i]![(s + 1) % 4]!, rings[i]![s]!, rings[i + 1]![s]!, rings[i + 1]![(s + 1) % 4]!)
+  }
+  shape.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  shape.computeVertexNormals()
+  shape.setAttribute('aShade', new Float32BufferAttribute(new Array(positions.length / 3).fill(0) as number[], 1))
+  const { x, z } = STONE
+  shape.rotateX(-0.2).rotateY(-0.35).translate(x - 0.3, ground(x - 0.3, z + 0.32) + 0.06, z + 0.32)
+  return new Mesh(
+    shape,
+    natural({
+      vivid: true,
+      twoSided: true,
+      body: 'vPlace = position; vFacing = normal; vTone = vec3(0.78, 0.5, 0.24);',
+      tone: 'tone *= 0.82 + 0.35 * texture2D(uClouds, vPlace.xy * 1.9).r;',
+    }),
+  )
 }

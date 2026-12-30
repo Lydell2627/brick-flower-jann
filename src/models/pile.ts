@@ -104,8 +104,12 @@ export function scatter(
   const width = Math.min(mat.width, Math.max(260, (area * 0.72) / mat.height + 90))
 
   const spots: Record<string, Spot> = {}
-  // Keep the bottom right corner clear for the shake button.
-  const down = [{ x: mat.width / 2 - 28, y: mat.height / 2 - 28, size: 60 }]
+  // Keep the bottom corners clear for the buttons there.
+  const down = [
+    { x: mat.width / 2 - 28, y: mat.height / 2 - 28, size: 60 },
+    { x: mat.width / 2 - 80, y: mat.height / 2 - 28, size: 60 },
+    { x: 28 - mat.width / 2, y: mat.height / 2 - 28, size: 60 },
+  ]
   const biggestFirst = [...pile].sort((a, b) => b.size * (0.9 + random() * 0.2) - a.size)
   biggestFirst.forEach(({ id, size }, layer) => {
     const reachX = Math.max(0, (width - size) / 2)

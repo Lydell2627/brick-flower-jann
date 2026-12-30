@@ -32,7 +32,7 @@ function stalk(rods: number, x: number, z: number, leafTurn?: number) {
 
 const stalks = [stalk(1, 1.5, 0.5, -10), stalk(2, -0.5, 1.5), stalk(2, 0.5, -1.5), stalk(3, -1.5, -0.5, 170)] as const
 
-export default defineFlower({ id: 'lavender', name: 'Lavender', level: 4 }, [
+export default defineFlower({ id: 'lavender', name: 'Lavender', bed: 4 }, [
   {
     title: 'Pot',
     bag: 'Pot and first stalk',

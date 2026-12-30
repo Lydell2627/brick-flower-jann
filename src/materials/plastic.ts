@@ -1,4 +1,4 @@
-import { Color, MeshStandardMaterial } from 'three'
+import { Color, MeshBasicMaterial, MeshStandardMaterial } from 'three'
 import { PALETTE, type ColorName } from './palette'
 
 /** One shared material per colour, made on first use. */
@@ -13,6 +13,9 @@ function perColor(make: (color: ColorName) => MeshStandardMaterial) {
     return material
   }
 }
+
+/** The light in an eye. */
+export const GLINT = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
 
 /** Glossy moulded plastic. */
 export const plastic = perColor(

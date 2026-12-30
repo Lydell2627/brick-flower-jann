@@ -7,8 +7,8 @@ import { audio } from './sounds'
 
 const BREEZE = 0.05
 
-/** Starts the garden sounds. Returns a way to stop them. */
-export function startAmbience(): () => void {
+/** Starts the garden sounds. `hasBirds` says whether there is anywhere for them to sit yet. */
+export function startAmbience(hasBirds: () => boolean): () => void {
   const sound = audio()
   if (!sound) return () => {}
   const { context, output, noise } = sound
@@ -48,6 +48,8 @@ export function startAmbience(): () => void {
 
   /** A short phrase of quick, sliding whistles. */
   const sing = () => {
+    timer = setTimeout(sing, 900 + Math.random() * 4200)
+    if (!hasBirds()) return
     const pan = context.createStereoPanner()
     pan.pan.value = Math.random() * 1.6 - 0.8
     pan.connect(all)
@@ -69,7 +71,6 @@ export function startAmbience(): () => void {
       whistle.stop(at + length)
       at += length + 0.02 + Math.random() * 0.09
     }
-    timer = setTimeout(sing, 900 + Math.random() * 4200)
   }
   let timer = setTimeout(sing, 1200)
 

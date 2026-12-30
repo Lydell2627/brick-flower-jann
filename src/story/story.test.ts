@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { MODELS } from '../models'
+import { CHAPTERS, TASKS } from './chapters'
+import { everySuspect, tiltFor, weigh, WEIGHINGS, type Suspect } from './puzzles/jars'
+import { solveLanterns, touched } from './puzzles/lanterns'
+import { cipherOf, encode, isRead } from './puzzles/letter'
+import { isOrchard, solveOrchard } from './puzzles/orchard'
+import { isPath, solvePath } from './puzzles/path'
+import { LANTERNS, ORCHARD, PATH, SHADOWS } from './puzzles/puzzles'
+import { isShadow, solveShadows } from './puzzles/shadows'
+
+describe('the story', () => {
+  it('builds everything exactly once, and Pip first', () => {
+    const built = TASKS.flatMap((task) => (task.kind === 'build' ? [task.model] : []))
+    expect([...built].sort()).toEqual(MODELS.map(({ id }) => id).sort())
+    expect(built[0]).toBe('pip')
+    expect(built.at(-1)).toBe('grand-bouquet')
+  })
+
+  it('never uses a name twice, or leaves anyone with nothing to say', () => {
+    expect(new Set(TASKS.map(({ id }) => id)).size).toBe(TASKS.length)
+    for (const task of TASKS) if (task.kind === 'scene') expect(task.beats.length, task.id).toBeGreaterThan(0)
+    for (const { tasks } of CHAPTERS.slice(1)) expect(tasks.filter(({ kind }) => kind === 'puzzle').length).toBe(1)
+  })
+})
+
+describe('the puzzles', () => {
+  it('have exactly one path', () => {
+    const answers = solvePath(PATH)
+    expect(answers.length).toBe(1)
+    expect(isPath(PATH, new Set(answers[0]))).toBe(true)
+    expect(isPath(PATH, new Set(answers[0]!.slice(1)))).toBe(false)
+  })
+
+  it('have exactly one orchard', () => {
+    const answers = solveOrchard(ORCHARD)
+    expect(answers.length).toBe(1)
+    expect(isOrchard(ORCHARD, answers[0]!)).toBe(true)
+  })
+
+  it('have exactly one set of towers', () => {
+    const answers = solveShadows(SHADOWS)
+    expect(answers.length).toBe(1)
+    expect(isShadow(SHADOWS, answers[0]!)).toBe(true)
+  })
+
+  it('can light every lantern, but not quickly', () => {
+    const answer = solveLanterns(LANTERNS)!
+    expect(answer.reduce((lit, cell) => touched(lit, cell), LANTERNS).every(Boolean)).toBe(true)
+    expect(answer.length).toBe(12)
+  })
+
+  it('can always find the false jar in three weighings, by the known method', () => {
+    // Works out the best next weighing by looking ahead, against scales that are never helpful.
+    const sorted = (suspects: readonly Suspect[]) => {
+      const kinds = Array.from({ length: 12 }, (_, jar) => {
+        const heavy = suspects.some((s) => s.jar === jar && s.heavy)
+        const light = suspects.some((s) => s.jar === jar && !s.heavy)
+        return heavy && light ? 'unknown' : heavy ? 'heavy' : light ? 'light' : 'good'
+      })
+      return kinds
+    }
+    const canFind = (suspects: readonly Suspect[], left: number): boolean => {
+      if (suspects.length <= 1) return true
+      if (left === 0 || suspects.length > 3 ** left) return false
+      const kinds = sorted(suspects)
+      const of = (kind: string) => kinds.flatMap((k, jar) => (k === kind ? [jar] : []))
+      const [unknown, heavy, light, good] = ['unknown', 'heavy', 'light', 'good'].map(of) as [number[], number[], number[], number[]]
+      // Try sharing out each kind between the pans, topping up with jars known to be good.
+      for (let ul = 0; ul <= Math.min(4, unknown.length); ul++)
+        for (let ur = 0; ur <= Math.min(4, unknown.length - ul); ur++)
+          for (let hl = 0; hl <= Math.min(4, heavy.length); hl++)
+            for (let hr = 0; hr <= Math.min(4, heavy.length - hl); hr++)
+              for (let ll = 0; ll <= Math.min(4, light.length); ll++)
+                for (let lr = 0; lr <= Math.min(4, light.length - ll); lr++) {
+                  const a = [...unknown.slice(0, ul), ...heavy.slice(0, hl), ...light.slice(0, ll)]
+                  const b = [...unknown.slice(ul, ul + ur), ...heavy.slice(hl, hl + hr), ...light.slice(ll, ll + lr)]
+                  const short = a.length - b.length
+                  if (Math.abs(short) > good.length || a.length + b.length === 0) continue
+                  if (short > 0) b.push(...good.slice(0, short))
+                  else a.push(...good.slice(0, -short))
+                  const outcomes = (['left', 'level', 'right'] as const).map((tilt) => suspects.filter((s) => tiltFor(s, a, b) === tilt))
+                  if (outcomes.every((rest) => canFind(rest, left - 1))) return true
+                }
+      return false
+    }
+    expect(canFind(everySuspect(), WEIGHINGS)).toBe(true)
+    // Six against six tells you nothing useful, and the scales make sure of it.
+    expect(weigh(everySuspect(), [0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11]).suspects.length).toBe(12)
+  })
+
+  it('turn any secret into flowers and back', () => {
+    for (const secret of ['Every garden is a love letter written slowly', 'It’s you. It was always you!', 'pack my box with five dozen liquor jugs']) {
+      const cipher = cipherOf(secret)
+      expect(new Set(cipher.values()).size).toBe(cipher.size)
+      const guesses = Object.fromEntries([...cipher].map(([letter, flower]) => [flower, letter]))
+      expect(isRead(secret, guesses)).toBe(true)
+      const back = encode(secret).map((word) => word.map((sign) => (typeof sign === 'number' ? guesses[sign] : sign)).join('')).join(' ')
+      expect(back).toBe(secret.toUpperCase())
+    }
+  })
+})

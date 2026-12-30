@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { FLOWERS } from '.'
+import { MODELS } from '.'
 import { blockOf, blocksOf, stepBlocks } from './partsList'
 import { blocksLeft, currentStep, isNeeded, openSpots, restore } from './progress'
 
-describe.each(FLOWERS.map((flower) => [flower.name, flower] as const))('building %s', (_, flower) => {
+describe.each(MODELS.map((flower) => [flower.name, flower] as const))('building %s', (_, flower) => {
   const ids = flower.pieces.map((piece) => piece.id)
   const blocks = blocksOf(flower)
 

@@ -1,18 +1,21 @@
 import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
-import { ACESFilmicToneMapping, type InstancedBufferGeometry, type Mesh } from 'three'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ACESFilmicToneMapping, type DirectionalLight, type InstancedBufferGeometry, type Mesh } from 'three'
 import { startAmbience } from '../audio/ambience'
 import { PALETTE } from '../materials/palette'
 import { FLOWERS } from '../models'
 import { isPetal } from '../models/bloom'
-import { useBuildStore } from '../state/buildStore'
-import { plantedFlowers, useGardenStore } from '../state/gardenStore'
-import { GardenControls } from '../ui/GardenControls'
+import { plantedModels, useGardenStore } from '../state/gardenStore'
+import { useIsDone, useStoryStore } from '../state/storyStore'
+import { GardenHeader } from '../ui/GardenHeader'
+import { Story } from '../ui/Story'
 import { air } from './air'
 import { Butterflies } from './butterflies'
-import { Keepsake } from './Keepsake'
 import { SUN } from './land'
+import { Memory } from './Memory'
+import { growth } from './growth'
+import { Pip } from './Pip'
 import { Planting } from './Planting'
 import { Scenery } from './Scenery'
 import { tick } from './tick'
@@ -25,10 +28,11 @@ const LUSH = SMALL ? 0.5 : 1
 const SHARPEST = SMALL ? 1.6 : 1.75
 
 export default function Garden() {
-  const finished = useBuildStore((state) => state.finished)
+  // What is planted is settled on the way in: anything new comes with a visit of its own.
+  const [flowers] = useState(() => plantedModels(useStoryStore.getState().done))
+  const sunny = useIsDone('build:sundial')
   const arriving = useGardenStore((state) => state.arriving)
-  const flowers = useMemo(() => plantedFlowers(finished), [finished])
-  const flock = useMemo(() => new Butterflies(flowers.length === 0 ? 4 : SMALL ? 12 : 21), [])
+  const flock = useMemo(() => new Butterflies(SMALL ? 12 : 21), [])
   // The flower on its way has nothing to shed yet.
   const colors = useMemo(
     () => [
@@ -41,7 +45,7 @@ export default function Garden() {
     [flowers, arriving],
   )
 
-  useEffect(() => startAmbience(), [])
+  useEffect(() => startAmbience(() => growth.oak.value > 0), [])
 
   return (
     <main className="garden">
@@ -51,26 +55,27 @@ export default function Garden() {
         gl={{ toneMapping: ACESFilmicToneMapping, toneMappingExposure: 0.95, antialias: true }}
         onPointerMissed={() => useGardenStore.getState().lookAt(null)}
       >
+        <Memory />
         <Clock />
         <Pace />
         <Viewpoint />
         <Scenery lush={LUSH} beds={FLOWERS.length} />
         <Weather lush={LUSH} colors={colors} />
         <Planting flowers={flowers} lush={LUSH} flock={flock} />
-        <Flight flock={flock} />
-        {/* Sun and sky for the shiny bricks; everything else brings its own light. */}
-        <directionalLight position={[SUN[0] * 20, SUN[1] * 20 + 5, SUN[2] * 20]} intensity={2.4} color="#ffd9a3" />
-        <directionalLight position={[-3, 5, 8]} intensity={0.75} color="#dfe9ee" />
+        {/* Butterflies need warmth, so they come with the sun. */}
+        {sunny && <Flight flock={flock} />}
+        <Pip />
+        <BrickLight />
         <Environment resolution={64} frames={1}>
           <color attach="background" args={['#8d9a86']} />
           <Lightformer form="rect" intensity={1.5} color="#cfe0ea" position={[0, 9, 2]} rotation-x={Math.PI / 2} scale={[14, 14, 1]} />
           <Lightformer form="rect" intensity={9} color="#ffd08a" position={[4, 3.2, -9]} target={[0, 0, 0]} scale={[4, 3, 1]} />
           <Lightformer form="rect" intensity={1.1} color="#f4efe0" position={[-2, 3, 9]} target={[0, 0, 0]} scale={[9, 4, 1]} />
         </Environment>
-        <Keepsake />
       </Canvas>
       <div className="garden-veil" />
-      <GardenControls />
+      <GardenHeader />
+      <Story />
     </main>
   )
 }
@@ -80,6 +85,28 @@ function Clock() {
     air.uTime.value += tick(delta)
   })
   return null
+}
+
+/** Sun and sky for the shiny bricks, following the mood. Everything else brings its own light. */
+function BrickLight() {
+  const sun = useRef<DirectionalLight>(null)
+  const sky = useRef<DirectionalLight>(null)
+  const scene = useThree((state) => state.scene)
+  useFrame(() => {
+    const { uSunny, uDark, uSunColor, uSkyColor } = air
+    if (!sun.current || !sky.current) return
+    sun.current.color.copy(uSunColor.value).multiplyScalar(0.36)
+    sun.current.intensity = 1.1 + uSunny.value * 1.3
+    sky.current.color.copy(uSkyColor.value)
+    sky.current.intensity = 1.25 - uSunny.value * 0.45 - uDark.value * 0.5
+    scene.environmentIntensity = 0.55 + uSunny.value * 0.45 - uDark.value * 0.3
+  })
+  return (
+    <>
+      <directionalLight ref={sun} position={[SUN[0] * 20, SUN[1] * 20 + 5, SUN[2] * 20]} />
+      <directionalLight ref={sky} position={[-3, 5, 8]} />
+    </>
+  )
 }
 
 function Flight({ flock }: { flock: Butterflies }) {

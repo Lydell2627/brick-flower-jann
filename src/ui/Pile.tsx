@@ -1,7 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { play } from '../audio/sounds'
+import { blockOf } from '../models/partsList'
 import { onMat, pileOf, scatter, seeded, type Loose, type Spot } from '../models/pile'
-import { blocksLeft, openSpots } from '../models/progress'
+import { canTurn } from '../models/placing'
+import { blocksLeft } from '../models/progress'
 import type { Bag } from '../models/types'
 import { reducedMotion } from '../motion'
 import { partDefinition } from '../parts/catalog'
@@ -10,8 +12,11 @@ import { HOVER } from '../scene/HeldBlock'
 import { loosePhoto } from '../scene/photos'
 import { useBookStore } from '../state/bookStore'
 import { useBuildStore, useFlower, type Point } from '../state/buildStore'
+import { HINT_SAID } from '../story/pipSays'
+import { rulesFor } from '../story/rules'
 import { BagArt } from './BagArt'
 import { Icon } from './Icon'
+import { PipFace } from './PipFace'
 
 /** Movement that turns a press into a drag. */
 const DRAG_START = 7
@@ -134,6 +139,19 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
     hop(elements.current.get(id))
   }, [found])
 
+  const { numbered, guided } = rulesFor(flower)
+  const turnable = pile.some(({ id, number }) => here.has(id) && canTurn(flower, number))
+  const turned = useBuildStore((state) => state.turned)
+  const hint = useBuildStore((state) => state.hint)
+  const askPip = () => {
+    const { askPip: ask, tell, slips } = useBuildStore.getState()
+    const spot = ask()
+    if (!spot) return
+    play('pip')
+    tell(HINT_SAID[slips % HINT_SAID.length]!)
+    useBookStore.getState().find(blockOf(flower, spot).number)
+  }
+
   const shake = () => {
     play('shake')
     const shaken = scatter(pile.filter(({ id }) => here.has(id)), size(), Math.random)
@@ -170,12 +188,11 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
     })
 
   const tap = (loose: Loose) => {
-    const { pickUp, putDown, refuse } = useBuildStore.getState()
+    const { pickUp, putDown } = useBuildStore.getState()
     const wasHeld = loose.id === heldId
     takeHold(loose)
     move(loose.id, { layer: topLayer() })
     if (wasHeld) putDown()
-    else if (openSpots(flower, placed, loose.number).length === 0) refuse(loose.number)
     else pickUp(loose.number)
   }
 
@@ -245,12 +262,10 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
     if (!now) return
     if (now.state === 'pressed') tap(now.loose)
     if (now.state !== 'out') return
-    const { place, refuse, putDown } = useBuildStore.getState()
-    const { id, number } = now.loose
-    const spot = aim.spotAt(pointOf(event))
-    if (spot) return place(spot.id, HOVER)
-    move(id, { x: now.from.x, y: now.from.y })
-    if (openSpots(flower, placed, number).length === 0) refuse(number)
+    const { place, putDown } = useBuildStore.getState()
+    const spot = aim.placeAt(pointOf(event))
+    move(now.loose.id, { x: now.from.x, y: now.from.y })
+    if (spot) place(spot, HOVER)
     else putDown()
   }
 
@@ -262,9 +277,9 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
   }
 
   const press = (loose: Loose) => {
-    // Pointers are handled by the mat; this is the keyboard, which places without aiming.
-    const spot = openSpots(flower, placed, loose.number)[0]
-    if (loose.id === heldId && spot) useBuildStore.getState().place(spot.id, 3, true)
+    // Pointers are handled by the mat; this is the keyboard. See `useKeys` for the rest of it.
+    const { trying, place } = useBuildStore.getState()
+    if (loose.id === heldId && trying) place(trying, HOVER, true)
     else tap(loose)
   }
   const pressLatest = useRef(press)
@@ -292,15 +307,36 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
               key={loose.id}
               loose={loose}
               spot={spots[loose.id]!}
+              numbered={numbered}
               state={pushing === loose.id ? 'pushing' : loose.id !== heldId ? 'lying' : inHand ? 'gone' : 'raised'}
               onPress={onPress}
               register={register}
             />
           ),
       )}
-      {here.size > 2 && (
-        <button type="button" className="round-button shake" aria-label="Shake the pile" title="Shake the pile" onClick={shake}>
-          <Icon name="shake" />
+      <div className="mat-tools">
+        {turnable && !guided && (
+          <button
+            type="button"
+            className="round-button turn"
+            aria-label="Turn long blocks"
+            aria-pressed={turned}
+            title="Turn long blocks (R)"
+            // Answers to the press itself, so a second finger can turn a block while the first one drags it.
+            onPointerDown={() => useBuildStore.getState().turn()}
+          >
+            <Icon name="turn" />
+          </button>
+        )}
+        {here.size > 2 && (
+          <button type="button" className="round-button" aria-label="Shake the pile" title="Shake the pile" onClick={shake}>
+            <Icon name="shake" />
+          </button>
+        )}
+      </div>
+      {!guided && (
+        <button type="button" className="round-button ask-pip" aria-label="Ask Pip. Costs a petal or part of one" title="Ask Pip" disabled={hint !== null} onClick={askPip}>
+          <PipFace />
         </button>
       )}
       {pouring && (
@@ -317,11 +353,12 @@ interface LooseBlockProps {
   spot: Spot
   /** `raised` is chosen with a tap; `gone` is out over the build. */
   state: 'lying' | 'pushing' | 'raised' | 'gone'
+  numbered: boolean
   onPress: (loose: Loose) => void
   register: (id: string, element: HTMLElement | null) => void
 }
 
-const LooseBlock = memo(function LooseBlock({ loose, spot, state, onPress, register }: LooseBlockProps) {
+const LooseBlock = memo(function LooseBlock({ loose, spot, state, numbered, onPress, register }: LooseBlockProps) {
   const { id, number, partType, color, size } = loose
   const picture = useCallback(
     (element: HTMLSpanElement | null) => element?.replaceChildren(loosePhoto(loose).canvas),
@@ -346,7 +383,7 @@ const LooseBlock = memo(function LooseBlock({ loose, spot, state, onPress, regis
     >
       <span ref={picture} />
       {/* The number stays a surprise until the block is picked up. */}
-      {(state === 'raised' || state === 'pushing') && <b className="tag">{number}</b>}
+      {numbered && (state === 'raised' || state === 'pushing') && <b className="tag">{number}</b>}
     </button>
   )
 })

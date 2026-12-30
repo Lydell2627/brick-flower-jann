@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import type { PerspectiveCamera, Points, ShaderMaterial } from 'three'
-import { loosePetals, mist, pollen, rays, sparkles } from './weather'
+import { loosePetals, mist, pollen, rays, sparkles } from './effects'
 
 /** Sun rays, mist, dew, pollen and loose petals. */
 export function Weather({ lush, colors }: { lush: number; colors: readonly string[] }) {

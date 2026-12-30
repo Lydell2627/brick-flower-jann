@@ -10,7 +10,10 @@ const OPEN_TIME = 1.3
 const SPREAD = 0.45
 export const BLOOM_TIME = FOLD_TIME + OPEN_TIME + SPREAD
 
-export const isPetal = (piece: PieceData) => partDefinition(piece.partType).footprint === null
+export const isPetal = ({ partType }: PieceData) => {
+  const { footprint, still } = partDefinition(partType)
+  return footprint === null && !still
+}
 
 /** A petal's rotation `seconds` into the bloom: it folds up, then swings open just past its rest. */
 export function bloomRotation({ rotation: [x, turn, tilt] }: PieceData, seconds: number): Vec3 {

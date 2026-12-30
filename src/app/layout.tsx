@@ -1,3 +1,4 @@
+import '@fontsource-variable/caveat/wght.css'
 import '@fontsource-variable/nunito/wght.css'
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'

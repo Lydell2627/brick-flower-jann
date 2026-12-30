@@ -10,20 +10,39 @@ import { inTurn } from '../ui/inTurn'
 import { air } from './air'
 import { brickFlower, STUD } from './brickFlower'
 import type { Butterflies } from './butterflies'
-import { keepPicture } from './Keepsake'
-import { beds, ground, type Bed } from './land'
+import { beds, ground, isSpot, SPOT_NAMES, SPOTS, type Bed } from './land'
+import { bedPlot, spotPlot, uGone } from './growth'
 import { tick } from './tick'
-import { beam } from './weather'
+import { beam } from './effects'
 import { GROW_TIME, GROWN, patch, type Patch } from './wild'
 
 export const BEDS = beds(FLOWERS.length)
-export const bedOf = (flower: FlowerModel): Bed => BEDS[FLOWERS.indexOf(flower)]!
+
+/** Where something built stands. */
+interface Place {
+  x: number
+  z: number
+  turn: number
+  /** Metres to a stud. */
+  stud: number
+  /** The patch of grass that makes way for it. */
+  plot: number
+  /** Only flowers have a bed to spread over. */
+  bed?: Bed
+}
+
+export function placeOf({ id }: FlowerModel): Place {
+  if (isSpot(id)) return { ...SPOTS[id], plot: spotPlot(SPOT_NAMES.indexOf(id)) }
+  const i = FLOWERS.findIndex((flower) => flower.id === id)
+  const bed = BEDS[i]!
+  return { x: bed.x, z: bed.z, turn: 0, stud: STUD, plot: bedPlot(i), bed }
+}
 
 interface Plot {
   flower: FlowerModel
-  bed: Bed
+  place: Place
   model: LOD
-  patch: Patch
+  patch: Patch | null
 }
 
 /* The planting of a new flower, in seconds from arriving in the garden. */
@@ -43,22 +62,23 @@ export function Planting({ flowers, lush, flock }: { flowers: readonly FlowerMod
     const order = [...flowers].sort((a, b) => Number(b.id === arriving) - Number(a.id === arriving))
     const jobs = order.map((flower, i) =>
       inTurn(() => {
-        const bed = bedOf(flower)
-        const grown = patch(flower, bed, Math.round(330 * lush))
+        const place = placeOf(flower)
+        const grown = place.bed ? patch(flower, place.bed, Math.round(330 * lush)) : null
         // Visitors see the garden open up around them; a new flower's meadow waits for it.
-        grown.age.value = flower.id === arriving ? -1 : 0.6 - i * 0.14
+        if (grown) grown.age.value = flower.id === arriving ? -1 : 0.6 - i * 0.14
+        if (flower.id !== arriving) uGone.value[place.plot] = 1
         setPlots((before) => [
           ...before,
-          { flower, bed, model: brickFlower(flower, Math.round(260 * lush)), patch: grown },
+          { flower, place, model: brickFlower(flower, Math.round(260 * lush), place.stud), patch: grown },
         ])
       }),
     )
     return () => {
       jobs.forEach((callOff) => callOff())
       setPlots((before) => {
-        before.forEach(({ model, patch: { meshes } }) => {
+        before.forEach(({ model, patch: grown }) => {
           model.traverse((object) => (object as Mesh).geometry?.dispose())
-          for (const { geometry, material } of meshes) {
+          for (const { geometry, material } of grown?.meshes ?? []) {
             geometry.dispose()
             ;[material].flat().forEach((one) => one.dispose())
           }
@@ -70,12 +90,12 @@ export function Planting({ flowers, lush, flock }: { flowers: readonly FlowerMod
 
   useEffect(() => {
     const open = plots.filter(({ flower }) => flower.id !== arriving)
-    flock.settleOn(open.flatMap(({ patch: { heads } }) => heads))
+    flock.settleOn(open.flatMap(({ patch: grown }) => grown?.heads ?? []))
   }, [plots, flock, arriving])
 
   useFrame((_, delta) => {
-    for (const { flower, patch: { age } } of plots) {
-      if (flower.id !== arriving && age.value < GROWN) age.value += tick(delta)
+    for (const { flower, patch: grown } of plots) {
+      if (grown && flower.id !== arriving && grown.age.value < GROWN) grown.age.value += tick(delta)
     }
   })
 
@@ -88,16 +108,16 @@ export function Planting({ flowers, lush, flock }: { flowers: readonly FlowerMod
   )
 }
 
-const level = ({ x, z }: Bed) => ground(x, z) - 0.02
+const level = ({ x, z }: Place) => ground(x, z) - 0.02
 
 function Standing({ plot }: { plot: Plot }) {
-  const { bed, patch: { meshes } } = plot
+  const { place, patch: grown } = plot
   return (
     <>
-      <group position={[bed.x, level(bed), bed.z]}>
+      <group position={[place.x, level(place), place.z]} rotation-y={place.turn}>
         <Brick plot={plot} />
       </group>
-      {meshes.map((mesh) => (
+      {grown?.meshes.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
     </>
@@ -117,7 +137,7 @@ function Brick({ plot: { flower, model } }: { plot: Plot }) {
 }
 
 function Arrival({ plot, flock }: { plot: Plot; flock: Butterflies }) {
-  const { bed, patch: { meshes, age, heads } } = plot
+  const { place, patch: grown } = plot
   const group = useRef<Group>(null)
   const time = useRef(reducedMotion.matches ? LAND : 0)
   const said = useRef(new Set<string>())
@@ -131,20 +151,20 @@ function Arrival({ plot, flock }: { plot: Plot; flock: Butterflies }) {
   }
 
   useEffect(() => {
-    light.uBeam.value.set(bed.x, level(bed), bed.z)
+    light.uBeam.value.set(place.x, level(place), place.z)
     return () => {
       air.uRipple.value.w = 0
       air.uGlow.value = 0
       light.mesh.geometry.dispose()
     }
-  }, [light, bed])
+  }, [light, place])
 
   useFrame((_, delta) => {
     if (!group.current || !ready) return
     // A slow first frame must not skip the landing.
     time.current += tick(delta)
     const t = time.current
-    const down = level(bed)
+    const down = level(place)
 
     if (t < LAND) {
       once('descend', () => play('descend', 0.3))
@@ -152,8 +172,8 @@ function Arrival({ plot, flock }: { plot: Plot; flock: Butterflies }) {
       // Drifts down like something light, slowing as it nears the grass.
       const left = (1 - fall) ** 2.2
       group.current.visible = t > 0.35
-      group.current.position.set(bed.x + Math.sin(t * 1.3) * 0.16 * left, down + left * 8.5 + Math.sin(t * 2.1) * 0.05 * left, bed.z)
-      group.current.rotation.set(Math.sin(t * 1.1) * 0.05 * left, -left * 3.4, Math.cos(t * 0.9) * 0.05 * left)
+      group.current.position.set(place.x + Math.sin(t * 1.3) * 0.16 * left, down + left * 8.5 + Math.sin(t * 2.1) * 0.05 * left, place.z)
+      group.current.rotation.set(Math.sin(t * 1.1) * 0.05 * left, place.turn - left * 3.4, Math.cos(t * 0.9) * 0.05 * left)
       light.uPower.value = MathUtils.smoothstep(t, 0.1, 1.4)
       return
     }
@@ -161,26 +181,25 @@ function Arrival({ plot, flock }: { plot: Plot; flock: Butterflies }) {
     once('land', () => {
       play('plant')
       play('blossom', 0.55)
+      useGardenStore.getState().land()
     })
     const since = t - LAND
     group.current.visible = true
-    group.current.position.set(bed.x, down, bed.z)
-    group.current.rotation.set(0, 0, 0)
+    group.current.position.set(place.x, down, place.z)
+    group.current.rotation.set(0, place.turn, 0)
+    uGone.value[place.plot] = MathUtils.smoothstep(since, 0, 0.7)
     // Gives a little as it touches down.
     const give = 0.075 * Math.exp(-since * 5.5) * Math.cos(since * 19)
     group.current.scale.set(1 + give * 0.6, 1 - give, 1 + give * 0.6)
 
-    age.value = since - 0.15
-    air.uRipple.value.set(bed.x, bed.z, 0.2 + since * 3.3, 1.25 * Math.exp(-since * 0.85))
+    if (grown) grown.age.value = since - 0.15
+    air.uRipple.value.set(place.x, place.z, 0.2 + since * 3.3, 1.25 * Math.exp(-since * 0.85))
     air.uGlow.value = 1.3 * MathUtils.smoothstep(since, 0, 0.5) * Math.exp(-since * 0.42)
     light.uPower.value = Math.exp(-since * 0.7)
 
     if (since > 2.2) once('butterflies', () => flock.gather(group.current!.position.clone().setY(down + 1.1), 0.7))
-    if (since > 4) once('perches', () => flock.settleOn(heads))
-    if (t > SETTLED) once('settled', () => {
-        useGardenStore.getState().settle()
-        keepPicture()
-      })
+    if (since > 4) once('perches', () => grown && flock.settleOn(grown.heads))
+    if (t > SETTLED) once('settled', () => useGardenStore.getState().settle())
   })
 
   return (
@@ -188,7 +207,7 @@ function Arrival({ plot, flock }: { plot: Plot; flock: Butterflies }) {
       <group ref={group} visible={false}>
         <Brick plot={plot} />
       </group>
-      {meshes.map((mesh) => (
+      {grown?.meshes.map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       <primitive object={light.mesh} />
@@ -196,9 +215,8 @@ function Arrival({ plot, flock }: { plot: Plot; flock: Butterflies }) {
   )
 }
 
-/** How tall a flower stands in the garden. */
-export function heightOf(flower: FlowerModel): number {
-  return Math.max(...flower.pieces.map(({ position }) => position[1])) * STUD + 0.2
-}
+/** How tall something stands in the garden. */
+export const heightOf = (model: FlowerModel) =>
+  Math.max(...model.pieces.map(({ position }) => position[1])) * placeOf(model).stud + 0.2
 
 export const PLANTING_TIMES = { FALL_FROM, LAND, SETTLED }

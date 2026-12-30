@@ -30,8 +30,8 @@ export interface Bag {
 
 export interface FlowerModel {
   id: string
-  /** Place in the run of levels, from 1. */
-  level: number
+  /** Which garden bed a flower grows in, counting from the gate. Things have places of their own. */
+  bed?: number
   name: string
   /** Step titles, in build order. */
   steps: readonly string[]
@@ -50,7 +50,7 @@ export interface StepSpec {
 }
 
 export function defineFlower(
-  { id, name, level }: Pick<FlowerModel, 'id' | 'name' | 'level'>,
+  { id, name, bed }: Pick<FlowerModel, 'id' | 'name' | 'bed'>,
   steps: readonly StepSpec[],
 ): FlowerModel {
   const pieces = steps.flatMap((step, stepIndex) =>
@@ -62,5 +62,5 @@ export function defineFlower(
     if (current && !bag) current.last = step
     else bags.push({ number: bags.length + 1, name: bag ?? title, first: step, last: step })
   })
-  return { id, name, level, bags, steps: steps.map((step) => step.title), pieces }
+  return { id, name, bed, bags, steps: steps.map((step) => step.title), pieces }
 }

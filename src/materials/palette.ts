@@ -13,6 +13,8 @@ export const PALETTE = {
   white: '#e6e3dc',
   sand: '#e6cd9b',
   soil: '#643018',
+  bark: '#8d5c3a',
+  stone: '#a9a496',
   charcoal: '#4a4a50',
   gold: '#dd9c34',
   teal: '#049c95',

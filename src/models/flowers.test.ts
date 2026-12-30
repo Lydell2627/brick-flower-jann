@@ -1,7 +1,7 @@
 import { DoubleSide, Ray, Vector3 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { describe, expect, it } from 'vitest'
-import { FLOWERS } from '.'
+import { MODELS } from '.'
 import { partGeometry, type PartType } from '../parts/catalog'
 import { bloomRotation, BLOOM_TIME, FOLD, isPetal } from './bloom'
 import { isSupported, joints, solid, type Solid } from './joints'
@@ -51,7 +51,7 @@ function overlap(a: Solid, b: Solid, ignore: Vector3[]): number {
   return deepest
 }
 
-describe.each(FLOWERS.map((flower) => [flower.name, flower] as const))('%s', (_, flower) => {
+describe.each(MODELS.map((flower) => [flower.name, flower] as const))('%s', (_, flower) => {
   const solids = flower.pieces.map(solid)
 
   it('has unique ids, in step order', () => {
@@ -112,15 +112,7 @@ describe.each(FLOWERS.map((flower) => [flower.name, flower] as const))('%s', (_,
   })
 })
 
-describe('levels', () => {
-  it('count up from 1, each with more pieces than the last', () => {
-    expect(FLOWERS.map((flower) => flower.level)).toEqual(FLOWERS.map((_, i) => i + 1))
-    const sizes = FLOWERS.map((flower) => flower.pieces.length)
-    expect(sizes).toEqual([...new Set(sizes)].sort((a, b) => a - b))
-  })
-})
-
-describe.each(FLOWERS.map((flower) => [flower.name, flower] as const))('bags of %s', (_, flower) => {
+describe.each(MODELS.map((flower) => [flower.name, flower] as const))('bags of %s', (_, flower) => {
   it('hold every step once, in order', () => {
     expect(flower.bags.map((bag) => bag.number)).toEqual(flower.bags.map((_, i) => i + 1))
     const steps = flower.bags.flatMap(({ first, last }) =>

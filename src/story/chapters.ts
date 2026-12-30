@@ -1,0 +1,332 @@
+import { MODELS } from '../models'
+import { personal } from './personal'
+import type { Beat, Chapter, PuzzleName, Task, Twist } from './types'
+
+/*
+ * The whole story, in order. A scene plays in the garden; a puzzle opens a page of the
+ * journal; a build is what the page says to make.
+ */
+
+const scene = (id: string, ...beats: Beat[]): Task => ({ kind: 'scene', id: `scene:${id}`, beats })
+const puzzle = (name: PuzzleName, title: string, note: string): Task => ({ kind: 'puzzle', id: `puzzle:${name}`, puzzle: name, title, note })
+const build = (model: string, twist: Twist, call: string): Task => ({ kind: 'build', id: `build:${model}`, model, twist, call })
+
+const pip = (text: string): Beat => ({ pip: text })
+const note = (text: string): Beat => ({ note: text })
+const tell = (text: string): Beat => ({ tell: text })
+
+const you = personal.name || 'you'
+
+const STORY: readonly Chapter[] = [
+  {
+    title: 'Under a stone',
+    epigraph: 'Start with the small one.',
+    tasks: [
+      scene(
+        'arrive',
+        tell('There was a garden here once.'),
+        tell('It didn’t die. It forgot. First it forgot the path, then the trees, and last of all the colour green.'),
+        { tell: 'All that’s left is grass, a few stones, and, under the smallest stone, a paper bag.', look: 'stone' },
+        note('To whoever was curious enough to look under a stone: start with the small one.'),
+      ),
+      build('pip', 'guided', 'Open the paper bag'),
+      scene(
+        'wake',
+        pip('…'),
+        pip('Oh! I have wings. Two of them. Is that the right number?'),
+        pip('Hello. I’m Pip. I’m a bee, and I’m fairly sure about both of those.'),
+        {
+          ask: [
+            { say: 'I just built you.', reply: 'Did you? You have very steady hands. My left feeler points a bit left, but I think that’s just who I am.' },
+            { say: 'Who’s the gardener?', reply: 'The one who planted all this. Gone, or busy. With the gardener it was always one or the other.' },
+            { say: 'Two is fine. You look great.', reply: 'I’ve been awake for nine seconds and this is already my best day.' },
+          ],
+        },
+        pip('There’s a journal. Every page tells you how to bring back one piece of the garden. But the gardener never trusted locks.'),
+        note('Keys belong to people who own things. A garden should belong to someone who thinks about it. So I have locked mine with questions.'),
+        pip('I’ve tried the first page eleven times. In my defence, my brain is the size of a sesame seed.'),
+        pip(personal.name ? `Yours looks bigger, ${personal.name}. Shall we?` : 'Yours looks bigger. Shall we?'),
+      ),
+    ],
+  },
+  {
+    title: 'The path',
+    epigraph: 'A garden without a path is only a field with opinions.',
+    tasks: [
+      puzzle(
+        'path',
+        'The first page',
+        'The path runs from the gate to the old stump. Each stone leads to exactly one next stone, and stones that are not a step apart never sit side by side. The numbers count the stones in that row or column. Where I left no number, I trusted you.',
+      ),
+      scene(
+        'path-found',
+        pip('Listen to that! That’s the sound of stones remembering where they were going.'),
+        pip('Now, a warning. From here on the journal shows you what to build, but never where. A block will click on to any stud that fits. Only one of them is right.'),
+        pip('Every page is worth three petals, and wrong clicks cost you. I don’t make the rules. I just enjoy them.'),
+      ),
+      build('little-violet', 'clear', 'Turn the page'),
+      scene(
+        'violet',
+        note('Violet. In the language of flowers: faithfulness.'),
+        pip('Smell it. Now smell it again. Gone, isn’t it? Violets tire out the exact bit of your nose that can smell them. Then it comes back. They’re flirting, basically.'),
+      ),
+      build('california-poppy', 'clear', 'Turn the page'),
+      scene(
+        'poppy',
+        note('California poppy. In the language of flowers: do not refuse me.'),
+        pip('It shuts at night, and when it’s cloudy. A flower that goes home when the weather’s bad. I respect that.'),
+      ),
+    ],
+  },
+  {
+    title: 'The shadow',
+    epigraph: 'Light is only interesting where something stands in its way.',
+    tasks: [
+      scene(
+        'grey',
+        pip('It’s still so grey. The sun is up there somewhere. I think it’s shy.'),
+        pip('The gardener told the time by shadows. The next page is nothing but shadows. I turned it upside down and it didn’t help.'),
+      ),
+      puzzle(
+        'shadows',
+        'Two walls',
+        'I built towers of stones on this square. In the morning they threw one shadow, by evening another. No two towers touched, not even at a corner. I had exactly seventeen stones, and I remember thinking it was only just enough.',
+      ),
+      scene(
+        'shadows-found',
+        pip('One stone, two shadows. That’s the trick, isn’t it? Everything has to do two jobs.'),
+        pip('Next page. Ah. It’s been rained on. The numbers have washed off.'),
+        {
+          ask: [
+            { say: 'I don’t need numbers.', reply: 'That’s exactly what the gardener used to say, usually just before asking for the numbers.' },
+            { say: 'That seems unfair.', reply: 'It’s a journal, not a referee. But yes. A little.' },
+          ],
+        },
+      ),
+      build('sundial', 'faded', 'Build it by eye'),
+      scene(
+        'sundial',
+        note('I count only the sunny hours. It is carved on half the sundials in the world, and it is the best advice any of them give.'),
+        pip('Look at that light! It’s coming through! Hello! HELLO!'),
+        pip('Sorry. I’ve been a very small bee in a very grey field for a very long time.'),
+      ),
+      build('pink-daisy', 'faded', 'Turn the page'),
+      scene(
+        'daisy',
+        pip('Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.'),
+      ),
+      build('moth-orchid', 'mirrored', 'Read the stained page'),
+      scene(
+        'orchid',
+        pip('The page had printed itself backwards and you noticed. I walked into it.'),
+        pip('Darwin was once sent an orchid with a nectar tube as long as your forearm. He said there must be a moth somewhere with a tongue to match. People laughed at him.'),
+        pip('Forty-one years later, somebody found the moth.'),
+      ),
+    ],
+  },
+  {
+    title: 'The wood',
+    epigraph: 'Plant tall things behind short things, unless you like surprises.',
+    tasks: [
+      scene(
+        'quiet',
+        pip('Can you hear that?'),
+        pip('No. Exactly. No birds. Birds need somewhere to sit and disagree.'),
+        pip('There was an orchard, five trees by five. The gardener was very proud of the view, which was different from every side.'),
+      ),
+      puzzle(
+        'orchard',
+        'Five by five',
+        'Every row and every column has five trees of five different heights. A number at the edge says how many trees you can see standing there, when the tall ones hide whatever is behind them.',
+      ),
+      scene(
+        'orchard-found',
+        pip('Twenty-five trees and not one out of place. It took the gardener three winters.'),
+        pip('Now the big one.'),
+      ),
+      build('old-oak', 'faded', 'Raise the old oak'),
+      scene(
+        'oak',
+        pip('BIRDS!'),
+        note('An oak spends three hundred years growing, three hundred years resting, and three hundred years declining gracefully. I hope to copy at least the middle part.'),
+        pip('They’ve been waiting years to finish that conversation.'),
+      ),
+      build('white-daisies', 'mirrored', 'Read the stained page'),
+      scene(
+        'white-daisies',
+        note('Daisy, from the old English for “the day’s eye”. It opens at dawn and closes at dusk, and has never once been late.'),
+      ),
+      build('snapdragon', 'glimpse', 'Read quickly'),
+      scene(
+        'snapdragon',
+        pip('Squeeze the sides and it opens its mouth. But leave it till autumn, and the seed pods look exactly like tiny skulls.'),
+        pip('Same flower. I find that very honest.'),
+      ),
+    ],
+  },
+  {
+    title: 'The hive',
+    epigraph: 'Sweetness should be checked for accuracy.',
+    tasks: [
+      scene(
+        'family',
+        pip('This next one is personal.'),
+        pip('My family lived here. They left twelve jars of honey on a shelf. Eleven are perfect. One is a fake, and it weighs wrong. A little heavy, or a little light. Nobody wrote down which.'),
+        pip('The scales are so rusty they’ll manage three weighings. And I should warn you, they never give a lucky answer. I think they do it on purpose.'),
+      ),
+      puzzle(
+        'jars',
+        'Twelve jars',
+        'One jar is false. Find it in three weighings, and tell me whether it is heavier or lighter than honey ought to be. Guessing will not work. I have met these scales.',
+      ),
+      scene(
+        'jars-found',
+        pip('Three weighings! You know, people passed that puzzle around during the war, and it wasted so many hours that somebody suggested dropping it on the enemy.'),
+        pip('Come on. Let’s get everyone home.'),
+      ),
+      build('hive', 'glimpse', 'Build them a home'),
+      scene(
+        'hive',
+        pip('They’re back. All of them.'),
+        pip('…Give me a moment.'),
+        pip('Right! Bees can count, you know. Up to four. And we understand zero, which took humans rather longer.'),
+      ),
+      build('lavender', 'photograph', 'Work from the photograph'),
+      scene(
+        'lavender',
+        note('The old books say lavender means distrust. The old books were written by people who never sat next to it in July.'),
+      ),
+      build('aster', 'glimpse', 'Read quickly'),
+      scene(
+        'aster',
+        note('Aster is Greek for star. They say a goddess once cried because there were so few of them, and these came up where the tears landed. In the language of flowers: patience.'),
+        pip('You’ve got plenty of that. I’ve been watching.'),
+      ),
+    ],
+  },
+  {
+    title: 'The spiral',
+    epigraph: 'Nature has no opinions about numbers. It just keeps using the same ones.',
+    tasks: [
+      scene(
+        'dial',
+        pip('This page only has one line on it. “How far should the next seed turn?”'),
+        pip('No other words. Just that, and a dial.'),
+      ),
+      puzzle(
+        'spiral',
+        'The next seed',
+        'A sunflower sets one seed, turns a little, and sets another, for ever. Turn too neatly and the seeds stand in rows with bare earth between. Find the angle that wastes nothing. Then count what you have made.',
+      ),
+      scene(
+        'spiral-found',
+        pip('A hundred and thirty-seven and a half degrees, near enough. The most stubborn angle there is.'),
+        pip('Turn by it as often as you like, and you never once line up with where you’ve been. So nobody has to stand in anybody’s light.'),
+        note('Thirteen one way, twenty-one the other. Pine cones use numbers from the same family, and so do pineapples and daisies. Not one of them can count.'),
+      ),
+      build('sunflower', 'photograph', 'Work from the photograph'),
+      scene(
+        'sunflower',
+        note('Young sunflowers follow the sun from east to west all day long. Old ones stop, and face the sunrise for good.'),
+        pip('They warm up sooner that way, so more bees call round. We do notice.'),
+      ),
+      build('coral-bloom', 'mirrored', 'Read the stained page'),
+      scene(
+        'coral',
+        pip('That one isn’t in any of my books.'),
+        note('Coral bloom. Not a real flower. Someone told me you can’t simply invent one. I have met people like that.'),
+      ),
+      build('grand-dahlia', 'glimpse', 'Read quickly'),
+      scene(
+        'dahlia',
+        pip('When dahlias first reached Europe from Mexico, people tried them as vegetables. You can eat the roots. Nobody was very impressed, so they kept the flowers.'),
+      ),
+    ],
+  },
+  {
+    title: 'The lanterns',
+    epigraph: 'If you cannot see the end of the path, light the next step.',
+    tasks: [
+      scene(
+        'dusk',
+        pip('It gets dark at the bottom of the garden. There used to be lanterns.'),
+        pip('Twenty-five of them, and they’re a bit… social. Wake one and you wake its neighbours. Unless they were awake already. Then they go back to sleep, just to be difficult.'),
+      ),
+      puzzle(
+        'lanterns',
+        'All at once',
+        'Touch a lantern and it changes, and so does every lantern beside it. I have seen most of them lit many times. I have only seen all of them lit once.',
+      ),
+      scene('lanterns-found', pip('All of them. At the same time!'), pip('I’ve only ever seen most of them.')),
+      build('lantern', 'photograph', 'Work from the photograph'),
+      scene('lantern', pip('Now nobody has to go home when it gets late.')),
+      build('tulip-trio', 'mirrored', 'Read the stained page'),
+      scene(
+        'tulips',
+        note('Tulip, red. In the language of flowers: a declaration.'),
+        pip('In 1637, one tulip bulb was on sale for the price of a house on a canal. Then one morning, nobody wanted any. The tulips hadn’t changed at all.'),
+      ),
+      build('cherry-blossom', 'photograph', 'Work from the photograph'),
+      scene(
+        'blossom',
+        pip('It only lasts about a week. In Japan, the weather report tells you where the blossom has got to.'),
+        note('It isn’t sad that it falls. It’s the reason everyone looks up.'),
+      ),
+    ],
+  },
+  {
+    title: 'The letter',
+    epigraph: 'The last page is not instructions.',
+    tasks: [
+      scene(
+        'last-page',
+        pip('There’s one page left, and it isn’t instructions.'),
+        pip('It’s written in flowers. Every kind of flower is a letter, and always the same letter. The gardener never said which.'),
+        pip('I’ve carried it about for years, and I can’t read it. I don’t think it was ever meant for me.'),
+      ),
+      puzzle('letter', 'The last page', 'You will know what to do.'),
+      scene('letter-found', pip('Oh.'), pip('So that’s what it says.'), pip('Then let’s finish this properly.')),
+      build('rose-arch', 'photograph', 'Build the arch'),
+      scene('arch', pip('Somebody could walk under that. Two somebodies, if they stood close.')),
+      build('red-rose', 'glimpse', 'Read quickly'),
+      scene('rose', note('Rose, red. I don’t think this one needs the book.')),
+      build('grand-bouquet', 'photograph', 'One last photograph'),
+      scene(
+        'finale',
+        tell('There is a garden here.'),
+        pip('It remembers everything now. Even me.'),
+        pip('I asked the gardener once who all the questions were for. “Somebody who won’t want the easy version,” they said.'),
+        pip(personal.name ? `That’s you, ${you}. It was always you.` : 'I think that might be you.'),
+        note(`${personal.letter}\n\n${personal.from}`),
+        pip('I’m not crying. Bees can’t cry. It’s dew.'),
+      ),
+    ],
+  },
+]
+
+/** Anything built from a file the story does not mention yet turns up at the end. */
+const mentioned = new Set(STORY.flatMap(({ tasks }) => tasks.flatMap((task) => (task.kind === 'build' ? [task.model] : []))))
+const extra = MODELS.filter(({ id }) => !mentioned.has(id))
+
+export const CHAPTERS: readonly Chapter[] =
+  extra.length === 0
+    ? STORY
+    : [...STORY, { title: 'New shoots', epigraph: 'A garden is never finished.', tasks: extra.map(({ id }) => build(id, 'faded', 'Turn the page')) }]
+
+export const TASKS: readonly Task[] = CHAPTERS.flatMap(({ tasks }) => tasks)
+
+export const buildTask = (model: string) => TASKS.find((task) => task.kind === 'build' && task.model === model) as Extract<Task, { kind: 'build' }>
+
+export const twistOf = (model: string): Twist => buildTask(model).twist
+
+export const chapterOf = (task: Task): number => CHAPTERS.findIndex(({ tasks }) => tasks.includes(task))
+
+/** Why a page is hard to read, in the gardener's own words. */
+export const TWIST_NOTES: Record<Twist, string> = {
+  guided: '',
+  clear: '',
+  faded: 'Rain got to this page. The numbers are gone.',
+  mirrored: 'I shut the book while the ink was wet. This is the print it left opposite, so everything is the wrong way round.',
+  glimpse: 'Iron ink. It fades in daylight, so look quickly.',
+  photograph: 'I never drew this one. I only have photographs. Any order will do, if it holds.',
+}

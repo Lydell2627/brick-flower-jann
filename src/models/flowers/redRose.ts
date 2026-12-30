@@ -44,7 +44,7 @@ const inner = all(
   ring({ ...RING, y: hubs[2] + BRICK / 2, tilt: -0.12 }),
 )
 
-export default defineFlower({ id: 'red-rose', name: 'Red rose', level: 8 }, [
+export default defineFlower({ id: 'red-rose', name: 'Red rose', bed: 8 }, [
   {
     title: 'Pot',
     bag: 'Pot',

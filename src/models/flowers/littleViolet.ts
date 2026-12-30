@@ -25,7 +25,7 @@ const petals = all(
   ring({ count: 6, radius: 1.1, y: hub + BRICK / 2, tilt: 0.16 }),
 )
 
-export default defineFlower({ id: 'little-violet', name: 'Little violet', level: 1 }, [
+export default defineFlower({ id: 'little-violet', name: 'Little violet', bed: 1 }, [
   {
     title: 'Pot',
     bag: 'Pot',

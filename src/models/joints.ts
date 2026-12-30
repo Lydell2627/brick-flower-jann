@@ -53,13 +53,21 @@ function studJoints(lower: Solid, upper: Solid): Vector3[] {
     })
 }
 
+/** Radius of the wall things plug into, or null if a block has none tall enough. */
+export function wallOf({ partType }: PieceData): number | null {
+  const { footprint, girth, height } = partDefinition(partType)
+  if (footprint?.shape !== 'disc' || height < 0.7) return null
+  return girth ?? footprint.diameter / 2
+}
+
 /** World position of a petal's ball if it is plugged into the wall of a round part. */
 function ballJoint(petal: Solid, hub: Solid): Vector3[] {
   const part = partDefinition(hub.piece.partType)
-  if (partDefinition(petal.piece.partType).footprint || part.footprint?.shape !== 'disc') return []
+  const wall = wallOf(hub.piece)
+  if (partDefinition(petal.piece.partType).footprint || wall === null) return []
   const world = new Vector3().setFromMatrixPosition(petal.matrix)
   const { x, y, z } = world.clone().applyMatrix4(hub.inverse)
-  const gap = Math.hypot(x, z) - part.footprint.diameter / 2
+  const gap = Math.hypot(x, z) - wall
   return gap > 0 && gap < 0.2 && y > 0.27 && y < part.height - 0.27 ? [world] : []
 }
 

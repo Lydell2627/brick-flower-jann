@@ -22,7 +22,7 @@ const petals = all(
   ring({ count: 4, radius: 1.1, y: hub + BRICK / 2, stagger: 0.5, tilt: 0 }),
 )
 
-export default defineFlower({ id: 'california-poppy', name: 'California poppy', level: 3 }, [
+export default defineFlower({ id: 'california-poppy', name: 'California poppy', bed: 3 }, [
   {
     title: 'Pot',
     bag: 'Pot',

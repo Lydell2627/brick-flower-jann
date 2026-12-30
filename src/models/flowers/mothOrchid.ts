@@ -30,7 +30,7 @@ const back = [60, 180, 300].flatMap((angle) => around(angle, -0.12))
 const wings = [120, 240].flatMap((angle) => around(angle, 0.06))
 const tongue = around(0, 0.1)
 
-export default defineFlower({ id: 'moth-orchid', name: 'Moth orchid', level: 2 }, [
+export default defineFlower({ id: 'moth-orchid', name: 'Moth orchid', bed: 2 }, [
   {
     title: 'Pot',
     bag: 'Pot',

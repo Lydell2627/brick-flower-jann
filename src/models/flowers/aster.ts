@@ -34,7 +34,7 @@ const upper = all(
   ring({ count: 8, radius: 1.1, y: hubs[2] + BRICK / 2, tilt: 0.3 }),
 )
 
-export default defineFlower({ id: 'aster', name: 'Aster', level: 10 }, [
+export default defineFlower({ id: 'aster', name: 'Aster', bed: 10 }, [
   {
     title: 'Pot',
     bag: 'Pot and stem',

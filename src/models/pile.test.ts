@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FLOWERS } from '.'
+import { MODELS } from '.'
 import { onMat, pileOf, scatter, seeded } from './pile'
 
 const MATS = [
@@ -8,7 +8,7 @@ const MATS = [
   { width: 900, height: 200 },
 ]
 
-describe.each(FLOWERS.flatMap((flower) => flower.bags.map((bag) => [flower.name, bag.name, flower, bag] as const)))(
+describe.each(MODELS.flatMap((flower) => flower.bags.map((bag) => [flower.name, bag.name, flower, bag] as const)))(
   'the pile from %s, %s',
   (_, __, flower, bag) => {
     const pile = pileOf(flower, bag)
@@ -42,7 +42,7 @@ describe.each(FLOWERS.flatMap((flower) => flower.bags.map((bag) => [flower.name,
 )
 
 it('tips out the same way for the same seed', () => {
-  const pile = pileOf(FLOWERS[0]!, FLOWERS[0]!.bags[0]!)
+  const pile = pileOf(MODELS[0]!, MODELS[0]!.bags[0]!)
   expect(scatter(pile, MATS[0]!, seeded('x'))).toEqual(scatter(pile, MATS[0]!, seeded('x')))
   expect(scatter(pile, MATS[0]!, seeded('x'))).not.toEqual(scatter(pile, MATS[0]!, seeded('y')))
 })

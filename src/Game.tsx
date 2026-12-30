@@ -10,10 +10,12 @@ import { Stage } from './scene/Stage'
 import { PictureTaker } from './scene/picture'
 import { useBuildStore, useFlower, useStep, type Point } from './state/buildStore'
 import { useViewStore } from './state/viewStore'
+import { rulesFor } from './story/rules'
 import { Book } from './ui/Book'
 import { Header } from './ui/Header'
-import { Levels } from './ui/Levels'
+import { Journal } from './ui/Journal'
 import { Notice } from './ui/Notice'
+import { PuzzleScreen } from './ui/puzzles/PuzzleScreen'
 import { Tray } from './ui/Tray'
 
 /** Loaded when first visited: it is a world of its own. */
@@ -46,17 +48,21 @@ export default function Game() {
     if (pointerType === 'mouse') useBuildStore.getState().movePointer({ x, y })
   }
   const tap = ({ clientX: x, clientY: y }: MouseEvent) => {
-    const { held, pointer, place } = useBuildStore.getState()
+    const { held, pointer, trying, place, tryAt } = useBuildStore.getState()
     if (held === null || Math.hypot(x - pressed.current.x, y - pressed.current.y) > TAP_SLOP) return
-    const spot = aim.spotAt({ x, y })
-    if (spot) place(spot.id, pointer ? HOVER : DROP_FROM, true)
+    const spot = aim.placeAt({ x, y })
+    if (!spot) return tryAt(null)
+    // A mouse shows the place before the click. A finger can't, so it taps once to see and again to be sure.
+    const sure = pointer !== null || rulesFor(flower).guided || trying?.piece.id === spot.piece.id
+    if (sure) place(spot, pointer ? HOVER : trying ? HOVER : DROP_FROM, true)
+    else tryAt(spot)
   }
 
   return (
     <>
       <Stage
         away={leaving}
-        idle={screen === 'garden'}
+        idle={screen !== 'build'}
         subject={flower.id}
         framing={framing}
         limits={whole}
@@ -77,7 +83,8 @@ export default function Game() {
         <Notice />
         <Tray />
       </div>
-      {screen === 'levels' && <Levels />}
+      {screen === 'journal' && <Journal />}
+      <PuzzleScreen />
       {screen === 'garden' && (
         <Suspense fallback={<div className="garden" />}>
           <Garden />

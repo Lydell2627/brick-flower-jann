@@ -3,16 +3,19 @@ import {
   BufferGeometry,
   Color,
   Float32BufferAttribute,
+  IcosahedronGeometry,
   Mesh,
   PlaneGeometry,
   Points,
   ShaderMaterial,
   Vector3,
+  type IUniform,
 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { seeded } from '../models/pile'
-import { air, SKY_TOOLS } from './air'
-import { fromPath, ground, SUN } from './land'
-import { instanced } from './scenery'
+import { air, natural, SKY_TOOLS } from './air'
+import { fromPath, ground, pathX, SPOTS, SUN } from './land'
+import { instanced } from './nature'
 
 /* Light and vapour: things with no surface of their own. */
 
@@ -60,7 +63,7 @@ export function rays(count: number): Mesh {
           float shimmer = texture2D(uClouds, vec2(iLook.z, uTime * 0.012 + iLook.z * 3.0)).r;
           float near = smoothstep(1.5, 6.0, distance(cameraPosition, middle));
           float glare = pow(max(dot(normalize(middle - cameraPosition), uSun), 0.0), 1.5);
-          vStrength = smoothstep(0.34, 0.68, shimmer) * near * (0.25 + glare) * (1.0 + uGlow * 1.4);
+          vStrength = smoothstep(0.34, 0.68, shimmer) * near * (0.25 + glare) * (1.0 + uGlow * 1.4) * uSunny;
           gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0);
         }
       `,
@@ -191,7 +194,7 @@ export function sparkles(count: number): Points {
           vec4 at = viewMatrix * vec4(position, 1.0);
           // Each drop flashes when it, the sun and the eye line up, so they wink as you move.
           float turn = uTime * (0.5 + aSeed.x) + aSeed.y * 40.0 + dot(normalize(cameraPosition - position), vec3(23.0, 11.0, 17.0));
-          vLight = pow(max(sin(turn), 0.0), 26.0) * smoothstep(17.0, 5.0, -at.z);
+          vLight = pow(max(sin(turn), 0.0), 26.0) * smoothstep(17.0, 5.0, -at.z) * (0.12 + uSunny * 0.88);
           gl_PointSize = uScale * (0.09 + aSeed.x * 0.10) / -at.z * (0.6 + vLight);
           gl_Position = projectionMatrix * at;
         }
@@ -237,7 +240,7 @@ export function pollen(count: number): Points {
           place.y += sin(uTime * (0.2 + aSeed.y * 0.2) + aSeed.x * 30.0) * 0.35;
           vec4 at = viewMatrix * vec4(place, 1.0);
           float glare = pow(max(dot(normalize(place - cameraPosition), uSun), 0.0), 2.0);
-          vLight = (0.15 + glare) * smoothstep(0.6, 2.5, -at.z) * (0.6 + 0.4 * sin(uTime * 0.8 + aSeed.x * 50.0)) * (1.0 + uGlow);
+          vLight = (0.15 + glare) * smoothstep(0.6, 2.5, -at.z) * (0.6 + 0.4 * sin(uTime * 0.8 + aSeed.x * 50.0)) * (1.0 + uGlow) * (0.15 + uSunny * 0.85);
           gl_PointSize = uScale * (0.014 + aSeed.y * 0.022) / -at.z;
           gl_Position = projectionMatrix * at;
         }
@@ -362,4 +365,242 @@ export function beam() {
   mesh.frustumCulled = false
   mesh.renderOrder = 6
   return { mesh, uBeam, uPower }
+}
+
+/* What comes back with the story */
+
+/** Birds circling over the wood. `rise` brings them in. */
+export function birds(count: number, rise: IUniform<number>): Mesh {
+  const random = seeded('birds')
+  const orbits: number[] = []
+  const seeds: number[] = []
+  for (let i = 0; i < count; i++) {
+    orbits.push(2 + random() * 9, 9 + random() * 7, 7 + random() * 9)
+    seeds.push(random(), random())
+  }
+  const shape = new BufferGeometry()
+  // Two wings, each hinged at the body and again halfway out.
+  shape.setAttribute(
+    'position',
+    new Float32BufferAttribute([0, 0, 0.16, 0, 0, -0.2, 0.45, 0, 0.08, 0.45, 0, -0.14, 1, 0, -0.16, -0.45, 0, 0.08, -0.45, 0, -0.14, -1, 0, -0.16], 3),
+  )
+  shape.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 0, 5, 1, 5, 6, 1, 5, 7, 6])
+  const mesh = new Mesh(
+    instanced(shape, count, { iOrbit: { size: 3, data: orbits }, iSeed: { size: 2, data: seeds } }),
+    new ShaderMaterial({
+      side: 2,
+      uniforms: { ...air, uRise: rise },
+      vertexShader: /* glsl */ `
+        ${SKY_TOOLS}
+        attribute vec3 iOrbit;
+        attribute vec2 iSeed;
+        uniform float uRise;
+        varying vec3 vPlace;
+        void main() {
+          float a = uTime * (0.16 + iSeed.x * 0.1) + iSeed.y * 6.28;
+          float beat = sin(uTime * (7.0 + iSeed.x * 3.0) + iSeed.y * 20.0) * (0.35 + 0.65 * smoothstep(-0.2, 0.5, sin(uTime * 0.6 + iSeed.y * 9.0)));
+          float far = abs(position.x);
+          vec3 p = position * 0.34;
+          p.y += beat * (far * 0.15 + far * far * 0.12);
+          vec3 middle = vec3(4.0 + cos(a) * iOrbit.y, iOrbit.z * 0.55 + 3.0 + sin(a * 2.0) * 0.8, -15.0 + sin(a) * iOrbit.x);
+          middle = mix(vec3(34.0, 15.0, -44.0), middle, smoothstep(0.0, 1.0, uRise));
+          vec2 ahead = normalize(vec2(-sin(a) * iOrbit.y, cos(a) * iOrbit.x));
+          vPlace = middle + vec3(ahead.y * p.x + ahead.x * p.z, p.y, -ahead.x * p.x + ahead.y * p.z);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        ${SKY_TOOLS}
+        varying vec3 vPlace;
+        void main() {
+          gl_FragColor = vec4(throughAir(vec3(0.05, 0.045, 0.05), vPlace, normalize(cameraPosition - vPlace)), 1.0);
+          ${FINISH}
+        }
+      `,
+    }),
+  )
+  mesh.frustumCulled = false
+  return mesh
+}
+
+/** Honey bees round the hive: striped, blurred and busy. */
+export function bees(count: number, rise: IUniform<number>): Mesh {
+  const random = seeded('bees')
+  const { x, z } = SPOTS.hive
+  const orbits: number[] = []
+  const seeds: number[] = []
+  for (let i = 0; i < count; i++) {
+    orbits.push(0.5 + random() * 1.5, 0.35 + random() * 1.1, random() * 6.28)
+    seeds.push(random(), random())
+  }
+  const body = new IcosahedronGeometry(1, 1).scale(0.034, 0.024, 0.024)
+  body.deleteAttribute('uv')
+  const mesh = new Mesh(
+    instanced(body, count, { iOrbit: { size: 3, data: orbits }, iSeed: { size: 2, data: seeds } }),
+    new ShaderMaterial({
+      uniforms: { ...air, uRise: rise },
+      vertexShader: /* glsl */ `
+        ${SKY_TOOLS}
+        attribute vec3 iOrbit;
+        attribute vec2 iSeed;
+        uniform float uRise;
+        varying vec3 vPlace;
+        varying float vAlong;
+        void main() {
+          float t = uTime * (0.9 + iSeed.x) + iOrbit.z;
+          vec3 off = vec3(cos(t) * iOrbit.x, iOrbit.y + sin(t * 2.3) * 0.16, sin(t * 0.83) * iOrbit.x);
+          off += 0.05 * vec3(sin(uTime * 9.0 + iSeed.y * 40.0), sin(uTime * 11.0 + iSeed.x * 40.0), cos(uTime * 8.0 + iSeed.y * 30.0));
+          vec2 ahead = normalize(vec2(-sin(t), cos(t * 0.83)));
+          vec3 p = position * uRise;
+          vAlong = position.x / 0.034;
+          vPlace = vec3(${x.toFixed(3)}, ${ground(x, z).toFixed(3)}, ${z.toFixed(3)}) + off + vec3(ahead.x * p.x - ahead.y * p.z, p.y, ahead.y * p.x + ahead.x * p.z);
+          gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        ${SKY_TOOLS}
+        varying vec3 vPlace;
+        varying float vAlong;
+        void main() {
+          vec3 tone = mix(vec3(0.95, 0.55, 0.05), vec3(0.05, 0.035, 0.02), step(0.0, sin(vAlong * 9.0)));
+          vec3 color = tone * (uSkyColor + uSunColor * 0.4);
+          gl_FragColor = vec4(throughAir(color, vPlace, normalize(cameraPosition - vPlace)), 1.0);
+          ${FINISH}
+        }
+      `,
+    }),
+  )
+  mesh.frustumCulled = false
+  return mesh
+}
+
+/** Where the twenty-five lanterns hang, either side of the path. */
+const LAMPS = Array.from({ length: 25 }, (_, i) => {
+  const z = 10.4 - i * 0.985
+  const side = i % 2 ? 1 : -1
+  const x = pathX(z) + side * (0.92 + ((i * 7) % 5) * 0.05)
+  return [x, ground(x, z), z] as const
+})
+
+/** Paper lanterns on thin stakes, coming up one by one and glowing once it is dark. */
+export function lanterns(rise: IUniform<number>): (Mesh | Points)[] {
+  const globe = new IcosahedronGeometry(0.082, 2).scale(1, 1.18, 1).translate(0, 0.62, 0)
+  const stake = new IcosahedronGeometry(1, 1).scale(0.012, 0.31, 0.012).translate(0, 0.28, 0)
+  const cap = new IcosahedronGeometry(1, 1).scale(0.04, 0.018, 0.04).translate(0, 0.718, 0)
+  for (const part of [globe, stake, cap]) part.deleteAttribute('uv')
+  const shape = mergeGeometries([globe, stake, cap])
+  const paper = [...Array(globe.attributes.position!.count).fill(1), ...Array(stake.attributes.position!.count + cap.attributes.position!.count).fill(0)]
+  shape.setAttribute('aPaper', new Float32BufferAttribute(paper as number[], 1))
+  const turn = LAMPS.map((_, i) => i / LAMPS.length)
+  const body = new Mesh(
+    instanced(shape, LAMPS.length, {
+      iPlace: { size: 3, data: LAMPS.flat() },
+      iTurn: { size: 1, data: turn },
+      aShade: { size: 1, data: turn.map(() => 0) },
+    }),
+    natural({
+      vivid: true,
+      head: 'attribute vec3 iPlace; attribute float iTurn; attribute float aPaper; uniform float uRise; varying float vPaper;',
+      uniforms: { uRise: rise },
+      body: /* glsl */ `
+        float up = clamp((uRise * 1.5 - iTurn) / 0.4, 0.0, 1.0);
+        up = 1.0 - pow(1.0 - up, 3.0);
+        // One right in front of the eye would hide everything behind it.
+        up *= smoothstep(0.9, 1.9, distance(cameraPosition, iPlace));
+        vec2 sway = windAt(iPlace.xz, iTurn) * 0.05 * position.y;
+        vPlace = iPlace + position * vec3(up) + vec3(sway.x, 0.0, sway.y);
+        vFacing = normal;
+        vPaper = aPaper;
+        vTone = mix(vec3(0.07, 0.045, 0.03), vec3(0.82, 0.68, 0.47), aPaper);
+        vThrough = aPaper * 0.5;
+      `,
+      tone: 'tone = mix(tone, vec3(1.7, 0.62, 0.12), vPaper * uLamps);',
+      fragmentHead: 'varying float vPaper;',
+    }),
+  )
+  body.frustumCulled = false
+
+  const glow = new BufferGeometry()
+  glow.setAttribute('position', new Float32BufferAttribute(LAMPS.flatMap(([x, y, z]) => [x, y + 0.62, z]), 3))
+  const halo = new Points(
+    glow,
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      uniforms: { ...air, uScale: { value: 1 } },
+      vertexShader: /* glsl */ `
+        ${SKY_TOOLS}
+        uniform float uScale;
+        varying float vLight;
+        void main() {
+          vec4 at = viewMatrix * vec4(position, 1.0);
+          vLight = uLamps * (0.88 + 0.12 * sin(uTime * 2.3 + position.z * 7.0));
+          gl_PointSize = uScale * 1.5 / -at.z * step(0.01, uLamps);
+          gl_Position = projectionMatrix * at;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vLight;
+        void main() {
+          float soft = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0);
+          gl_FragColor = vec4(vec3(1.0, 0.55, 0.2) * pow(soft, 2.8) * vLight * 0.34, 1.0);
+          ${FINISH}
+        }
+      `,
+    }),
+  )
+  halo.frustumCulled = false
+  halo.renderOrder = 7
+  return [body, halo]
+}
+
+/** Fireflies, out in the dark parts between the lamps. */
+export function fireflies(count: number): Points {
+  const random = seeded('fireflies')
+  const geometry = points(
+    count,
+    () => {
+      const z = 9 - random() * 24
+      const x = (random() - 0.5) * 13
+      return [x, ground(x, z) + 0.25 + random() * 1.5, z]
+    },
+    random,
+  )
+  const mesh = new Points(
+    geometry,
+    new ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      uniforms: { ...air, uScale: { value: 1 } },
+      vertexShader: /* glsl */ `
+        ${SKY_TOOLS}
+        attribute vec2 aSeed;
+        uniform float uScale;
+        varying float vLight;
+        void main() {
+          vec3 place = position;
+          float t = uTime * (0.25 + aSeed.x * 0.2) + aSeed.y * 30.0;
+          place += vec3(sin(t) * 0.9, sin(t * 1.7) * 0.35, cos(t * 0.8) * 0.9);
+          vec4 at = viewMatrix * vec4(place, 1.0);
+          float blink = smoothstep(0.35, 1.0, sin(uTime * (0.9 + aSeed.x) + aSeed.y * 50.0));
+          vLight = uDark * blink * smoothstep(0.8, 2.5, -at.z);
+          gl_PointSize = uScale * (0.05 + aSeed.y * 0.05) / -at.z * step(0.02, uDark);
+          gl_Position = projectionMatrix * at;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vLight;
+        void main() {
+          float soft = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0);
+          gl_FragColor = vec4(vec3(0.85, 1.0, 0.35) * (soft * soft + pow(soft, 8.0) * 2.0) * vLight, 1.0);
+          ${FINISH}
+        }
+      `,
+    }),
+  )
+  mesh.frustumCulled = false
+  mesh.renderOrder = 7
+  return mesh
 }

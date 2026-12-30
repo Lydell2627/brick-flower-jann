@@ -60,7 +60,7 @@ const hydrangea = stem(0.5, -3.5)
 const lily = stem(0.5, 0.5)
 const sprigs = [stem(1.5, 2.5), stem(-2.5, 1.5), stem(-1.5, -2.5), stem(2.5, -1.5)] as const
 
-export default defineFlower({ id: 'grand-bouquet', name: 'Grand bouquet', level: 15 }, [
+export default defineFlower({ id: 'grand-bouquet', name: 'Grand bouquet', bed: 15 }, [
   {
     title: 'Foot of the vase',
     bag: 'Vase',

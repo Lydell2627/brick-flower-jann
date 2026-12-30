@@ -43,7 +43,7 @@ const tip = level(PLATE)
 const green = { partType: 'stemRod', color: 'pine' } as const
 const leaf = { partType: 'leaf', color: 'sage' } as const
 
-export default defineFlower({ id: 'snapdragon', name: 'Snapdragon', level: 7 }, [
+export default defineFlower({ id: 'snapdragon', name: 'Snapdragon', bed: 7 }, [
   {
     title: 'Pot',
     bag: 'Pot and stem',

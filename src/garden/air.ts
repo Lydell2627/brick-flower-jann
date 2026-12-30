@@ -69,6 +69,18 @@ export const air = {
   uEarthColor: { value: new Color('#7d8a4a').multiplyScalar(0.6) },
   uHaze: { value: new Color('#cbd3c3') },
   uHazeSun: { value: new Color('#ffd995').multiplyScalar(1.2) },
+  /** Sky a little above the horizon, and overhead, with a warm band low down. */
+  uSkyLow: { value: new Color(0.4, 0.62, 0.78) },
+  uSkyHigh: { value: new Color(0.11, 0.31, 0.55) },
+  uBand: { value: new Color(1, 0.74, 0.46) },
+  /** Strength of the sun's disc; of its rays; of colour itself; of the dark; of the lamps in it. */
+  uDisc: { value: 1 },
+  uSunny: { value: 1 },
+  uColour: { value: 1 },
+  uDark: { value: 0 },
+  uLamps: { value: 0 },
+  /** How much of the trees' shade is there, as they grow. */
+  uWood: { value: 1 },
   /** Rises for a moment when a flower is planted. */
   uGlow: { value: 0 },
   /** A ring running out through the grass: x, z, radius, strength. */
@@ -85,6 +97,15 @@ const SHARED = /* glsl */ `
   uniform vec3 uHaze;
   uniform vec3 uHazeSun;
   uniform float uGlow;
+  uniform vec3 uSkyLow;
+  uniform vec3 uSkyHigh;
+  uniform vec3 uBand;
+  uniform float uDisc;
+  uniform float uSunny;
+  uniform float uColour;
+  uniform float uDark;
+  uniform float uLamps;
+  uniform float uWood;
   uniform vec4 uRipple;
   uniform sampler2D uClouds;
 `
@@ -155,11 +176,18 @@ const FRAGMENT = /* glsl */ `
     float cloud = texture2D(uClouds, vPlace.xz * 0.012 + uTime * 0.0035).b;
     float spots = texture2D(uClouds, vPlace.xz * 0.115 + vec2(sin(uTime * 0.35), cos(uTime * 0.28)) * 0.012).a;
     float sunlit = mix(0.62, 1.12, smoothstep(0.3, 0.62, cloud));
-    sunlit *= mix(1.0, 0.1 + 1.15 * smoothstep(0.56, 0.74, spots), vShade);
+    sunlit *= mix(1.0, 0.1 + 1.15 * smoothstep(0.56, 0.74, spots), vShade * uWood);
     float front = max(dot(facing, uSun) * 0.62 + 0.38, 0.0);
     float behind = pow(max(dot(-toEye, uSun), 0.0), 2.5) * vThrough;
     vec3 ambient = mix(uEarthColor, uSkyColor, facing.y * 0.5 + 0.5);
     vec3 color = tone * (ambient + uSunColor * (front * front + behind) * sunlit * (1.0 + uGlow * 0.32));
+    // Lamps throw warm pools along the path.
+    float off = vPlace.x - (1.5 * sin(vPlace.z * 0.23 + 0.9) + 0.45 * sin(vPlace.z * 0.57));
+    float pools = 0.55 + 0.45 * sin(vPlace.z * 2.9);
+    color += tone * vec3(1.35, 0.66, 0.22) * uLamps * pools * exp(-off * off * 0.16) * exp(-max(vPlace.y, 0.0) * 0.45) * smoothstep(-19.0, -13.0, vPlace.z);
+    #ifndef KEEPS_COLOUR
+      color = mix(vec3(dot(color, vec3(0.32, 0.55, 0.13))), color, uColour);
+    #endif
     color = throughAir(color, vPlace, toEye);
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
@@ -172,18 +200,22 @@ interface Natural {
   head?: string
   /** Sets vPlace, vFacing and vTone; may set vThrough. */
   body: string
+  /** Extra declarations for the fragment shader. */
+  fragmentHead?: string
   /** Fragment code that may change `tone` or `facing`, using vPlace. */
   tone?: string
   twoSided?: boolean
+  /** Stays bright while the rest of the garden is grey. */
+  vivid?: boolean
   uniforms?: Record<string, IUniform>
 }
 
 /** A matt, sunlit surface out in the garden air. */
-export function natural({ head = '', body, tone = '', twoSided = false, uniforms = {} }: Natural): ShaderMaterial {
+export function natural({ head = '', body, tone = '', twoSided = false, vivid = false, fragmentHead = '', uniforms = {} }: Natural): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: { ...air, ...uniforms },
     side: twoSided ? DoubleSide : FrontSide,
-    defines: twoSided ? { TWO_SIDED: '' } : {},
+    defines: { ...(twoSided && { TWO_SIDED: '' }), ...(vivid && { KEEPS_COLOUR: '' }) },
     vertexShader: /* glsl */ `
       ${SHARED}
       ${VERTEX_TOOLS}
@@ -195,7 +227,7 @@ export function natural({ head = '', body, tone = '', twoSided = false, uniforms
         gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
       }
     `,
-    fragmentShader: `${SHARED}${HAZE}${FRAGMENT.replace('TONE', tone)}`,
+    fragmentShader: `${SHARED}${HAZE}${fragmentHead}${FRAGMENT.replace('TONE', tone)}`,
   })
 }
 

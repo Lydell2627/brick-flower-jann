@@ -13,8 +13,8 @@ import { isPetal } from '../models/bloom'
 import { seeded } from '../models/pile'
 import type { FlowerModel } from '../models/types'
 import { natural } from './air'
-import { between, fromPath, ground, mix, shade, type Bed } from './land'
-import { instanced } from './scenery'
+import { between, fromPath, ground, mix, onSpot, shade, SPOT_NAMES, type Bed } from './land'
+import { instanced } from './nature'
 
 /*
  * The real flowers that come up round each brick one: soft, matt and slightly different
@@ -332,7 +332,7 @@ export function patch(flower: FlowerModel, bed: Bed, count: number): Patch {
       const angle = random() * Math.PI * 2
       const x = bed.x + Math.cos(angle) * far
       const z = bed.z + Math.sin(angle) * far
-      if (fromPath(x, z) < 0.72 + random() * 0.4) continue
+      if (fromPath(x, z) < 0.72 + random() * 0.4 || SPOT_NAMES.some((name) => onSpot(name, x, z))) continue
       const height = mix(wild.height[0], wild.height[1], random()) * mix(1.05, 0.72, between(far / bed.radius, 0.55, 1.1))
       const y = ground(x, z)
       places.push(x, y - 0.02, z, height)
@@ -360,6 +360,7 @@ export function patch(flower: FlowerModel, bed: Bed, count: number): Patch {
       geometry,
       natural({
         twoSided: true,
+        vivid: true,
         uniforms: { uAge: age, uHeart: { value: new Color(wild.heart) } },
         head: /* glsl */ `
           attribute vec3 aShut;

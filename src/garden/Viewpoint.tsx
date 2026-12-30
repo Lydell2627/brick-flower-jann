@@ -2,12 +2,13 @@ import { CameraControls, CameraControlsImpl } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
-import { FLOWERS } from '../models'
+import { modelOf } from '../models'
 import type { FlowerModel } from '../models/types'
 import { reducedMotion } from '../motion'
 import { useGardenStore } from '../state/gardenStore'
-import { ground, pathX } from './land'
-import { bedOf, heightOf, PLANTING_TIMES } from './Planting'
+import type { Sight } from '../state/gardenStore'
+import { ground, pathX, STONE } from './land'
+import { heightOf, placeOf, PLANTING_TIMES } from './Planting'
 import { tick } from './tick'
 
 const { ACTION } = CameraControlsImpl
@@ -19,15 +20,33 @@ const HOME: View = [new Vector3(0.5, 2.35, 12.4), new Vector3(0.15, 1.25, -2.5)]
 /** Closer in and looking a little down, so flowers and not sky fill a tall screen. */
 const HOME_TALL: View = [new Vector3(0.7, 3.1, 10.6), new Vector3(0.1, 0.75, -1.5)]
 
-/** Stands on the path side of a flower, `away` metres off and `up` above its foot. */
-function facing(flower: FlowerModel, away: number, up: number, at: number): View {
-  const { x, z } = bedOf(flower)
+/** Stands on the path side of something built. `away` and `up` are for a flower; bigger things get more room. */
+function facing(model: FlowerModel, away: number, up: number, at: number): View {
+  const { x, z } = placeOf(model)
+  const tall = heightOf(model)
+  const room = Math.max(1, tall / 1.55)
   const foot = ground(x, z)
-  const side = Math.sign(pathX(z) - x) * 0.55
+  const side = Math.abs(pathX(z) - x) < 0.3 ? 0.2 : Math.sign(pathX(z) - x) * 0.55
   const length = Math.hypot(side, 1)
-  const eye = new Vector3(x + (side / length) * away, 0, z + (1 / length) * away)
-  eye.y = Math.max(foot + up, ground(eye.x, eye.z) + 0.45)
-  return [eye, new Vector3(x, foot + heightOf(flower) * at, z)]
+  const eye = new Vector3(x + (side / length) * away * room, 0, z + (1 / length) * away * room)
+  eye.y = Math.max(foot + up * Math.sqrt(room), ground(eye.x, eye.z) + 0.45)
+  return [eye, new Vector3(x, foot + tall * at, z)]
+}
+
+/** Where to stand to see a part of the garden coming back. */
+const SIGHTS: Record<Sight, (tall: boolean) => View> = {
+  stone: (tall) => {
+    const foot = ground(STONE.x, STONE.z)
+    const away = tall ? 2.1 : 1.75
+    return [new Vector3(STONE.x - 0.75 * away * 0.55, foot + 0.85, STONE.z + away), new Vector3(STONE.x - 0.05, foot + 0.42, STONE.z)]
+  },
+  path: (tall) => [new Vector3(1.6, tall ? 5.4 : 4.3, 14.2), new Vector3(0.1, 0, 1.5)],
+  sun: (tall) => (tall ? HOME_TALL : HOME),
+  orchard: (tall) => [new Vector3(0.4, tall ? 3 : 2.6, 9), new Vector3(-1.2, 3, -14)],
+  oak: () => [new Vector3(0.4, 2.2, -3), new Vector3(5.4, 4.2, -15)],
+  hive: (tall) => (tall ? HOME_TALL : HOME),
+  lamps: (tall) => [new Vector3(0.9, tall ? 3.6 : 2.9, 12.9), new Vector3(0.1, 0.4, -1)],
+  arch: () => [new Vector3(0.6, 1.9, -7.5), new Vector3(0, 1.4, -15)],
 }
 
 /** Slow enough to feel like a held breath; quick again as soon as a hand is on it. */
@@ -43,7 +62,7 @@ export function Viewpoint() {
   const time = useRef(0)
   const touched = useRef(-100)
   const pulledBack = useRef(arriving === null)
-  const flowerOf = (id: string | null) => FLOWERS.find((flower) => flower.id === id)
+  const sight = useGardenStore((state) => state.sight)
 
   // A tall phone screen sees less from side to side, so it gets a wider lens.
   const tall = width / height < 0.8
@@ -61,17 +80,27 @@ export function Viewpoint() {
   }
 
   useEffect(() => {
-    const flower = flowerOf(arriving)
+    const flower = arriving === 'pip' ? undefined : modelOf(arriving)
+    if (arriving === 'pip') return go(SIGHTS.stone(tall), 0)
     if (flower) go(facing(flower, tall ? 4.1 : 4.4, 0.7, 0.9), 0)
     else go([home[0].clone().add(new Vector3(0, 1.1, 2.4)), home[1]], 0)
     if (!flower) go(home, 2.4)
   }, [])
 
+  // The story can ask everyone to look at something, then lets go of the view again.
+  const looked = useRef<Sight | null>(null)
+  useEffect(() => {
+    if (sight === looked.current) return
+    looked.current = sight
+    if (sight) go(SIGHTS[sight](tall), 1.5)
+    else if (!arriving) go(home, 1.6)
+  }, [sight])
+
   const seen = useRef<string | null>(null)
   useEffect(() => {
     if (closeUp === seen.current) return
     seen.current = closeUp
-    const flower = flowerOf(closeUp)
+    const flower = modelOf(closeUp)
     go(flower ? facing(flower, tall ? 3.6 : 3.2, 1.25, 0.62) : home, flower ? 0.8 : 1.1)
   }, [closeUp])
 
@@ -81,7 +110,7 @@ export function Viewpoint() {
     const t = time.current
     if (!pulledBack.current && t > PLANTING_TIMES.LAND + 0.5) {
       pulledBack.current = true
-      const flower = flowerOf(arriving)
+      const flower = arriving === 'pip' ? undefined : modelOf(arriving)
       if (flower) go(facing(flower, tall ? 5.4 : 5.2, 2.35, 0.36), GLIDE)
     }
     // The view breathes a little while nobody is steering.

@@ -16,18 +16,30 @@ export function placedPieces(model: FlowerModel, placed: readonly string[]): Pie
 /** Pieces of this step still to place, whether or not they can go on yet. */
 function stepRemainder(model: FlowerModel, placed: readonly string[]): PieceData[] {
   const step = currentStep(model, placed)
-  const done = new Set(placed)
-  return model.pieces.filter((piece) => piece.step === step && !done.has(piece.id))
+  return piecesLeft(model, placed, { first: step, last: step })
 }
 
-/** Where a block can go right now: any spot in this step that has something to hold on to. */
-export function openSpots(model: FlowerModel, placed: readonly string[], number: number): PieceData[] {
+/** Pieces of the current bag still to place, for building without steps. */
+function bagRemainder(model: FlowerModel, placed: readonly string[]): PieceData[] {
+  const bag = currentBag(model, placed)
+  return bag ? piecesLeft(model, placed, bag) : []
+}
+
+/**
+ * Where a block belongs right now: any spot in this step, or with `loose` in the whole
+ * bag, that has something to hold on to.
+ */
+export function openSpots(
+  model: FlowerModel,
+  placed: readonly string[],
+  number: number,
+  loose = false,
+): PieceData[] {
   const block = blocksOf(model)[number - 1]
   if (!block) return []
   const built = placedPieces(model, placed)
-  return stepRemainder(model, placed).filter(
-    (piece) => isBlock(piece, block) && isSupported(piece, built),
-  )
+  const wanted = loose ? bagRemainder(model, placed) : stepRemainder(model, placed)
+  return wanted.filter((piece) => isBlock(piece, block) && isSupported(piece, built))
 }
 
 export function isNeeded(model: FlowerModel, placed: readonly string[], number: number): boolean {
@@ -64,7 +76,8 @@ export function restore(model: FlowerModel, saved: unknown): string[] {
   const placed: string[] = []
   if (!Array.isArray(saved)) return placed
   for (const id of saved) {
-    const piece = stepRemainder(model, placed).find((p) => p.id === id)
+    // Some builds let a bag's blocks go on in any order.
+    const piece = bagRemainder(model, placed).find((p) => p.id === id)
     if (!piece || !isSupported(piece, placedPieces(model, placed))) break
     placed.push(piece.id)
   }

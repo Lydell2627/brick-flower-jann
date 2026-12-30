@@ -5,47 +5,60 @@ import { play } from '../audio/sounds'
 import { ghost } from '../materials/plastic'
 import { approach, stepBounds } from '../models/bounds'
 import { blocksOf, isBlock } from '../models/partsList'
+import { canTurn } from '../models/placing'
 import { partGeometry } from '../parts/catalog'
-import { useBuildStore, useFlower, useOpenSpots, useStep } from '../state/buildStore'
-import { aim, spotAt } from './aim'
+import type { PieceData } from '../models/types'
+import { useBuildStore, useFlower, usePlaces, useStep } from '../state/buildStore'
+import { rulesFor } from '../story/rules'
+import { aim, placeAt } from './aim'
 import { Piece } from './Piece'
 
 /** How far off its studs a block hovers while it is lined up but not yet let go. */
 export const HOVER = 0.7
 
-/** The block in hand, and the spots where it can go. */
+/** The block in hand, and whatever shows where it could go. */
 export function HeldBlock() {
+  const flower = useFlower()
   const held = useBuildStore((state) => state.held)
   const following = useBuildStore((state) => state.pointer !== null)
-  const spots = useOpenSpots()
+  const trying = useBuildStore((state) => state.trying)
+  const hint = useBuildStore((state) => state.hint)
+  const bounced = useBuildStore((state) => state.bounced)
+  const places = usePlaces()
   const get = useThree((state) => state.get)
 
   useEffect(() => {
-    aim.spotAt = (point) => {
+    aim.placeAt = (point) => {
       const { camera, size } = get()
-      return spotAt(point, spots, camera as PerspectiveCamera, size)
+      return placeAt(point, places, camera as PerspectiveCamera, size)
     }
-  }, [get, spots])
+  }, [get, places])
 
-  if (held === null) return null
+  const glowing = [
+    ...(rulesFor(flower).guided ? places.map(({ piece }) => piece) : []),
+    ...(trying ? [trying.piece] : []),
+    ...(hint ? [hint] : []),
+  ]
   return (
     <>
-      <Spots />
-      {following && <Follower key={held} number={held} />}
+      <Ghosts pieces={glowing} />
+      {trying && <Poised key={trying.piece.id} piece={trying.piece} />}
+      {held !== null && following && <Follower key={held} number={held} />}
+      {bounced && <Bounced key={bounced.key} piece={bounced.piece} />}
     </>
   )
 }
 
-function Spots() {
-  const spots = useOpenSpots()
+/** See-through blocks, breathing gently. */
+function Ghosts({ pieces }: { pieces: readonly PieceData[] }) {
   const invalidate = useThree((state) => state.invalidate)
-  const color = spots[0]?.color
+  const colors = [...new Set(pieces.map(({ color }) => color))]
   useFrame(({ clock }) => {
-    if (!color) return
-    ghost(color).opacity = 0.45 + 0.17 * Math.sin(clock.elapsedTime * 5)
+    if (colors.length === 0) return
+    for (const color of colors) ghost(color).opacity = 0.45 + 0.17 * Math.sin(clock.elapsedTime * 5)
     invalidate()
   })
-  return spots.map((piece) => (
+  return pieces.map((piece) => (
     <mesh
       key={piece.id}
       geometry={partGeometry(piece.partType)}
@@ -54,6 +67,51 @@ function Spots() {
       rotation={[...piece.rotation]}
     />
   ))
+}
+
+/** A block held just off a place that was tapped, until a second tap. */
+function Poised({ piece }: { piece: PieceData }) {
+  const position = useMemo(
+    () => new Vector3(...piece.position).addScaledVector(approach(piece), HOVER),
+    [piece],
+  )
+  return <Piece partType={piece.partType} color={piece.color} position={position} rotation={[...piece.rotation]} />
+}
+
+/** Seconds a wrong block sits there looking pleased with itself, and then takes to leave. */
+const SIT = 0.42
+const LEAVE = 0.55
+
+function Bounced({ piece }: { piece: PieceData }) {
+  const mesh = useRef<Mesh>(null)
+  const time = useRef(0)
+  const home = useMemo(() => new Vector3(...piece.position), [piece])
+  const away = useMemo(() => approach(piece), [piece])
+  useFrame(({ invalidate }, delta) => {
+    if (!mesh.current) return
+    time.current += Math.min(delta, 1 / 30)
+    const t = time.current
+    if (t > SIT + LEAVE) {
+      mesh.current.visible = false
+      return
+    }
+    const gone = Math.max(0, (t - SIT) / LEAVE)
+    const shiver = t < SIT ? Math.sin(t * 55) * 0.05 * (t / SIT) : 0
+    mesh.current.position.copy(home).addScaledVector(away, gone * 3.4 - gone * gone * 1.6)
+    mesh.current.position.x += shiver
+    mesh.current.rotation.set(piece.rotation[0] + gone * 2.4, piece.rotation[1], piece.rotation[2] + gone * 1.7)
+    mesh.current.scale.setScalar(1 - gone ** 3)
+    invalidate()
+  })
+  return (
+    <Piece
+      ref={mesh}
+      partType={piece.partType}
+      color={piece.color}
+      position={[...piece.position]}
+      rotation={[...piece.rotation]}
+    />
+  )
 }
 
 const raycaster = new Raycaster()
@@ -73,11 +131,16 @@ function Follower({ number }: { number: number }) {
   const started = useRef(false)
   const lastTarget = useRef<string | null>(null)
   const flower = useFlower()
-  const spots = useOpenSpots()
+  const places = usePlaces()
+  const turned = useBuildStore((state) => state.turned)
   const step = useStep()
   const block = blocksOf(flower)[number - 1]!
   // With nowhere to go it still needs a sensible way up: borrow one from the finished model.
-  const resting = spots[0] ?? flower.pieces.find((piece) => isBlock(piece, block))!
+  const resting = useMemo(() => {
+    if (places[0]) return places[0].piece
+    const like = flower.pieces.find((piece) => isBlock(piece, block))!
+    return canTurn(flower, number) ? { ...like, rotation: [0, turned ? Math.PI / 2 : 0, 0] as const } : like
+  }, [places, flower, block, number, turned])
   const focus = useMemo(() => stepBounds(flower, step).getCenter(new Vector3()), [flower, step])
   const middle = useMemo(() => {
     const geometry = partGeometry(block.partType)
@@ -88,7 +151,7 @@ function Follower({ number }: { number: number }) {
   useFrame(({ camera, size, invalidate }, delta) => {
     const { pointer } = useBuildStore.getState()
     if (!mesh.current || !pointer) return
-    const target = spotAt(pointer, spots, camera as PerspectiveCamera, size)
+    const target = placeAt(pointer, places, camera as PerspectiveCamera, size)?.piece
     turn.setFromEuler(euler.set(...(target ?? resting).rotation))
 
     if ((target?.id ?? null) !== lastTarget.current) {

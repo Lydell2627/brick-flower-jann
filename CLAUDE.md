@@ -1,6 +1,6 @@
 # Brick flower
 
-A browser-based 3D brick-building game. The player assembles brick flowers piece by piece, one per level.
+A browser-based 3D brick-building game with a story. A garden has forgotten everything but grass and stones. The player builds Pip, a small brick bee, who guides them through a journal of puzzles and damaged building pages to bring it all back. Written for one clever player: warm, funny and properly hard.
 
 ## Status
 
@@ -11,7 +11,8 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - [x] More flowers, from the owner's photo of a flower stall: moth orchid, pink daisy, red rose, cherry blossom, tulip trio. Nine levels now.
 - [x] Bags: each flower comes in numbered paper bags that are torn open and tipped into a pile to search through.
 - [x] The owner's two instruction booklets used in earnest: a palette taken from real brick colours, a book drawn like theirs, and six of their flowers as our own designs (poppy, lavender, snapdragon, aster, daisies, a vase bouquet). Fifteen levels now.
-- [x] The garden: every finished flower goes there by itself and hundreds of wild flowers open round it. Built; waiting for feedback, above all on speed on a real phone.
+- [x] The garden: every finished flower goes there by itself and hundreds of wild flowers open round it.
+- [x] The story, "The Garden That Forgot": eight chapters, seven puzzles, 21 builds. Nothing is there until it is earned. Built and played through by script; waiting for feedback, above all on difficulty and on speed on a real phone.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -25,19 +26,23 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 **Stack:** Next.js (App Router, Turbopack), React, TypeScript, Three.js via React Three Fiber, drei, zustand. No backend. Check version compatibility before installing anything.
 
 **Gameplay**
-- Levels (owner's request): one flower each, from 18 pieces up to 122. Finishing a level opens the next. Every level up to the furthest one started stays open, so new levels never lock anyone out.
+- Story (owner's request): nothing is prebuilt. The garden starts as grey grass and stones, and each solved puzzle or finished build brings one thing back: path, sun and colour, trees, oak and birds, hive and bees, lanterns and dusk, rose arch.
+- Pip, a brick bee built first, is the guide: warm, funny, never condescending. The absent gardener speaks only through handwritten notes. Facts in either voice must be true; the player will check.
+- Keep it hard. Puzzles must have exactly one answer (tests prove it) and never be solved by guessing. Hints are always there but cost petals.
+- Building is not shown: a block clicks on to any stud that fits, right or wrong. A wrong one jumps off again, Pip says something, and it counts as a slip. Only Pip's own build shows glowing places.
+- Pages of the journal hide things: `clear`, `faded` (no numbers or outlines), `mirrored`, `glimpse` (ink that vanishes), `photograph` (no steps, any order within a bag). See `src/story/types.ts`.
+- Petals: three per puzzle or build, fewer for slips and hints.
 - Guided build in order: base, stem, leaves, petals, flower centre.
 - It should feel like building a real set (owner's request, replacing the first tray design): separate blocks, dragged on one at a time, following a book.
 - Finding the blocks is part of the fun (owner's request, after two real instruction booklets). A flower comes in numbered bags, one per chunk of the build. Later bags stay sealed. Tearing one open tips its blocks into a jumbled, overlapping pile, some on their side or upside down.
-- Every kind of block has a number in the book. In the pile the number is hidden until the block is picked up, so blocks are found by shape and colour. Blocks can be pushed aside, and the pile shaken.
+- On `clear` pages every kind of block has a number. In the pile the number is hidden until the block is picked up, so blocks are found by shape and colour. Blocks can be pushed aside, and the pile shaken.
 - Tapping a block in the book makes one hop in the pile, or says which bag it is in. Blocks used in the current step are ticked off.
 - The book has a list of every bag's blocks, then one page per step. It looks like a real printed booklet (owner's request): grey pages, a white-framed parts box, a big white step number, inked drawings with a blue line round the new blocks, and a slider along the bottom to leaf through.
-- Dragging is the main way to build, on phones too. Tapping a block and then its spot also works. Open spots show as translucent, pulsing ghosts while a block is in hand.
+- Dragging is the main way to build, on phones too. Tapping a block and then its spot also works. A finger taps once to see a block held over a place and again to click it on; a mouse sees it on hover. R or the turn button turns long blocks.
 - Within a step, blocks can go on in any order that has something to hold on to. The piece snaps with a small bounce and a click sound.
-- A wrong piece shakes and goes back to where it lay in the pile.
 - Undo, restart, mute, progress bar, auto-save to localStorage.
 - On completion: petals bloom open, confetti, slow auto-rotate and "save picture". Then the flower lifts off for the garden by itself.
-- The garden (owner's request): a very natural, slightly old-fashioned meadow in low sun, with sun rays, mist, dew, butterflies, birdsong and drifting petals. A new flower floats down in a beam of light, the grass ripples outward, and hundreds of real-looking flowers of its kind open in a wave. Tapping a flower walks up to it. The level menu shows the garden as it was last left.
+- The garden (owner's request): a very natural, slightly old-fashioned meadow in low sun, with sun rays, mist, dew, butterflies, birdsong and drifting petals. A new flower floats down in a beam of light, the grass ripples outward, and hundreds of real-looking flowers of its kind open in a wave. Tapping a flower walks up to it. The garden is home: the game starts there and always comes back.
 
 **Camera**
 - Full 360-degree orbit with damping, scroll/pinch zoom with limits, reset view button.
@@ -60,14 +65,15 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 
 ## Code map
 
+- `src/story`: `chapters.ts` (the whole script, in order), `personal.ts` (name, secret message and letter, from environment variables), `rules.ts` (what each kind of page hides), `pipSays.ts`, `puzzles/*.ts` (pure rules and solvers), `story.test.ts`. `src/ui/Story.tsx` plays scenes; `src/ui/puzzles` has one board per puzzle; `src/ui/Journal.tsx` is the contents page.
 - `src/app`: Next.js shell (layout, page, global CSS). `src/Game.tsx` is the game's root and loads in the browser only.
 - `src/parts`: `sweep.ts` (profile swept round an outline: bricks, rounds, rods, domes), `blade.ts` (petals and leaves), `geometry.ts` (each part), `catalog.ts` (part registry with studs and footprints, plus the shared geometry cache).
 - `src/materials`: named palette, and one shared material per colour.
-- `src/models`: `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `flowers/*.ts` (auto-registered), `joints.ts` (what grips what), `pile.ts` (how a bag's blocks land), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
+- `src/models`: `flowers/*.ts` and `things/*.ts` (both auto-registered), `placing.ts` (every place a block could click on, right or wrong), `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `joints.ts` (what grips what), `pile.ts` (how a bag's blocks land), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
 - `src/scene`: canvas, lighting, camera rig, framing, built pieces, `HeldBlock.tsx` (block in hand and ghosts), `aim.ts` (which spot a screen point hits), `photos.ts` (pictures for the tray, book and levels), `picture.ts` (saving a picture), `Confetti.tsx`.
-- `src/garden`: the garden, a second canvas loaded on first visit. `land.ts` (shape of the ground, path, beds, trees, sun direction), `air.ts` (one lighting, wind and haze model shared by every natural surface), `scenery.ts` (sky, hills, grass, trees, stones, arch), `wild.ts` (wild flowers and how they grow), `brickFlower.ts` (builds as single meshes, with dew), `weather.ts` (rays, mist, sparkles, pollen, petals), `butterflies.ts`, `Planting.tsx` (the arrival), `Viewpoint.tsx` (camera), `Garden.tsx`.
+- `src/garden`: the garden, a second canvas loaded on first visit. `land.ts` (shape of the ground, path, beds, places for built things, trees, sun direction), `air.ts` (one lighting, wind and haze model shared by every natural surface), `growth.ts` and `Memory.tsx` (which parts have come back, and how far), `mood.ts` (grey, golden, dusk), `nature.ts` (sky, hills, grass, trees, stones, climber), `effects.ts` (rays, mist, sparkles, birds, bees, lanterns, fireflies), `wild.ts` (wild flowers), `brickFlower.ts` (builds as single meshes, with dew), `Pip.tsx`, `butterflies.ts`, `Planting.tsx` (arrivals), `Viewpoint.tsx` (camera), `Garden.tsx`.
 - `src/audio`: `sounds.ts` (every sound, made from oscillators and noise), `ambience.ts` (breeze and birds).
-- `src/state`: zustand stores: `buildStore` (levels and builds, saved to localStorage), `bookStore`, `viewStore`, `soundStore`, `gardenStore`. `src/ui`: DOM controls: `Tray.tsx` switches between `SealedBag`, `Pile` and `Finish`.
+- `src/state`: zustand stores: `storyStore` (what is done, petals, half-solved puzzles), `buildStore` (builds and slips), both saved to localStorage, `bookStore`, `viewStore`, `soundStore`, `gardenStore`. `src/ui`: DOM controls: `Tray.tsx` switches between `SealedBag`, `Pile` and `Finish`.
 
 ## Things to know
 
@@ -82,14 +88,16 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - React Three Fiber's peer range caps React below 19.4. Versions are pinned exactly.
 - drei's `Html` dropped its first label here. Prefer plain DOM positioned from `useFrame`.
 - The canvas is transparent over the page, so `picture.ts` paints the white backdrop itself.
-- Add `?levels=all` to the address to open every level for checking. For the garden: `?screen=garden` starts there, `garden=all` plants everything, and `step=0.5` lets slow test browsers keep up with the animation.
+- For checking, add to the address: `?chapter=5` jumps there with everything before it done (nothing is saved to the real story), `?story=all` finishes it, `ghosts=on` shows where every block goes, `step=0.5` lets slow test browsers keep up with the animation.
+- To add something to build: a file in `flowers/` (with the next `bed`) or `things/` (with a place in `SPOTS`), and a `build(...)` line in `chapters.ts`. Forgotten ones turn up in an extra last chapter.
+- To bring something back with the story: add it to `FEATURES` in `growth.ts`, give its material a `uRise` from `growth`, and list it in `Scenery.tsx`.
+- Never name two files alike but for capitals (`Weather.tsx`, `weather.ts`): on Mac and Windows disks the wrong one gets loaded.
 - A new flower needs nothing extra for the garden: its bed comes from `beds()`, and `wildFor()` grows it a wild cousin in its own petal colours. Add an entry to `WILD` for a truer likeness.
-- Garden budget: about 0.7 million triangles and 50 draws a frame on a phone with everything planted. Everything that repeats is instanced and moved in shaders. `Pace` lowers sharpness, then grass and wild flowers, if frames come slowly. It has never been timed on a real phone.
+- Garden budget: about 0.8 million triangles and 65 draws a frame on a phone with everything planted. Everything that repeats is instanced and moved in shaders. `Pace` lowers sharpness, then grass and wild flowers, if frames come slowly. It has never been timed on a real phone.
 - Everything in the garden is seeded, so it grows the same way every visit.
-- The menu's garden picture must be taken before leaving (`keepPicture`), while the scene still exists.
 - With reduced motion, CSS animations never run: an element that an animation should hide must be hidden to begin with.
 - A round 4x4 part cannot sit straight on a square plate: its wall hits the corner studs. Put a jumper plate under it.
-- Levels must have strictly more pieces than the one before. To slot a flower in, renumber `level` in the later files; saves are kept by flower id, so nobody loses a build.
+- Saves are kept by model id, and every piece by its step and place in it, so changing a model's steps can cut an unfinished build short.
 - Anything `jointed` (petals, bells, florets) plugs its ball into the side of any round part and moves in the bloom. New shapes are one entry in `catalog.ts`: `BladeShape` in `blade.ts` lists what can vary (`midPitch` for cupped or curled petals, `lobes` for a notched tip).
 - For several flowers in one model, build each head with `ring()` and shift it with `moved()`, on a stud of the soil. A leaf directly under a hub hits it: leave a rod between.
 - The tray's background is 99% opaque on purpose. Behind a solid one, headless Chromium left out a strip of canvas at the top of the screen.

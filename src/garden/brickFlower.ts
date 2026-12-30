@@ -16,8 +16,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { PALETTE } from '../materials/palette'
 import { placementMatrix } from '../models/bounds'
 import { seeded } from '../models/pile'
-import type { FlowerModel } from '../models/types'
-import { simplePartGeometry } from '../parts/catalog'
+import type { FlowerModel, PieceData } from '../models/types'
+import { glintGeometry, partDefinition, simplePartGeometry } from '../parts/catalog'
 import { air, inTheAir, SKY_TOOLS } from './air'
 
 /** Metres per stud: the tallest builds stand a little higher than a person. */
@@ -27,34 +27,46 @@ export const STUD = 0.1
 let glossy: MeshStandardMaterial | undefined
 
 /** Share of the usual curve steps, for looking at closely and from across the garden. */
-const NEAR = 0.42
+export const NEAR = 0.42
 const FAR = 0.2
 /** Distance in metres at which one takes over from the other. */
 const FAR_FROM = 6.5
 
-/** A whole build as one mesh. */
-function whole(model: FlowerModel, detail: number): Mesh<BufferGeometry, MeshStandardMaterial> {
-  const shapes = new Map(
-    [...new Set(model.pieces.map(({ partType }) => partType))].map((type) => [type, simplePartGeometry(type, detail)]),
+function painted(geometry: BufferGeometry, { r, g, b }: Color): BufferGeometry {
+  const { count } = geometry.attributes.position!
+  return geometry.setAttribute(
+    'color',
+    new Float32BufferAttribute(Array.from({ length: count }, () => [r, g, b]).flat(), 3),
   )
-  const parts = model.pieces.map((piece) => {
-    const geometry = shapes.get(piece.partType)!.clone().applyMatrix4(placementMatrix(piece))
-    const { r, g, b } = new Color(PALETTE[piece.color])
-    const { count } = geometry.attributes.position!
-    geometry.setAttribute('color', new Float32BufferAttribute(Array.from({ length: count }, () => [r, g, b]).flat(), 3))
-    return geometry
+}
+
+/** Several pieces as one mesh, scaled to `stud` metres. */
+export function whole(pieces: readonly PieceData[], detail: number, stud = STUD): Mesh<BufferGeometry, MeshStandardMaterial> {
+  const shapes = new Map(
+    [...new Set(pieces.map(({ partType }) => partType))].map((type) => [type, simplePartGeometry(type, detail)]),
+  )
+  const parts = pieces.map((piece) => {
+    const placed = placementMatrix(piece)
+    const geometry = painted(shapes.get(piece.partType)!.clone().applyMatrix4(placed), new Color(PALETTE[piece.color]))
+    const { glint } = partDefinition(piece.partType)
+    if (!glint) return geometry
+    const { radius, at } = glint
+    const light = glintGeometry().clone().scale(radius, radius, radius).translate(...at).applyMatrix4(placed)
+    light.deleteAttribute('uv')
+    // Brighter than white, so it still shines in the grey.
+    return mergeGeometries([geometry, painted(light, new Color(2.4, 2.4, 2.4))])
   })
-  const geometry = mergeGeometries(parts).scale(STUD, STUD, STUD)
-  glossy ??= inTheAir(new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, envMapIntensity: 1 }))
+  const geometry = mergeGeometries(parts).scale(stud, stud, stud)
+  glossy ??= inTheAir(new MeshStandardMaterial({ vertexColors: true, roughness: 0.44, envMapIntensity: 0.9 }))
   return new Mesh(geometry, glossy)
 }
 
 /** A build standing in the garden: finer, and beaded with dew, for anyone who comes close. */
-export function brickFlower(model: FlowerModel, drops: number): LOD {
-  const near = whole(model, NEAR)
+export function brickFlower(model: FlowerModel, drops: number, stud = STUD): LOD {
+  const near = whole(model.pieces, NEAR, stud)
   const flower = new LOD()
   flower.addLevel(new Group().add(near, dew(near, drops, model.id)), 0)
-  flower.addLevel(whole(model, FAR), FAR_FROM)
+  flower.addLevel(whole(model.pieces, FAR, stud), FAR_FROM)
   return flower
 }
 

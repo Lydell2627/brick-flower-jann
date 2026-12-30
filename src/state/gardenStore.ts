@@ -1,62 +1,67 @@
 import { create } from 'zustand'
-import { FLOWERS } from '../models'
+import type { Feature } from '../garden/growth'
+import { MODELS } from '../models'
 import type { FlowerModel } from '../models/types'
-import { useBuildStore } from './buildStore'
+import { useStoryStore } from './storyStore'
 import { useViewStore } from './viewStore'
 
 const PICTURE = 'brick-flower:garden'
 
-function lastPicture(): string | null {
-  try {
-    return localStorage.getItem(PICTURE)
-  } catch {
-    return null
-  }
-}
+/** Somewhere the camera can be asked to look, besides at something built. */
+export type Sight = Feature | 'stone'
 
 interface GardenState {
-  /** Flower being planted on this visit, if any. */
+  /** What is being brought into the garden on this visit, if anything. */
   arriving: string | null
-  /** The new flower is down and its meadow is out. */
+  /** It has touched down. */
+  landed: boolean
+  /** Nothing is arriving or coming back, so the story may go on. */
   settled: boolean
-  /** Flower the visitor is looking at up close. */
+  /** Something built that the visitor is looking at up close. */
   closeUp: string | null
-  /** How the garden looked on the last visit, for the level menu. */
-  picture: string | null
-  /** Goes to the garden, bringing a new flower along or just to look. */
+  /** Where the story wants everyone to look. */
+  sight: Sight | null
+  /** Counts Pip's lines; zero while Pip has nothing to say. */
+  talking: number
+  /** Goes to the garden, bringing something along or just to look. */
   visit: (arriving?: string) => void
+  land: () => void
   settle: () => void
+  /** Shows a part of the garden coming back. */
+  reveal: (feature: Feature) => void
   lookAt: (id: string | null) => void
-  keepPicture: (picture: string) => void
+  look: (sight: Sight | null) => void
+  talk: (talking: boolean) => void
 }
 
 export const useGardenStore = create<GardenState>()((set) => ({
   arriving: null,
+  landed: true,
   settled: true,
   closeUp: null,
-  picture: lastPicture(),
+  sight: null,
+  talking: 0,
   visit: (arriving) => {
-    set({ arriving: arriving ?? null, settled: arriving === undefined, closeUp: null })
+    set({ arriving: arriving ?? null, landed: !arriving, settled: !arriving, closeUp: null, sight: null, talking: 0 })
     useViewStore.getState().showScreen('garden')
   },
-  settle: () => set({ settled: true }),
+  land: () => set({ landed: true }),
+  settle: () => set({ settled: true, sight: null }),
+  reveal: (sight) => set({ settled: false, sight, closeUp: null }),
   lookAt: (closeUp) => set({ closeUp }),
-  keepPicture: (picture) => {
-    set({ picture })
-    try {
-      localStorage.setItem(PICTURE, picture)
-    } catch {
-      // A full or blocked store only costs the picture.
-    }
-  },
+  look: (sight) => set({ sight }),
+  talk: (talking) => set((state) => ({ talking: talking ? state.talking + 1 : 0 })),
 }))
 
-/** Shows every flower planted, for checking them: add `?garden=all` to the address. */
-const ALL_PLANTED = new URLSearchParams(window.location.search).get('garden') === 'all'
+/** Everything built that stands in the garden. Pip gets about without help. */
+export const plantedModels = (done: Readonly<Record<string, number>>): FlowerModel[] =>
+  MODELS.filter(({ id }) => id !== 'pip' && done[`build:${id}`])
 
-/** The flowers in the garden: everything finished at least once. */
-export function plantedFlowers(finished: readonly string[]): FlowerModel[] {
-  return FLOWERS.filter(({ id }) => ALL_PLANTED || finished.includes(id))
+export const usePlantedCount = () => useStoryStore((state) => plantedModels(state.done).length)
+
+/** The picture the older level menu kept is no use any more. */
+try {
+  localStorage.removeItem(PICTURE)
+} catch {
+  // Nothing to clear.
 }
-
-export const usePlanted = () => plantedFlowers(useBuildStore((state) => state.finished))

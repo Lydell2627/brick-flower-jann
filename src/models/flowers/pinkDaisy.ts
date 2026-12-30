@@ -26,7 +26,7 @@ const petals = all(
 )
 const seedPieces = all({ partType: 'roundPlate1x1', color: 'tangerine' }, rim(seeds))
 
-export default defineFlower({ id: 'pink-daisy', name: 'Pink daisy', level: 5 }, [
+export default defineFlower({ id: 'pink-daisy', name: 'Pink daisy', bed: 5 }, [
   {
     title: 'Pot',
     bag: 'Pot',

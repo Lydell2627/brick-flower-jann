@@ -38,7 +38,7 @@ const low = daisy(1, -2.5, 1.5, 215)
 const mid = daisy(2, 3.5, 0.5, 325)
 const tall = daisy(3, 0.5, -1.5, 100)
 
-export default defineFlower({ id: 'white-daisies', name: 'White daisies', level: 11 }, [
+export default defineFlower({ id: 'white-daisies', name: 'White daisies', bed: 11 }, [
   { title: 'Base', bag: 'Trough', pieces: all({ partType: 'plate4x4', color: 'clay' }, troughPlates(base)) },
   {
     title: 'Trough',

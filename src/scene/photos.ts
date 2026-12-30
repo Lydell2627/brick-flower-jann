@@ -22,12 +22,14 @@ import {
   type Material,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { faded, plastic, printed } from '../materials/plastic'
+import { faded, GLINT, plastic, printed } from '../materials/plastic'
+import { modelOf } from '../models'
+import { isPetal } from '../models/bloom'
 import { boundsOf, pieceBounds, stepBounds } from '../models/bounds'
 import { blockOf, type Block } from '../models/partsList'
 import type { Loose } from '../models/pile'
 import type { Bag, FlowerModel, PieceData } from '../models/types'
-import { partDefinition, partGeometry, type PartType } from '../parts/catalog'
+import { glintGeometry, partDefinition, partGeometry, type PartType } from '../parts/catalog'
 
 /*
  * Pictures for the book and the tray, rendered from the same parts as the game.
@@ -57,13 +59,15 @@ interface Shot {
   /** Space around the subject, as a multiple of its size on the picture. */
   zoomOut: number
   size: number
+  /** Seen from behind. */
+  back?: boolean
 }
 
-function photograph({ meshes, bounds, outline, zoomOut, size }: Shot) {
+function photograph({ meshes, bounds, outline, zoomOut, size, back = false }: Shot) {
   const { renderer, scene, camera } = openStudio()
   const center = bounds.getCenter(new Vector3())
   camera.position
-    .setFromSphericalCoords(60, MathUtils.degToRad(55), MathUtils.degToRad(25))
+    .setFromSphericalCoords(60, MathUtils.degToRad(55), MathUtils.degToRad(back ? 205 : 25))
     .add(center)
   camera.lookAt(center)
   camera.updateMatrixWorld()
@@ -101,6 +105,13 @@ function meshOf(piece: PieceData, material: Material) {
   const mesh = new Mesh(partGeometry(piece.partType), material)
   mesh.position.set(...piece.position)
   mesh.rotation.set(...piece.rotation)
+  const { glint } = partDefinition(piece.partType)
+  if (glint && material !== inMask && material !== outOfMask) {
+    const light = new Mesh(glintGeometry(), GLINT)
+    light.position.set(...glint.at)
+    light.scale.setScalar(glint.radius)
+    mesh.add(light)
+  }
   return mesh
 }
 
@@ -233,6 +244,45 @@ export function loosePhoto(loose: Loose): LoosePhoto {
   return photo
 }
 
+const realPhotos = new Map<string, string>()
+
+/** A photograph of the real thing as it stands once a bag is used up. */
+export function realPhoto(model: FlowerModel, bag: Bag, back: boolean): string {
+  const key = `${model.id} ${bag.number} ${back}`
+  let src = realPhotos.get(key)
+  if (!src) {
+    const shown = model.pieces.filter(({ step }) => step <= bag.last)
+    // Close on what is new, with enough of the rest to see where it goes.
+    const news = boundsOf(shown.filter(({ step }) => step >= bag.first))
+    news.min.y = Math.max(0, news.min.y - 1.5)
+    src = photograph({
+      meshes: shown.map((piece) => meshOf(piece, plastic(piece.color))),
+      bounds: news,
+      zoomOut: 1.12,
+      size: 640,
+      back,
+    }).canvas.toDataURL()
+    realPhotos.set(key, src)
+  }
+  return src
+}
+
+let pip: string | undefined
+
+/** Pip's face, for buttons and speech. */
+export function pipPhoto(): string {
+  if (!pip) {
+    const pieces = modelOf('pip')!.pieces.filter(({ partType }) => partType !== 'wing')
+    const head = boundsOf(pieces.filter(({ step }) => step > 1))
+    // From straight ahead and a little above, unlike everything else.
+    const meshes = pieces.map((piece) => meshOf(piece, plastic(piece.color)))
+    const face = new Object3D().add(...meshes)
+    face.rotation.set(-MathUtils.degToRad(17), MathUtils.degToRad(25), 0, 'YXZ')
+    pip = photograph({ meshes: [face], bounds: head, zoomOut: 0.92, size: 176 }).canvas.toDataURL()
+  }
+  return pip
+}
+
 const finishedPhotos = new WeakMap<FlowerModel, string>()
 
 /** The finished flower in real, glossy plastic. */
@@ -242,6 +292,22 @@ export function flowerPhoto(model: FlowerModel): string {
     const meshes = model.pieces.map((piece) => meshOf(piece, plastic(piece.color)))
     src = photograph({ meshes, bounds: boundsOf(model.pieces), zoomOut: 1.02, size: 640 }).canvas.toDataURL()
     finishedPhotos.set(model, src)
+  }
+  return src
+}
+
+const bloomPhotos = new WeakMap<FlowerModel, string>()
+
+/** Only the bloom, close up, for flowers used as letters. Things without petals are shown whole. */
+export function bloomPhoto(model: FlowerModel): string {
+  let src = bloomPhotos.get(model)
+  if (!src) {
+    const petals = model.pieces.filter(isPetal)
+    const low = petals.length > 0 ? Math.min(...petals.map(({ position }) => position[1])) - 1 : 0
+    const shown = model.pieces.filter(({ position }) => position[1] >= low)
+    const meshes = shown.map((piece) => meshOf(piece, plastic(piece.color)))
+    src = photograph({ meshes, bounds: boundsOf(shown), zoomOut: 0.88, size: 192 }).canvas.toDataURL()
+    bloomPhotos.set(model, src)
   }
   return src
 }
@@ -312,14 +378,21 @@ function tagPoint(piece: PieceData, mesh: Mesh, all: Mesh[], camera: Orthographi
 
 const stepPhotos = new Map<string, StepPhoto>()
 
+interface PageLook {
+  /** Seen from behind. */
+  back?: boolean
+  /** Leaves out the line round new blocks. */
+  plain?: boolean
+}
+
 /** The build at the end of a step, with that step's blocks outlined. Past the last step, all of it. */
-export function stepPhoto(model: FlowerModel, step: number): StepPhoto {
-  const key = `${model.id} ${step}`
+export function stepPhoto(model: FlowerModel, step: number, { back = false, plain = false }: PageLook = {}): StepPhoto {
+  const key = `${model.id} ${step} ${back} ${plain}`
   let photo = stepPhotos.get(key)
   if (!photo) {
     const shown = model.pieces.filter((piece) => piece.step <= step)
     const bounds = stepBounds(model, step)
-    const shot = { bounds, zoomOut: 1.02, size: 640 }
+    const shot = { bounds, zoomOut: 1.02, size: 640, back }
     const meshes = shown.map((piece) => ink(meshOf(piece, printed(piece.color)), piece.partType))
     const picture = document.createElement('canvas')
     picture.width = picture.height = shot.size
@@ -329,7 +402,7 @@ export function stepPhoto(model: FlowerModel, step: number): StepPhoto {
       ...shot,
       meshes: shown.map((piece) => meshOf(piece, piece.step === step ? inMask : outOfMask)),
     })
-    if (step < model.steps.length) outline(paint, mask)
+    if (step < model.steps.length && !plain) outline(paint, mask)
     const src = picture.toDataURL()
     const tags = shown
       .filter((piece) => piece.step === step)

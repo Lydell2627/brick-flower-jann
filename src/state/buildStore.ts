@@ -2,38 +2,43 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { play } from '../audio/sounds'
-import { FLOWERS } from '../models'
-import { blocksLeft, currentBag, currentStep, isNeeded, openSpots, piecesLeft, restore } from '../models/progress'
-import type { Bag, FlowerModel } from '../models/types'
+import { modelOf, MODELS } from '../models'
+import { blockOf } from '../models/partsList'
+import { placesFor, whyNot, type Place } from '../models/placing'
+import { blocksLeft, currentBag, currentStep, openSpots, piecesLeft, restore } from '../models/progress'
+import type { Bag, FlowerModel, PieceData } from '../models/types'
+import { slipSaid } from '../story/pipSays'
+import { petalsFor, rulesFor } from '../story/rules'
+import { useStoryStore } from './storyStore'
 
 export interface Point {
   x: number
   y: number
 }
 
-/** One level's build, as saved. */
+/** One build, as saved. */
 interface Build {
   /** Ids in the order they went on, so undo can take them off again. */
   placed: readonly string[]
   /** What "start over" took apart, so undo can bring it back. */
   cleared: readonly string[] | null
+  /** Blocks clicked on in the wrong place, and hints asked for. Undo does not forget them. */
+  slips: number
 }
 
 interface Notice {
   /** Changes every time, so the same message can show twice running. */
   key: number
   text: string
-  /** Number of the block to shake in the tray, if one was refused. */
+  /** Number of the block to shake in the pile, if one was refused. */
   refused: number | null
 }
 
 interface BuildState extends Build {
-  /** The level being built. */
+  /** What is on the table. */
   flower: FlowerModel
-  /** Builds of the other levels, by flower id. */
+  /** Every other build, by id. */
   shelf: Readonly<Record<string, Build>>
-  /** Ids of every level completed at least once, even if since taken apart. */
-  finished: readonly string[]
   /** Number of the last bag opened by hand. A bag with blocks already used counts as open too. */
   openedBag: number
   /** Counts completions in this visit; the ending plays while it is above zero. */
@@ -42,20 +47,34 @@ interface BuildState extends Build {
   held: number | null
   /** Where on screen the held block follows; null when it was tapped rather than dragged. */
   pointer: Point | null
+  /** Whether long blocks are held a quarter turned. */
+  turned: boolean
+  /** A place picked with a tap, waiting for a second one to click the block on. */
+  trying: Place | null
+  /** A right place Pip has pointed out. */
+  hint: PieceData | null
   /** The newest piece, and how far out it starts its move into place. */
   arrival: { id: string; from: number } | null
+  /** A block that has just been clicked on in the wrong place, and is about to jump off. */
+  bounced: { piece: PieceData; key: number } | null
   notice: Notice | null
   openLevel: (flower: FlowerModel) => void
   openBag: (number: number) => void
   pickUp: (number: number, pointer?: Point) => void
   movePointer: (pointer: Point) => void
   putDown: () => void
-  place: (id: string, from: number, keepHolding?: boolean) => void
+  turn: () => void
+  tryAt: (place: Place | null) => void
+  place: (place: Place, from: number, keepHolding?: boolean) => void
   refuse: (number: number) => void
+  /** Has Pip point out one right place. Costs as much as a slip. */
+  askPip: () => PieceData | null
   /** Shows a short message. */
   tell: (text: string) => void
   undo: () => void
   startOver: () => void
+  /** Takes every build apart, for starting the story again. */
+  forget: () => void
 }
 
 let noticeKey = 0
@@ -65,24 +84,37 @@ const notice = (text: string, refused: number | null = null): Notice => ({ key: 
 export const travelTime = (distance: number) => 0.24 + distance * 0.07
 export const LANDING = 0.7
 
-const EMPTY: Build = { placed: [], cleared: null }
-const AT_REST = { held: null, pointer: null, arrival: null, notice: null, celebration: 0 }
+const EMPTY: Build = { placed: [], cleared: null, slips: 0 }
+const AT_REST = {
+  held: null,
+  pointer: null,
+  trying: null,
+  hint: null,
+  arrival: null,
+  bounced: null,
+  notice: null,
+  celebration: 0,
+}
+const HANDS_FREE = { held: null, pointer: null, trying: null }
 
 export const useBuildStore = create<BuildState>()(
   persist(
     (set, get) => ({
       ...EMPTY,
       ...AT_REST,
-      flower: FLOWERS[0]!,
+      flower: modelOf('pip')!,
       shelf: {},
-      finished: [],
       openedBag: 0,
+      turned: false,
 
       openLevel: (next) => {
-        const { flower, placed, cleared, shelf } = get()
-        if (next === flower) return
-        const saved = { ...shelf, [flower.id]: { placed, cleared } }
-        set({ ...AT_REST, ...(saved[next.id] ?? EMPTY), shelf: saved, flower: next, openedBag: 0 })
+        const { flower, placed, cleared, slips, shelf } = get()
+        const all = { ...shelf, [flower.id]: { placed, cleared, slips } }
+        let build = all[next.id] ?? EMPTY
+        // Finished before the story asked for it: build it again, properly.
+        const told = useStoryStore.getState().done[`build:${next.id}`]
+        if (!told && build.placed.length === next.pieces.length) build = EMPTY
+        set({ ...AT_REST, ...build, turned: false, shelf: all, flower: next, openedBag: 0 })
       },
 
       openBag: (number) => {
@@ -95,21 +127,44 @@ export const useBuildStore = create<BuildState>()(
         const { flower, placed } = get()
         if (blocksLeft(flower, placed, number) === 0) return
         play('lift')
-        set({ held: number, pointer: pointer ?? null, notice: null })
+        set({ held: number, pointer: pointer ?? null, trying: null, notice: null })
       },
       movePointer: (pointer) => {
-        if (get().held !== null) set({ pointer })
+        if (get().held !== null) set({ pointer, trying: null })
       },
-      putDown: () => set({ held: null, pointer: null }),
+      putDown: () => set(HANDS_FREE),
+      turn: () => {
+        play('tick')
+        set(({ turned }) => ({ turned: !turned, trying: null }))
+      },
+      tryAt: (trying) => {
+        if (trying) play('tick')
+        set({ trying })
+      },
 
-      place: (id, from, keepHolding = false) => {
-        const { flower, placed, held, finished, celebration } = get()
-        if (held === null || !openSpots(flower, placed, held).some((spot) => spot.id === id)) return
+      place: (place, from, keepHolding = false) => {
+        const { flower, placed, held, celebration, slips } = get()
+        if (held === null) return
+        const { loose } = rulesFor(flower)
+        const { id } = place.piece
+        const right = openSpots(flower, placed, held, loose).some((spot) => spot.id === id)
+        const landing = travelTime(from) * LANDING
+
+        if (!right) {
+          play('click')
+          play('pop', 0.42)
+          set({
+            ...HANDS_FREE,
+            slips: slips + 1,
+            bounced: { piece: place.piece, key: ++noticeKey },
+            notice: notice(slipSaid(whyNot(flower, placed, place), slips), held),
+          })
+          return
+        }
+
         const next = [...placed, id]
         const step = currentStep(flower, next)
-        const again = keepHolding && openSpots(flower, next, held).length > 0
-
-        const landing = travelTime(from) * LANDING
+        const again = keepHolding && openSpots(flower, next, held, loose).length > 0
         play('click', landing)
         const complete = step === flower.steps.length
         if (complete) play('finish', landing + 0.35)
@@ -119,24 +174,42 @@ export const useBuildStore = create<BuildState>()(
           placed: next,
           cleared: null,
           arrival: { id, from },
+          bounced: null,
+          hint: null,
+          trying: null,
           notice: null,
-          ...(again ? {} : { held: null, pointer: null }),
-          ...(complete && {
-            celebration: celebration + 1,
-            finished: [...new Set([...finished, flower.id])],
-          }),
+          ...(again ? {} : HANDS_FREE),
+          ...(complete && { celebration: celebration + 1 }),
         })
+        if (complete) useStoryStore.getState().finish(`build:${flower.id}`, petalsFor(slips, flower.pieces.length))
       },
 
       refuse: (number) => {
-        const { flower, placed } = get()
         play('refuse')
-        const text = isNeeded(flower, placed, number)
-          ? 'That one goes on later in this step'
-          : 'Not that one yet. Look at the step again'
-        set({ held: null, pointer: null, notice: notice(text, number) })
+        set({ ...HANDS_FREE, notice: notice('Nothing for that one to hold on to yet', number) })
       },
+
+      askPip: () => {
+        const { flower, placed, held, slips, hint } = get()
+        const bag = currentBag(flower, placed)
+        if (!bag || hint) return hint
+        const { loose } = rulesFor(flower)
+        const inHand = held === null ? [] : openSpots(flower, placed, held, loose)
+        // Whatever is in hand if it has a place; otherwise the next thing that does.
+        const spot =
+          inHand[0] ??
+          piecesLeft(flower, placed, bag).find((piece) =>
+            openSpots(flower, placed, blockOf(flower, piece).number, loose).some(({ id }) => id === piece.id),
+          )
+        if (!spot) return null
+        const turned = Math.abs(Math.sin(spot.rotation[1])) > 0.7
+        set({ hint: spot, slips: slips + 1, turned, ...(inHand[0] ? {} : HANDS_FREE), trying: null })
+        return spot
+      },
+
       tell: (text) => set({ notice: notice(text) }),
+
+      forget: () => set({ ...AT_REST, ...EMPTY, shelf: {}, flower: modelOf('pip')!, openedBag: 0, turned: false }),
 
       undo: () => {
         const { placed, cleared } = get()
@@ -150,49 +223,35 @@ export const useBuildStore = create<BuildState>()(
         const { placed } = get()
         if (placed.length === 0) return
         play('lift')
-        set({ ...AT_REST, openedBag: 0, placed: [], cleared: placed, notice: notice('Taken apart. Undo puts it back') })
+        set({ ...AT_REST, openedBag: 0, placed: [], cleared: placed, slips: 0, notice: notice('Taken apart. Undo puts it back') })
       },
     }),
     {
       name: 'brick-flower',
-      partialize: ({ flower, placed, cleared, shelf, finished }) => ({
+      partialize: ({ flower, placed, cleared, slips, shelf }) => ({
         current: flower.id,
-        builds: { ...shelf, [flower.id]: { placed, cleared } },
-        finished,
+        builds: { ...shelf, [flower.id]: { placed, cleared, slips } },
       }),
       merge: (saved, state) => ({ ...state, ...load(saved) }),
     },
   ),
 )
 
-/** Reads a save, trusting none of it: levels may have changed since it was written. */
-function load(saved: unknown): Pick<BuildState, 'flower' | 'shelf' | 'finished' | 'placed' | 'cleared'> {
-  const { current, builds, finished } = (saved ?? {}) as {
-    current?: string
-    builds?: Record<string, Partial<Build> | undefined>
-    finished?: unknown
-  }
+/** Reads a save, trusting none of it: builds may have changed since it was written. */
+function load(saved: unknown): Pick<BuildState, 'flower' | 'shelf' | keyof Build> {
+  const { current, builds } = (saved ?? {}) as { current?: string; builds?: Record<string, Partial<Build> | undefined> }
   const shelf: Record<string, Build> = {}
-  const done: string[] = []
-  for (const flower of FLOWERS) {
-    const build = builds?.[flower.id] ?? loadFirstVersion(flower)
-    const placed = restore(flower, build?.placed)
-    const cleared = restore(flower, build?.cleared)
-    shelf[flower.id] = { placed, cleared: cleared.length > 0 ? cleared : null }
-    const known = Array.isArray(finished) && finished.includes(flower.id)
-    if (known || placed.length === flower.pieces.length) done.push(flower.id)
+  for (const model of MODELS) {
+    const build = builds?.[model.id]
+    const cleared = restore(model, build?.cleared)
+    shelf[model.id] = {
+      placed: restore(model, build?.placed),
+      cleared: cleared.length > 0 ? cleared : null,
+      slips: Number(build?.slips) || 0,
+    }
   }
-  const flower = FLOWERS.find(({ id }) => id === current) ?? FLOWERS[0]!
-  return { flower, shelf, finished: done, ...shelf[flower.id]! }
-}
-
-/** Before there were levels, each flower was saved under its own key. */
-function loadFirstVersion(flower: FlowerModel): Partial<Build> | undefined {
-  try {
-    return JSON.parse(localStorage.getItem(`brick-flower:${flower.id}`) ?? 'null')?.state
-  } catch {
-    return undefined
-  }
+  const flower = MODELS.find(({ id }) => id === current) ?? modelOf('pip')!
+  return { flower, shelf, ...shelf[flower.id]! }
 }
 
 export const useFlower = () => useBuildStore((state) => state.flower)
@@ -212,35 +271,16 @@ export function useBag(): { bag: Bag | null; open: boolean } {
 
 export const useStep = () => useBuildStore((state) => currentStep(state.flower, state.placed))
 
-/** Where the block in hand can go right now. */
-export function useOpenSpots() {
+/** Everywhere the block in hand could click on, right or wrong. */
+export function usePlaces(): readonly Place[] {
   const flower = useFlower()
   const placed = useBuildStore((state) => state.placed)
   const held = useBuildStore((state) => state.held)
-  return useMemo(() => (held === null ? [] : openSpots(flower, placed, held)), [flower, placed, held])
-}
-
-/** Opens every level, for checking them: add `?levels=all` to the address. */
-const ALL_OPEN = new URLSearchParams(window.location.search).get('levels') === 'all'
-
-export interface LevelStatus {
-  flower: FlowerModel
-  placed: number
-  finished: boolean
-  /** Open once the level before it is finished, or if this one or a later one was already started. */
-  open: boolean
-}
-
-export function useLevels(): LevelStatus[] {
-  const { flower: current, placed, shelf, finished } = useBuildStore()
-  const countOf = (flower: FlowerModel) =>
-    flower === current ? placed.length : (shelf[flower.id]?.placed.length ?? 0)
-  // New levels slot in between old ones, and must not shut out someone already past them.
-  const furthest = FLOWERS.findLastIndex((flower) => finished.includes(flower.id) || countOf(flower) > 0)
-  return FLOWERS.map((flower, i) => ({
-    flower,
-    placed: countOf(flower),
-    finished: finished.includes(flower.id),
-    open: ALL_OPEN || i <= Math.max(furthest, 0) || finished.includes(FLOWERS[i - 1]!.id),
-  }))
+  const turned = useBuildStore((state) => state.turned)
+  return useMemo(() => {
+    if (held === null) return []
+    const { guided, loose } = rulesFor(flower)
+    if (guided) return openSpots(flower, placed, held, loose).map((piece) => ({ piece, right: true }))
+    return placesFor(flower, placed, held, { turned, loose })
+  }, [flower, placed, held, turned])
 }

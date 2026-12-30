@@ -1,10 +1,15 @@
 import { isBlock, stepBlocks } from '../models/partsList'
 import { piecesLeft } from '../models/progress'
+import { partDefinition } from '../parts/catalog'
 import { blockPhoto } from '../scene/photos'
 import { useBookStore } from '../state/bookStore'
 import { useBuildStore, useFlower, useStep } from '../state/buildStore'
+import { useGardenStore } from '../state/gardenStore'
 import { useViewStore } from '../state/viewStore'
+import { buildTask, chapterOf } from '../story/chapters'
+import { petalsFor, rulesFor } from '../story/rules'
 import { Icon } from './Icon'
+import { Petals } from './Petals'
 import { SoundButton } from './SoundButton'
 import { useInset } from './useInset'
 
@@ -15,7 +20,8 @@ export function Header() {
   const placed = ids.length
   const canUndo = useBuildStore((state) => state.placed.length > 0 || state.cleared !== null)
   const { undo, startOver } = useBuildStore.getState()
-  const { resetView, showScreen } = useViewStore.getState()
+  const slips = useBuildStore((state) => state.slips)
+  const { resetView } = useViewStore.getState()
   const total = flower.pieces.length
 
   return (
@@ -24,15 +30,16 @@ export function Header() {
         <button
           type="button"
           className="round-button"
-          aria-label="All levels"
-          title="All levels"
-          onClick={() => showScreen('levels')}
+          aria-label="Back to the garden"
+          title="Back to the garden"
+          onClick={() => useGardenStore.getState().visit()}
         >
-          <Icon name="levels" />
+          <Icon name="garden" />
         </button>
         <h1>
-          <small>Level {flower.level}</small>
-          {flower.name}
+          <small>{chapterOf(buildTask(flower.id)) === 0 ? 'A paper bag' : `Chapter ${chapterOf(buildTask(flower.id))}`}</small>
+          {/* It would spoil the surprise. */}
+          {flower.id === 'pip' && placed < total ? 'Something small' : flower.name}
         </h1>
         <button type="button" className="round-button" aria-label="Undo" title="Undo" disabled={!canUndo} onClick={undo}>
           <Icon name="undo" />
@@ -74,6 +81,7 @@ export function Header() {
         <span>
           {placed} of {total}
         </span>
+        {!rulesFor(flower).guided && <Petals won={petalsFor(slips, total)} />}
       </div>
       <StepCard />
     </header>
@@ -86,25 +94,31 @@ function StepCard() {
   const step = useStep()
   const placed = useBuildStore((state) => state.placed)
   const openBook = useBookStore((state) => state.openBook)
+  const { loose, numbered } = rulesFor(flower)
   if (step === flower.steps.length) return null
+  const bag = flower.bags.find(({ last }) => step <= last)!
   return (
     <button type="button" className="step-card" onClick={openBook}>
-      <span className="step-number">{step + 1}</span>
-      <span className="step-card-blocks">
-        {stepBlocks(flower, step).map((block) => {
-          const left = piecesLeft(flower, placed, { first: step, last: step }).filter((piece) => isBlock(piece, block))
-          return (
-            <span key={block.number} className="step-card-block" data-done={left.length === 0}>
-              <img src={blockPhoto(block)} alt={`Block ${block.number}`} />
-              <b className="tag">{block.number}</b>
-              <span>{left.length > 0 ? `${left.length}×` : <Icon name="check" />}</span>
-            </span>
-          )
-        })}
-      </span>
+      <span className="step-number">{loose ? bag.number : step + 1}</span>
+      {loose ? (
+        <span className="step-card-photo handwritten">Only a photograph. Any order will do.</span>
+      ) : (
+        <span className="step-card-blocks">
+          {stepBlocks(flower, step).map((block) => {
+            const left = piecesLeft(flower, placed, { first: step, last: step }).filter((piece) => isBlock(piece, block))
+            return (
+              <span key={block.number} className="step-card-block" data-done={left.length === 0}>
+                <img src={blockPhoto(block)} alt={partDefinition(block.partType).label} />
+                {numbered && <b className="tag">{block.number}</b>}
+                <span>{left.length === 0 ? <Icon name="check" /> : numbered ? `${left.length}×` : ''}</span>
+              </span>
+            )
+          })}
+        </span>
+      )}
       <span className="step-card-open">
         <Icon name="book" />
-        Book
+        {loose ? 'Look' : 'Book'}
       </span>
     </button>
   )

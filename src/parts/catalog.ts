@@ -1,19 +1,31 @@
-import type { BufferGeometry } from 'three'
+import { SphereGeometry, type BufferGeometry } from 'three'
 import { atDetail } from './detail'
 import {
+  antennaGeometry,
   bellGeometry,
+  boughGeometry,
   brickGeometry,
   budGeometry,
+  buttonGeometry,
+  canopyGeometry,
+  coilGeometry,
   crownGeometry,
   domeGeometry,
   floretGeometry,
+  gnomonGeometry,
+  headGeometry,
+  jarGeometry,
   leafGeometry,
   petalGeometry,
+  roofGeometry,
+  rosetteGeometry,
   roundGeometry,
+  smileGeometry,
   stamenGeometry,
   stemRodGeometry,
   studGrid,
   whorlGeometry,
+  wireBeeGeometry,
   type PetalShape,
   type Point,
 } from './geometry'
@@ -31,6 +43,12 @@ interface PartDefinition {
   studs: readonly Point[]
   /** Null for a petal, which plugs its ball joint into the side of a round brick. */
   footprint: Footprint | null
+  /** Radius of a round part's wall, where things plug in, if it bulges past its foot. */
+  girth?: number
+  /** A white dot of light on the front of an eye: where it is, and its radius. */
+  glint?: { at: Point; radius: number }
+  /** Jointed, but fixed once it is on: it does not open and close like a petal. */
+  still?: boolean
   /** Made of tiny round shapes, which the book draws without lines inside them. */
   fine?: boolean
 }
@@ -66,6 +84,9 @@ function jointed(label: string, build: () => BufferGeometry): PartDefinition {
   return { label, height: 1, studs: [], footprint: null, fine: true, build }
 }
 
+/** Something jointed that stays put. */
+const fixture = (label: string, build: () => BufferGeometry): PartDefinition => ({ ...jointed(label, build), still: true })
+
 const petal = (label: string, shape: PetalShape): PartDefinition => ({
   ...jointed(label, () => petalGeometry(shape)),
   fine: false,
@@ -97,6 +118,19 @@ const ROD_HEIGHT = BRICK_HEIGHT * 2
 const DOME_HEIGHT = 0.95
 const BUD_HEIGHT = 1.5
 const WHORL_HEIGHT = 0.56
+const HEAD = { height: 2.5, girth: 1.62, studs: [[-0.5, 2.5, 0], [0.5, 2.5, 0]] as const }
+
+/** A storey of the straw hive. `foot` and `top` are the diameters it grips and offers. */
+function coil(foot: number, top: number, narrowTo: number): PartDefinition {
+  const studs = studGrid(top, top, BRICK_HEIGHT, top / 2)
+  return {
+    label: `Straw ring ${foot}×${foot}`,
+    height: BRICK_HEIGHT,
+    studs,
+    footprint: { shape: 'disc', diameter: foot },
+    build: () => coilGeometry(foot / 2, narrowTo, BRICK_HEIGHT, studs),
+  }
+}
 
 /** Every part a model may use. Flower data refers to these by key. */
 const PARTS = {
@@ -107,7 +141,10 @@ const PARTS = {
   round2x2: round('Round brick', 2, BRICK_HEIGHT),
   round4x4: round('Round brick', 4, BRICK_HEIGHT),
   roundPlate1x1: round('Round plate', 1, PLATE_HEIGHT),
+  roundPlate2x2: round('Round plate', 2, PLATE_HEIGHT),
   roundPlate4x4: round('Round plate', 4, PLATE_HEIGHT),
+  round1x1: round('Round brick', 1, BRICK_HEIGHT),
+  plate2x8: brick('Plate', 8, 2, PLATE_HEIGHT),
   round6x6: round('Round brick', 6, BRICK_HEIGHT),
   roundPlate6x6: round('Round plate', 6, PLATE_HEIGHT),
   /** Smooth but for the four studs that hold a vase up. */
@@ -234,6 +271,53 @@ const PARTS = {
   crown: small('Crown of leaves', PLATE_HEIGHT, crownGeometry),
   stamens: small('Stamens', PLATE_HEIGHT * 0.75, stamenGeometry, true),
   dome1x1: small('Small dome', 0.6, () => domeGeometry(1, 0.6), true),
+  // Pip
+  beeHead: {
+    label: 'Round head',
+    height: HEAD.height,
+    studs: HEAD.studs,
+    footprint: { shape: 'disc', diameter: 2 },
+    girth: HEAD.girth,
+    build: () => headGeometry(HEAD.height, HEAD.girth, HEAD.studs),
+  },
+  eye: { ...fixture('Eye', () => buttonGeometry(0.27, 0.58, 0.44)), glint: { at: [0.355, 0.22, 0.14], radius: 0.135 } },
+  smile: fixture('Smile', smileGeometry),
+  cheek: fixture('Cheek', () => buttonGeometry(0.15, 0.26, 0.36)),
+  wing: {
+    ...petal('Wing', { length: 3, halfWidth: 0.98, widestAt: 0.62, tip: 0.46, rootPitch: 0.75, tipPitch: 0.5, cup: 0.1 }),
+    still: true,
+  },
+  antenna: small('Antenna', PLATE_HEIGHT * 0.75, antennaGeometry, true),
+  // Garden things
+  gnomon: {
+    label: 'Sundial fin',
+    height: 2.9,
+    studs: [],
+    footprint: { shape: 'box', width: 4, depth: 2 },
+    build: gnomonGeometry,
+  },
+  coilLarge: coil(6, 6, 2.94),
+  coilMiddle: coil(6, 4, 2.08),
+  coilSmall: coil(4, 2, 1.12),
+  doorway: fixture('Doorway', () => buttonGeometry(0.2, 0.52, 0.62)),
+  wireBee: fixture('Bee on a wire', wireBeeGeometry),
+  jar: small('Honey jar', 0.95, () => jarGeometry(0.95), true),
+  roof: {
+    label: 'Lantern roof',
+    height: 1.7,
+    studs: [[0, 1.7, 0]],
+    footprint: { shape: 'box', width: 4, depth: 4 },
+    build: () => roofGeometry(2.42, 1.7),
+  },
+  bough: fixture('Leafy bough', boughGeometry),
+  canopy: {
+    label: 'Tree crown',
+    height: 2.2,
+    studs: [],
+    footprint: { shape: 'disc', diameter: 2 },
+    build: () => canopyGeometry(2.2),
+  },
+  rosette: fixture('Climbing rose', rosetteGeometry),
   bud2x2: {
     label: 'Rosebud',
     height: BUD_HEIGHT,
@@ -253,6 +337,10 @@ const PARTS = {
 export type PartType = keyof typeof PARTS
 
 export const partDefinition = (type: PartType): PartDefinition => PARTS[type]
+
+let glint: BufferGeometry | undefined
+/** A ball one unit across the radius, for glints. */
+export const glintGeometry = () => (glint ??= new SphereGeometry(1, 14, 10))
 
 const geometries = new Map<PartType, BufferGeometry>()
 

@@ -95,6 +95,29 @@ const SOUNDS = {
   shake: (at: number) => rattle(at, 13, 0.34),
   /** One block pushed through the others. */
   nudge: (at: number) => rattle(at, 2, 0.05),
+  /** A block jumping off again. */
+  pop: (at: number) => {
+    tone(at, 240, 0.3, 0.09, 'triangle', 620)
+    tap(at, 1500, 0.4, 0.04)
+  },
+  /** Pip talking: a few small, round syllables. */
+  pip: (at: number) => {
+    const syllables = 3 + Math.floor(Math.random() * 3)
+    for (let i = 0; i < syllables; i++) {
+      const pitch = 520 + Math.random() * 340
+      tone(at + i * 0.085, pitch, 0.07, 0.075, 'triangle', pitch * (0.82 + Math.random() * 0.5))
+    }
+  },
+  /** A page turning. */
+  page: (at: number) => {
+    for (let i = 0; i < 7; i++) tap(at + i * 0.028, 900 + i * 420, 0.1 + i * 0.012, 0.05)
+  },
+  /** A question answered. */
+  solved: (at: number) =>
+    [0, 2, 4, 5, 4, 5].forEach((note, i) => {
+      tone(at + i * 0.1, NOTES[note]! / 2, 0.13, 0.7)
+      tone(at + i * 0.1, NOTES[note]!, 0.09, i === 5 ? 1.6 : 0.5)
+    }),
   refuse: (at: number) => {
     tone(at, 190, 0.2, 0.1, 'triangle', 150)
     tone(at + 0.11, 160, 0.2, 0.14, 'triangle', 120)
@@ -132,6 +155,8 @@ const SOUNDS = {
 const BUZZ: Partial<Record<keyof typeof SOUNDS, number | number[]>> = {
   tick: 4,
   click: 14,
+  pop: [10, 40, 10],
+  solved: [15, 60, 15, 60, 30],
   tear: [8, 30, 8, 30, 8],
   shake: [12, 40, 12],
   refuse: [20, 50, 20],

@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { savePicture } from '../scene/picture'
-import { useBuildStore, useFlower, useLevels } from '../state/buildStore'
+import { useBuildStore, useFlower } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
+import { useStoryStore } from '../state/storyStore'
 import { useViewStore } from '../state/viewStore'
+import { PRAISE } from '../story/pipSays'
 import { Icon } from './Icon'
+import { Petals } from './Petals'
 
 /** Time to enjoy the bloom and the confetti before the flower leaves for the garden, in ms. */
-const LINGER = 6000
+const LINGER = 7000
 /** How long lifting off takes. Matches the animation in globals.css. */
 const LIFT = 1100
 
@@ -14,9 +17,10 @@ const LIFT = 1100
 export function Finish() {
   const flower = useFlower()
   const celebration = useBuildStore((state) => state.celebration)
-  const next = useLevels().find((level) => level.flower.level === flower.level + 1)?.flower
+  const petals = useStoryStore((state) => state.done[`build:${flower.id}`] ?? 1)
   const leaving = useViewStore((state) => state.leaving)
-  const { openLevel } = useBuildStore.getState()
+  const slips = useBuildStore((state) => state.slips)
+  const first = flower.id === 'pip'
 
   // A flower just finished goes to the garden by itself, unless the player is busy with it.
   const [waiting, setWaiting] = useState(celebration > 0)
@@ -63,9 +67,10 @@ export function Finish() {
   return (
     <div className="finish">
       <p>
-        <strong>{flower.name} is built</strong>
-        {waiting ? 'Now it’s off to your garden' : 'It lives in your garden'}
+        <strong>{first ? 'It has wings' : `${flower.name} is built`}</strong>
+        {first ? 'Did it just move?' : PRAISE[petals][slips % PRAISE[petals].length]}
       </p>
+      {!first && <Petals won={petals} />}
       <div className="finish-actions">
         <button type="button" className="button" onClick={() => void save()}>
           <Icon name="picture" />
@@ -74,18 +79,12 @@ export function Finish() {
         {waiting ? (
           <button type="button" className="button primary" disabled={leaving} onClick={plant}>
             <Icon name="garden" />
-            Plant it
+            {first ? 'Take it outside' : 'To the garden'}
           </button>
         ) : (
           <button type="button" className="button" onClick={() => useGardenStore.getState().visit()}>
             <Icon name="garden" />
             Garden
-          </button>
-        )}
-        {!waiting && next && (
-          <button type="button" className="button primary" onClick={() => openLevel(next)}>
-            Next level
-            <Icon name="forward" />
           </button>
         )}
       </div>

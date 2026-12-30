@@ -99,6 +99,34 @@ export function beds(count: number): Bed[] {
   })
 }
 
+/* Where built things stand */
+
+/** The smallest stone, with a paper bag under it. `top` is how high something sits on it. */
+export const STONE = { x: 4.9, z: 7.6, size: 0.62, top: 0.27 } as const
+
+const beside = (z: number, out: number) => ({ x: pathX(z) + out, z })
+
+/** Each thing's place, which way it is turned, and how many metres one of its studs is. */
+export const SPOTS = {
+  sundial: { ...beside(7.1, 1.75), turn: 0.5, stud: 0.115 },
+  hive: { ...beside(-1.3, 1.8), turn: -0.35, stud: 0.125 },
+  lantern: { ...beside(-5.5, -1.7), turn: 0.4, stud: 0.165 },
+  'old-oak': { ...beside(-9.8, 1.85), turn: 0, stud: 0.15 },
+  'rose-arch': { ...beside(-15.6, 0), turn: 0.12, stud: 0.32 },
+} as const
+
+export type SpotName = keyof typeof SPOTS
+export const SPOT_NAMES = Object.keys(SPOTS) as SpotName[]
+export const isSpot = (id: string): id is SpotName => id in SPOTS
+
+/** Whether a place on the ground is under one of them. */
+export function onSpot(name: SpotName, x: number, z: number): boolean {
+  const spot = SPOTS[name]
+  // The arch has two small feet with the path between them.
+  if (name === 'rose-arch') return Math.min(Math.hypot(x - spot.x - 0.95, z - spot.z), Math.hypot(x - spot.x + 0.95, z - spot.z)) < 0.6
+  return Math.hypot(x - spot.x, z - spot.z) < spot.stud * 4.6
+}
+
 /* Trees */
 
 export interface TreeSpot {

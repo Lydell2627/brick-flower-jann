@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three'
+import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { bladeGeometry, type BladeShape } from './blade'
 import { steps } from './detail'
@@ -20,6 +20,7 @@ import {
  * exception: its origin is the ball joint it hinges on.
  */
 
+const QUARTER = Math.PI / 2
 const STUD_SEGMENTS = 18
 const ROUND_SEGMENTS = 40
 
@@ -245,7 +246,6 @@ export function budGeometry(diameter: number, height: number): BufferGeometry {
   return sweep(circleOutline(radius, ROUND_SEGMENTS), filletProfile(profile, 3))
 }
 
-const QUARTER = Math.PI / 2
 
 /** Four small round petals facing outward on a ball joint. */
 export function floretGeometry(): BufferGeometry {
@@ -342,4 +342,232 @@ export function stamenGeometry(): BufferGeometry {
     ].map((part) => part.rotateZ(-0.24).translate(0.08, 0, 0).rotateY((i / 5) * Math.PI * 2))
   })
   return merge([sweep(circleOutline(0.42, 24), shellProfile(PLATE_HEIGHT * 0.75, 0.02)), ...threads.flat()])
+}
+
+/* Pip the bee */
+
+/** A round, slightly squashed head with a flat crown for two antennae. */
+export function headGeometry(height: number, girth: number, studs: readonly Point[]): BufferGeometry {
+  const at = (radius: number) => radius - girth
+  const cheeks: Strip = Array.from({ length: 11 }, (_, i) => {
+    const a = -1.02 + (i / 10) * 2.06
+    const [nr, ny] = [Math.cos(a), Math.sin(a)]
+    return { r: (nr - 1) * girth, y: height * 0.5 + (ny * height * 0.5) / Math.sin(1.04), nr, ny }
+  })
+  const chin = cheeks[0]!
+  const crown = cheeks.at(-1)!
+  return merge([
+    sweep(circleOutline(girth, 36), [
+      ...filletProfile([
+        [at(0.8), SOCKET_DEPTH],
+        [at(0.8), 0],
+        [chin.r, 0],
+      ]),
+      cheeks.map((point, i) => (i === 0 ? { ...point, y: 0 } : i === 10 ? { ...point, y: height } : point)),
+      ...filletProfile([
+        [crown.r, height],
+        [at(0.1), height],
+      ]),
+    ]),
+    ...studs.map(stud),
+  ])
+}
+
+/** Something smooth and rounded that plugs into a wall: an eye, a cheek, a doorway. */
+export function buttonGeometry(depth: number, tall: number, wide: number): BufferGeometry {
+  return merge([ball(PETAL_BALL_RADIUS * 0.9, 12), ball(1, 22).scale(depth, tall, wide).translate(0.14, 0, 0)])
+}
+
+/** A small smile, plugging in by its middle. */
+export function smileGeometry(): BufferGeometry {
+  const dots = Array.from({ length: 11 }, (_, i) => {
+    const a = ((i - 5) / 5) * 0.95
+    return ball(0.062, 8).translate(0.1 - (1 - Math.cos(a)) * 0.16, (1 - Math.cos(a)) * 0.52, Math.sin(a) * 0.4)
+  })
+  return merge([ball(0.12, 8).translate(-0.04, 0, 0), ...dots])
+}
+
+/** A curling feeler on a round foot. */
+export function antennaGeometry(): BufferGeometry {
+  const pieces = 6
+  const parts = [sweep(circleOutline(0.4, 20), shellProfile(PLATE_HEIGHT * 0.75, 0.02))]
+  let x = 0
+  let y = 0.24
+  for (let i = 0; i < pieces; i++) {
+    const lean = 0.05 + i * 0.19
+    const length = 0.27
+    parts.push(
+      sweep(circleOutline(0.075, 10), filletProfile([[0, 0], [0, length + 0.03]]))
+        .rotateZ(-lean)
+        .translate(x, y, 0),
+    )
+    x += Math.sin(lean) * length
+    y += Math.cos(lean) * length
+  }
+  parts.push(ball(0.2, 14).translate(x, y, 0))
+  return merge(parts)
+}
+
+/* Garden things */
+
+/** The fin of a sundial, on a 2x4 foot. */
+export function gnomonGeometry(): BufferGeometry {
+  const thick = 0.2
+  const corners = [
+    [-1.75, PLATE_HEIGHT - 0.03],
+    [1.75, PLATE_HEIGHT - 0.03],
+    [-1.75, 2.9],
+  ] as const
+  const positions: number[] = []
+  const face = (...points: (readonly [number, number, number])[]) => positions.push(...points.flat())
+  const at = (i: number, z: number) => [corners[i]![0], corners[i]![1], z] as const
+  face(at(0, thick), at(1, thick), at(2, thick))
+  face(at(0, -thick), at(2, -thick), at(1, -thick))
+  for (const [i, j] of [[1, 0], [2, 1], [0, 2]] as const) {
+    face(at(i, thick), at(j, thick), at(j, -thick))
+    face(at(i, thick), at(j, -thick), at(i, -thick))
+  }
+  const fin = new BufferGeometry()
+  fin.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  fin.computeVertexNormals()
+  fin.setIndex(positions.map((_, i) => i).slice(0, positions.length / 3))
+  return merge([sweep(roundedRectOutline(2 - CLEARANCE, 1 - CLEARANCE, BEVEL), shellProfile(PLATE_HEIGHT, BEVEL)), fin])
+}
+
+/** A storey of a straw hive: rope wound round and round, narrowing as it goes up. */
+export function coilGeometry(bottom: number, top: number, height: number, studs: readonly Point[]): BufferGeometry {
+  const ropes = 3
+  const thick = height / ropes / 2
+  const radiusAt = (t: number) => (top - bottom) * t ** 1.35
+  const inside = filletProfile([
+    [-WALL, cavityDepth(height)],
+    [-WALL, 0],
+    [radiusAt(0.16) - 0.02, 0],
+  ])
+  const wound: Strip[] = Array.from({ length: ropes }, (_, i) => {
+    const middle = radiusAt((i + 0.5) / ropes)
+    return Array.from({ length: 7 }, (_, j) => {
+      const a = -QUARTER + (j / 6) * Math.PI
+      const [nr, ny] = [Math.cos(a), Math.sin(a)]
+      return { r: middle - 0.02 + nr * thick * 0.75, y: height * ((i + 0.5) / ropes) + ny * thick, nr, ny }
+    })
+  })
+  // Each rope sits on the last; a flat ledge covers the step in between.
+  const strips = wound.flatMap((rope, i) => {
+    const next = wound[i + 1]
+    const end = rope.at(-1)!
+    return next ? [rope, [{ ...end, nr: 0, ny: 1 }, { ...next[0]!, nr: 0, ny: 1 }]] : [rope]
+  })
+  const parts = [sweep(circleOutline(bottom, 44), [...inside, ...strips]), ...studs.map(stud)]
+  parts.push(centreTube(cavityDepth(height) + 0.02))
+  return merge(parts)
+}
+
+/** A small bee on a springy wire. */
+export function wireBeeGeometry(): BufferGeometry {
+  const wire = [0, 1, 2, 3].map((i) =>
+    sweep(circleOutline(0.05, 7), filletProfile([[0, 0], [0, 0.42]]))
+      .rotateZ(-QUARTER + i * 0.3)
+      .translate(0.12 + 0.4 * i - 0.035 * i * i, 0.06 * i * i, 0),
+  )
+  const [x, y] = [1.5, 0.72]
+  return merge([
+    ball(PETAL_BALL_RADIUS, 12),
+    ...wire,
+    ball(0.36, 14).scale(1.25, 0.92, 0.92).translate(x, y, 0),
+    ball(0.24, 12).translate(x + 0.42, y + 0.06, 0),
+    ball(0.3, 12).scale(0.75, 0.16, 1).rotateX(0.5).translate(x - 0.05, y + 0.42, 0.26),
+    ball(0.3, 12).scale(0.75, 0.16, 1).rotateX(-0.5).translate(x - 0.05, y + 0.42, -0.26),
+  ])
+}
+
+/** A little jar with a rounded lid. */
+export function jarGeometry(height: number): BufferGeometry {
+  const profile = filletProfile(
+    [
+      [-WALL, SOCKET_DEPTH],
+      [-WALL, 0],
+      [0, 0, 0.05],
+      [0, height * 0.66, 0.12],
+      [-0.13, height * 0.76, 0.05],
+      [-0.05, height * 0.78, 0.03],
+      [-0.05, height * 0.94, 0.05],
+      [-0.2, height],
+    ],
+    3,
+  )
+  return sweep(circleOutline(0.48, 26), profile)
+}
+
+/** A square roof with a sweeping slope and turned-out eaves, gripping whatever holds it up. */
+export function roofGeometry(half: number, height: number): BufferGeometry {
+  const at = (reach: number) => reach - half
+  const profile = filletProfile(
+    [
+      [at(1.8), SOCKET_DEPTH],
+      [at(1.8), 0],
+      [0, 0.06, 0.04],
+      [0.03, 0.26, 0.05],
+      [at(1.75), height * 0.42, 0.6],
+      [at(0.62), height * 0.92, 0.1],
+      [at(0.62), height, 0.05],
+      [at(0.5), height],
+    ],
+    3,
+  )
+  return merge([sweep(roundedRectOutline(half, half, 0.34, 3), profile), stud([0, height, 0])])
+}
+
+/** Puffs of leaves, for a tree made of bricks. `x` runs outward from the middle of the tree. */
+const PUFFS = [
+  [1.55, 0.15, 0, 0.86],
+  [1.15, 0.5, 0.62, 0.62],
+  [1.15, 0.46, -0.62, 0.62],
+  [2.1, 0.05, 0.45, 0.58],
+  [2.1, 0.1, -0.45, 0.58],
+] as const
+
+/** A leafy branch on a ball joint. */
+export function boughGeometry(): BufferGeometry {
+  const branch = sweep(circleOutline(0.17, 10), filletProfile([[0, 0], [0, 1.2]])).rotateZ(-QUARTER + 0.08)
+  return merge([ball(PETAL_BALL_RADIUS, 14), branch, ...PUFFS.map(([x, y, z, r]) => ball(r, 16).translate(x, y, z))])
+}
+
+/** The crown of a brick tree, on a 2x2 round foot. */
+export function canopyGeometry(height: number): BufferGeometry {
+  const puffs = [
+    ball(1.12, 20).translate(0, height * 0.62, 0),
+    ...Array.from({ length: 5 }, (_, i) =>
+      ball(0.7, 16)
+        .translate(0.88, height * 0.45 + (i % 2) * 0.24, 0)
+        .rotateY((i / 5) * Math.PI * 2),
+    ),
+  ]
+  return merge([sweep(circleOutline(roundRadius(2), ROUND_SEGMENTS), shellProfile(PLATE_HEIGHT, 0)), ...puffs])
+}
+
+/** A small rose on a short stem, plugging into a wall. */
+export function rosetteGeometry(): BufferGeometry {
+  const size = 0.62
+  const at = (share: number) => (share - 1) * size
+  const petals = filletProfile(
+    [
+      [at(0.2), 0.3],
+      [at(0.8), 0.42, 0.12],
+      [at(1), 0.78, 0.06],
+      [at(0.86), 0.84, 0.04],
+      [at(0.76), 0.66, 0.03],
+      [at(0.7), 0.94, 0.04],
+      [at(0.55), 0.98, 0.04],
+      [at(0.47), 0.74, 0.03],
+      [at(0.4), 1.06, 0.05],
+      [at(0.12), 1.1],
+    ],
+    2,
+  )
+  return merge([
+    ball(PETAL_BALL_RADIUS, 14),
+    sweep(circleOutline(0.11, 8), filletProfile([[0, 0], [0, 0.4]])).rotateZ(-QUARTER),
+    sweep(lobedOutline(size, 30, 5, 0.08), petals).rotateZ(-QUARTER),
+  ])
 }
