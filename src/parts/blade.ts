@@ -15,21 +15,32 @@ export interface BladeShape {
   halfThickness: number
   /** Pitch of the centreline in radians, at the root and at the tip. */
   rootPitch: number
+  /** Halfway along. Left out, the pitch changes evenly from root to tip. */
+  midPitch?: number
   tipPitch: number
   /** How far the side edges rise above the centreline. */
   cup: number
   /** 2 gives a rounded trough, 1 gives a V-fold with a midrib. */
   cupPower: number
+  /** Splits the tip into two round lobes this long, as on a cherry petal. */
+  lobes?: number
 }
 
 const RINGS = 22
 const SIDES = 20
+/** How much of the outline a lobed blade keeps, so its tip stays wide enough to split. */
+const LOBED_OUTLINE = 0.88
 
 export function bladeGeometry(shape: BladeShape): BufferGeometry {
   // width(u) = u^rise * (1-u)^tip, normalised so the peak is 1 at `widestAt`.
   const rise = (shape.tip * shape.widestAt) / (1 - shape.widestAt)
   const swell = (u: number) => u ** rise * (1 - u) ** shape.tip
   const peak = swell(shape.widestAt)
+
+  const { rootPitch, tipPitch, midPitch = (rootPitch + tipPitch) / 2, lobes = 0 } = shape
+  // The curve through all three pitches; a straight line when the middle one is their average.
+  const pitchAt = (t: number) =>
+    rootPitch * (1 - t) * (1 - 2 * t) + midPitch * 4 * t * (1 - t) + tipPitch * t * (2 * t - 1)
 
   const positions: number[] = []
   const index: number[] = []
@@ -40,7 +51,6 @@ export function bladeGeometry(shape: BladeShape): BufferGeometry {
   for (let ring = 0; ring <= RINGS; ring++) {
     // Rings bunch up towards the tip, where the outline turns fastest.
     const u = Math.sin(((ring / RINGS) * Math.PI) / 2)
-    const pitchAt = (t: number) => shape.rootPitch + (shape.tipPitch - shape.rootPitch) * t
     const midPitch = pitchAt((u + previousU) / 2)
     const step = (u - previousU) * shape.length
     x += Math.cos(midPitch) * step
@@ -48,7 +58,7 @@ export function bladeGeometry(shape: BladeShape): BufferGeometry {
     previousU = u
 
     const pitch = pitchAt(u)
-    const bulge = swell(u) / peak
+    const bulge = swell(lobes ? u * LOBED_OUTLINE : u) / peak
     const root = shape.rootHalfWidth * Math.sqrt(1 - u)
     const width = Math.hypot(shape.halfWidth * bulge, root)
     const thickness = shape.halfThickness * Math.sqrt(1 - u ** 6)
@@ -59,7 +69,12 @@ export function bladeGeometry(shape: BladeShape): BufferGeometry {
       const across = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.75
       const through = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.6
       const lift = through * thickness + shape.cup * bulge * Math.abs(across) ** shape.cupPower
-      positions.push(x - Math.sin(pitch) * lift, y + Math.cos(pitch) * lift, across * width)
+      const lobe = lobes * u ** 4 * Math.sqrt(1 - (2 * Math.abs(across) - 1) ** 2)
+      positions.push(
+        x + Math.cos(pitch) * lobe - Math.sin(pitch) * lift,
+        y + Math.sin(pitch) * lobe + Math.cos(pitch) * lift,
+        across * width,
+      )
     }
   }
 
@@ -68,8 +83,8 @@ export function bladeGeometry(shape: BladeShape): BufferGeometry {
       const next = (side + 1) % SIDES
       const a = ring * SIDES + side
       const b = ring * SIDES + next
-      if (ring < RINGS - 1) index.push(a, a + SIDES, b, b, a + SIDES, b + SIDES)
-      // The last ring has collapsed to a point.
+      if (ring < RINGS - 1 || lobes) index.push(a, a + SIDES, b, b, a + SIDES, b + SIDES)
+      // Without lobes, the last ring has collapsed to a point.
       else index.push(a, a + SIDES, b)
     }
   }

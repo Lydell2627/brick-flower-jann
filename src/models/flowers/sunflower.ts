@@ -31,7 +31,7 @@ const petals = all(
 )
 const seedPieces = all({ partType: 'roundPlate1x1', color: 'clay' }, rim(seeds))
 
-export default defineFlower({ id: 'sunflower', name: 'Sunflower', level: 2 }, [
+export default defineFlower({ id: 'sunflower', name: 'Sunflower', level: 4 }, [
   { title: 'Base', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(base, 4)) },
   {
     title: 'Pot',

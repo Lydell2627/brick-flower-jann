@@ -8,6 +8,7 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - [x] Phase 2: the complete flower rendered from data. Look approved.
 - [x] Phase 3: tray, building book, ghosts, dragging, snapping, undo and saving. Approved.
 - [x] Phase 4: white look, levels, sounds, animations, bloom ending, saving a picture. Built; waiting for the owner's feedback. Not yet tried on a real phone.
+- [x] More flowers, from the owner's photo of a flower stall: moth orchid, pink daisy, red rose, cherry blossom, tulip trio. Nine levels now. Built; waiting for feedback.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -55,7 +56,7 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - `src/app`: Next.js shell (layout, page, global CSS). `src/Game.tsx` is the game's root and loads in the browser only.
 - `src/parts`: `sweep.ts` (profile swept round an outline: bricks, rounds, rods, domes), `blade.ts` (petals and leaves), `geometry.ts` (each part), `catalog.ts` (part registry with studs and footprints, plus the shared geometry cache).
 - `src/materials`: named palette, and one shared material per colour.
-- `src/models`: `types.ts`, `layout.ts` (ring, pinwheel and quad placement), `flowers/*.ts` (auto-registered), `joints.ts` (what grips what), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
+- `src/models`: `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `flowers/*.ts` (auto-registered), `joints.ts` (what grips what), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
 - `src/scene`: canvas, lighting, camera rig, framing, built pieces, `HeldBlock.tsx` (block in hand and ghosts), `aim.ts` (which spot a screen point hits), `photos.ts` (pictures for the tray, book and levels), `picture.ts` (saving a picture), `Confetti.tsx`.
 - `src/audio/sounds.ts`: every sound, made from oscillators and noise.
 - `src/state`: zustand stores: `buildStore` (levels and builds, saved to localStorage), `bookStore`, `viewStore`, `soundStore`. `src/ui`: DOM controls.
@@ -75,6 +76,10 @@ A browser-based 3D brick-building game. The player assembles brick flowers piece
 - The canvas is transparent over the page, so `picture.ts` paints the white backdrop itself.
 - Add `?levels=all` to the address to open every level for checking.
 - A round 4x4 part cannot sit straight on a square plate: its wall hits the corner studs. Put a jumper plate under it.
+- Levels must have strictly more pieces than the one before. To slot a flower in, renumber `level` in the later files; saves are kept by flower id, so nobody loses a build.
+- Petals plug into the side of any round part. New shapes are one entry in `catalog.ts`: `BladeShape` in `blade.ts` lists what can vary (`midPitch` for cupped or curled petals, `lobes` for a notched tip).
+- For several flowers in one model, build each head with `ring()` and shift it with `moved()`, on a stud of the soil. A leaf directly under a hub hits it: leave a rod between.
+- The tray's background is 99% opaque on purpose. Behind a solid one, headless Chromium left out a strip of canvas at the top of the screen.
 - Audio must start from a user gesture on phones.
 - Tray blocks use `touch-action: pan-x`: sideways swipes scroll the tray, anything else pulls a block out. Drags start on the DOM tray, so they never reach the orbit controls.
 - Snapping is measured on screen, not in space, so small and far-side spots stay easy to hit.

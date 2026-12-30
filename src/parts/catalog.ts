@@ -1,12 +1,14 @@
 import type { BufferGeometry } from 'three'
 import {
   brickGeometry,
+  budGeometry,
   domeGeometry,
   leafGeometry,
   petalGeometry,
   roundGeometry,
   stemRodGeometry,
   studGrid,
+  type PetalShape,
   type Point,
 } from './geometry'
 import { BRICK_HEIGHT, PLATE_HEIGHT } from './units'
@@ -51,18 +53,23 @@ function round(
   }
 }
 
-function petal(label: string, length: number, halfWidth: number): PartDefinition {
+function petal(label: string, shape: PetalShape): PartDefinition {
+  return { label, height: 1, studs: [], footprint: null, build: () => petalGeometry(shape) }
+}
+
+function leaf(label: string, shape?: Parameters<typeof leafGeometry>[0]): PartDefinition {
   return {
     label,
-    height: 1,
-    studs: [],
-    footprint: null,
-    build: () => petalGeometry(length, halfWidth),
+    height: PLATE_HEIGHT,
+    studs: [[0, PLATE_HEIGHT, 0]],
+    footprint: { shape: 'disc', diameter: 1 },
+    build: () => leafGeometry(shape),
   }
 }
 
 const ROD_HEIGHT = BRICK_HEIGHT * 2
 const DOME_HEIGHT = 0.95
+const BUD_HEIGHT = 1.5
 
 /** Every part a model may use. Flower data refers to these by key. */
 const PARTS = {
@@ -83,15 +90,84 @@ const PARTS = {
     footprint: { shape: 'disc', diameter: 1 },
     build: () => stemRodGeometry(ROD_HEIGHT),
   },
-  leaf: {
-    label: 'Leaf',
-    height: PLATE_HEIGHT,
-    studs: [[0, PLATE_HEIGHT, 0]],
-    footprint: { shape: 'disc', diameter: 1 },
-    build: leafGeometry,
+  leaf: leaf('Leaf'),
+  /** Stands nearly upright, like a tulip's. */
+  leafSword: leaf('Sword leaf', {
+    length: 5.2,
+    halfWidth: 0.6,
+    widestAt: 0.4,
+    rootPitch: 0.75,
+    midPitch: 1.25,
+    tipPitch: 0.7,
+    cup: 0.2,
+  }),
+  petalLarge: petal('Large petal', { length: 4.2, halfWidth: 1.42 }),
+  petalSmall: petal('Small petal', { length: 3.2, halfWidth: 1.16 }),
+  petalSlim: petal('Slim petal', { length: 4, halfWidth: 0.68, widestAt: 0.7, cup: 0.14, rootPitch: 0.35 }),
+  petalPointed: petal('Pointed petal', {
+    length: 3.7,
+    halfWidth: 0.85,
+    widestAt: 0.5,
+    tip: 0.85,
+    rootPitch: 0.35,
+    tipPitch: -0.25,
+    cup: 0.16,
+  }),
+  petalWing: petal('Wing petal', {
+    length: 3.7,
+    halfWidth: 1.75,
+    widestAt: 0.6,
+    rootPitch: 0.45,
+    tipPitch: -0.4,
+    cup: 0.2,
+  }),
+  petalNotched: petal('Notched petal', {
+    length: 2.35,
+    halfWidth: 1.32,
+    rootHalfWidth: 0.24,
+    widestAt: 0.6,
+    rootPitch: 0.45,
+    tipPitch: -0.1,
+    cup: 0.2,
+    lobes: 0.3,
+  }),
+  petalCup: petal('Cupped petal', {
+    length: 4.1,
+    halfWidth: 1.02,
+    widestAt: 0.5,
+    tip: 0.62,
+    rootPitch: 0.1,
+    midPitch: 1.5,
+    tipPitch: 1.75,
+    cup: 0.32,
+  }),
+  petalRose: petal('Rose petal', {
+    length: 3.8,
+    halfWidth: 1.54,
+    rootHalfWidth: 0.2,
+    widestAt: 0.7,
+    rootPitch: 0.15,
+    midPitch: 1.2,
+    tipPitch: 0.35,
+    cup: 0.55,
+  }),
+  petalRoseSmall: petal('Small rose petal', {
+    length: 3,
+    halfWidth: 0.95,
+    rootHalfWidth: 0.2,
+    widestAt: 0.7,
+    rootPitch: 0.1,
+    midPitch: 1.5,
+    tipPitch: 1.2,
+    cup: 0.4,
+  }),
+  bud2x2: {
+    label: 'Rosebud',
+    height: BUD_HEIGHT,
+    studs: [],
+    footprint: { shape: 'disc', diameter: 2 },
+    build: () => budGeometry(2, BUD_HEIGHT),
   },
-  petalLarge: petal('Large petal', 4.2, 1.42),
-  petalSmall: petal('Small petal', 3.2, 1.16),
   dome2x2: {
     label: 'Dome',
     height: DOME_HEIGHT,

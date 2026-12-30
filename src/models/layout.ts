@@ -81,3 +81,25 @@ export function rim(y: number): Placement[] {
   const turn = Math.atan2(0.5, 1.5) / (Math.PI / 2)
   return [-turn, turn].flatMap((stagger) => ring({ count: 4, radius, y, stagger }))
 }
+
+/** The same placements, standing somewhere other than the centre line. */
+export const moved = (placements: readonly Placement[], dx: number, dz: number): Placement[] =>
+  placements.map(({ position: [x, y, z], rotation }) => ({ position: [x + dx, y, z + dz], rotation }))
+
+/**
+ * One layer of an 8x4 trough: two rows of a 2x4 brick between two 2x2s. The long
+ * bricks bridge the seam between the plates below, and between the plates above.
+ */
+export function troughBricks(y: number): { long: Placement[]; short: Placement[] } {
+  const row = (z: number, x: number): Placement => ({ position: [x, y, z], rotation: [0, 0, 0] })
+  return {
+    long: [row(-1, 0), row(1, 0)],
+    short: [row(-1, -3), row(-1, 3), row(1, -3), row(1, 3)],
+  }
+}
+
+/** Two 4x4 plates end to end, covering an 8x4 trough. */
+export const troughPlates = (y: number): Placement[] => [
+  { position: [-2, y, 0], rotation: [0, 0, 0] },
+  { position: [2, y, 0], rotation: [0, 0, 0] },
+]

@@ -140,21 +140,23 @@ export function stemRodGeometry(height: number): BufferGeometry {
   ])
 }
 
+const LEAF: BladeShape = {
+  origin: [0.4, 0.16],
+  length: 3.9,
+  halfWidth: 1.08,
+  rootHalfWidth: 0.2,
+  widestAt: 0.48,
+  tip: 0.8,
+  halfThickness: 0.1,
+  rootPitch: 0.6,
+  tipPitch: -0.35,
+  cup: 0.26,
+  cupPower: 1.15,
+}
+
 /** A 1x1 round plate with a leaf growing out of its side. */
-export function leafGeometry(): BufferGeometry {
-  const blade: BladeShape = {
-    origin: [0.4, 0.16],
-    length: 3.9,
-    halfWidth: 1.08,
-    rootHalfWidth: 0.2,
-    widestAt: 0.48,
-    tip: 0.8,
-    halfThickness: 0.1,
-    rootPitch: 0.6,
-    tipPitch: -0.35,
-    cup: 0.26,
-    cupPower: 1.15,
-  }
+export function leafGeometry(shape: Partial<BladeShape> = {}): BufferGeometry {
+  const blade = { ...LEAF, ...shape }
   return merge([
     sweep(circleOutline(0.5, 28), shellProfile(PLATE_HEIGHT, 0.02)),
     stud([0, PLATE_HEIGHT, 0]),
@@ -164,8 +166,22 @@ export function leafGeometry(): BufferGeometry {
 
 export const PETAL_BALL_RADIUS = 0.27
 
+export type PetalShape = Partial<Omit<BladeShape, 'origin'>> & Pick<BladeShape, 'length' | 'halfWidth'>
+
+const PETAL: Omit<BladeShape, 'length' | 'halfWidth'> = {
+  origin: [0.1, 0],
+  rootHalfWidth: 0.17,
+  widestAt: 0.66,
+  tip: 0.5,
+  halfThickness: 0.12,
+  rootPitch: 0.5,
+  tipPitch: -0.3,
+  cup: 0.3,
+  cupPower: 2,
+}
+
 /** A cupped petal on a ball joint. The ball sits at the origin and is the hinge. */
-export function petalGeometry(length: number, halfWidth: number): BufferGeometry {
+export function petalGeometry(shape: PetalShape): BufferGeometry {
   const ball: Strip = Array.from({ length: 13 }, (_, i) => {
     const a = -Math.PI / 2 + (i / 12) * Math.PI
     const nr = Math.cos(a)
@@ -174,19 +190,7 @@ export function petalGeometry(length: number, halfWidth: number): BufferGeometry
   })
   return merge([
     sweep(circleOutline(PETAL_BALL_RADIUS, 20), [ball], false),
-    bladeGeometry({
-      origin: [0.1, 0],
-      length: length - 0.1,
-      halfWidth,
-      rootHalfWidth: 0.17,
-      widestAt: 0.66,
-      tip: 0.5,
-      halfThickness: 0.12,
-      rootPitch: 0.5,
-      tipPitch: -0.3,
-      cup: 0.3,
-      cupPower: 2,
-    }),
+    bladeGeometry({ ...PETAL, ...shape, length: shape.length - PETAL.origin[0] }),
   ])
 }
 
@@ -213,4 +217,23 @@ export function domeGeometry(diameter: number, height: number): BufferGeometry {
     [0, rim],
   ])
   return sweep(circleOutline(radius, ROUND_SEGMENTS), [...base, curve])
+}
+
+/** A tightly rolled rosebud: rings of petals, each standing a little higher than the one around it. */
+export function budGeometry(diameter: number, height: number): BufferGeometry {
+  const radius = roundRadius(diameter)
+  const rolls = 4
+  const profile: Corner[] = [
+    [-WALL, SOCKET_DEPTH],
+    [-WALL, 0],
+    [0, 0],
+  ]
+  for (let roll = 0; roll < rolls; roll++) {
+    const outer = (-roll / rolls) * radius
+    const top = height * (0.55 + (0.45 * roll) / (rolls - 1))
+    const lip = 0.1
+    profile.push([outer - 0.02, top, 0.045], [outer - lip - 0.02, top, 0.045])
+    if (roll < rolls - 1) profile.push([outer - radius / rolls, top - 0.22])
+  }
+  return sweep(circleOutline(radius, ROUND_SEGMENTS), filletProfile(profile, 3))
 }
