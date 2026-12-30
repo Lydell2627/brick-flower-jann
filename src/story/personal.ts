@@ -5,6 +5,8 @@
  */
 
 export interface Personal {
+  /** What the guide is called. */
+  guide: string
   /** What Pip calls whoever is playing. Each says so at the gate. */
   name: string
   /** Who the gardener turns out to be. */
@@ -18,6 +20,7 @@ export interface Personal {
 }
 
 export const personal: Personal = {
+  guide: 'Pip',
   name: '',
   from: 'The gardener',
   secret: 'Every garden is a love letter written slowly',
@@ -27,7 +30,7 @@ export const personal: Personal = {
     'You found one! I’ve hidden a note in every part of the garden. This one just says hello. Hello.',
     'Stop for a second and look how far the path goes now. That was you.',
     'I hid this one badly on purpose. I wanted it to be found.',
-    'Things I would save first: this journal, the small bee, and whoever is reading this.',
+    'Things I would save first: this journal, the small {kind}, and whoever is reading this.',
     'You make difficult things look as if they were only waiting for you.',
     'It’s late, and the lanterns are on. In case nobody has said it today: you’re lovely.',
     'That was my last hiding place. I knew you’d find them all. I’d have been so disappointed if you hadn’t.',
@@ -37,6 +40,8 @@ export const personal: Personal = {
 /** Must happen before the story itself is loaded. */
 export function personalise(words: Partial<Personal>) {
   Object.assign(personal, words)
+  // A guide with a name of its own turns out to have been the gardener all along.
+  if (words.guide && !words.from) personal.from = words.guide
 }
 
 /**
@@ -47,3 +52,4 @@ export const fill = (text: string) =>
   text
     .replaceAll('{, name}', personal.name && `, ${personal.name}`)
     .replaceAll('{name}', personal.name || 'you')
+    .replaceAll('{guide}', personal.guide)

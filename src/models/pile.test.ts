@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODELS } from '.'
+import { EVERYTHING as MODELS } from '.'
 import { onMat, pileOf, scatter, seeded } from './pile'
 
 const MATS = [

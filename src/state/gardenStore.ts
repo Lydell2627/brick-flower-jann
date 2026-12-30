@@ -15,6 +15,8 @@ interface GardenState {
   visits: number
   /** The scene being told, which nothing may interrupt. */
   scene: string | null
+  /** Somebody wants the guide to be somebody else. */
+  choosing: boolean
   /** What is standing in the garden on this visit. */
   standing: readonly string[]
   /** What is being brought into the garden on this visit, if anything. */
@@ -49,6 +51,7 @@ interface GardenState {
 export const useGardenStore = create<GardenState>()((set) => ({
   visits: 0,
   scene: null,
+  choosing: false,
   standing: [],
   arriving: null,
   landed: true,
@@ -83,9 +86,9 @@ export const useGardenStore = create<GardenState>()((set) => ({
   talk: (talking) => set((state) => ({ talking: talking ? state.talking + 1 : 0 })),
 }))
 
-/** Everything built that stands in the garden. Pip gets about without help. */
+/** Everything built that stands in the garden. The guide gets about without help. */
 export const plantedModels = (done: Readonly<Record<string, number>>): FlowerModel[] =>
-  MODELS.filter(({ id }) => id !== 'pip' && done[`build:${id}`])
+  MODELS.filter(({ id }) => done[`build:${id}`])
 
 export const usePlantedCount = () => useStoryStore((state) => plantedModels(state.done).length)
 

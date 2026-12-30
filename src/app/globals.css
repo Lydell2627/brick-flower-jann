@@ -2795,3 +2795,164 @@ progress::-moz-progress-bar {
     transition: none !important;
   }
 }
+
+/* Choosing who the guide is */
+
+.choose {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow-y: auto;
+  padding: calc(22px + env(safe-area-inset-top)) 16px 0;
+  background: radial-gradient(90% 70% at 50% 30%, #fffafb, #fde3ea 62%, #f9cdd9);
+  text-align: center;
+  animation: fade-in 0.6s ease;
+}
+
+.choose > :not(.chosen) {
+  flex: none;
+}
+
+.choose .round-button {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+}
+
+.choose h1 {
+  max-width: 13em;
+  margin: 0;
+  color: #a52f5c;
+  font-size: clamp(27px, 7.6vw, 38px);
+  line-height: 1.02;
+}
+
+.choose > p {
+  max-width: 27em;
+  margin: 0;
+  color: #92385a;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.chosen {
+  position: relative;
+  display: grid;
+  flex: 1 1 136px;
+  place-items: center;
+  width: 100%;
+  min-height: 136px;
+  max-height: 420px;
+  color: #eda6bd;
+  font-size: 110px;
+  line-height: 1;
+}
+
+.chosen .portrait {
+  position: absolute;
+  inset: -8px 0 -4px;
+  animation: hello 0.7s ease;
+}
+
+.choose .about {
+  max-width: none;
+  color: #a52f5c;
+  font-size: 24px;
+  font-weight: 560;
+  line-height: 1.05;
+}
+
+.choose ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: min(100%, 440px);
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choose li button {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 2px 2px 7px;
+  border: 3px solid transparent;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.72);
+  font-size: 14px;
+  font-weight: 800;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.choose li button[aria-pressed='true'] {
+  border-color: var(--rose);
+  background: #fff;
+}
+
+.choose li .portrait {
+  width: min(100%, clamp(70px, 12.4vh, 104px));
+  aspect-ratio: 1;
+}
+
+.portrait {
+  display: block;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: fade-in 0.5s ease;
+}
+
+@keyframes hello {
+  25% {
+    transform: translateY(-7%) rotate(-5deg);
+  }
+  50% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-4%) rotate(4deg);
+  }
+}
+
+.choose footer {
+  position: sticky;
+  bottom: 0;
+  width: calc(100% + 32px);
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgb(249 205 217 / 0), #f9cdd9 34%);
+}
+
+/* On a wide screen they all stand in one row. */
+@media (min-width: 820px) {
+  .choose ul {
+    grid-template-columns: repeat(6, 1fr);
+    width: min(100%, 860px);
+  }
+
+  .choose li .portrait {
+    width: min(100%, 124px);
+  }
+}
+
+.who-it-is {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.who-it-is p {
+  margin: 0;
+}

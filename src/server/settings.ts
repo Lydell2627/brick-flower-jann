@@ -5,7 +5,7 @@ import type { Personal } from '../story/personal'
  * Everything private about this garden lives in environment variables on the server:
  *
  * GARDEN_KEY    the end of the garden's own link, after the #. Whoever has it may come in.
- * STORY_FROM, STORY_SECRET, STORY_LETTER, STORY_NOTES (one note to a line)
+ * STORY_GUIDE, STORY_FROM, STORY_SECRET, STORY_LETTER, STORY_NOTES (one note to a line)
  */
 
 const read = (name: string) => process.env[name]?.trim() ?? ''
@@ -29,6 +29,7 @@ export function mayEnter(key: string | null): boolean {
 /** What has been written for the story. Anything missing keeps the story's own words. */
 export function personalWords(): Partial<Personal> {
   const words = {
+    guide: read('STORY_GUIDE'),
     from: read('STORY_FROM'),
     secret: read('STORY_SECRET'),
     letter: read('STORY_LETTER').replaceAll('\\n', '\n'),

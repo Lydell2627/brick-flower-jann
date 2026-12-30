@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { play } from '../audio/sounds'
-import { modelOf, MODELS } from '../models'
+import { EVERYTHING, FIRST_GUIDE, partInStory } from '../models'
 import { blockOf } from '../models/partsList'
 import { placesFor, whyNot, type Place } from '../models/placing'
 import { blocksLeft, currentBag, currentStep, openSpots, piecesLeft, restore } from '../models/progress'
@@ -104,7 +104,7 @@ export const useBuildStore = create<BuildState>()(
     (set, get) => ({
       ...EMPTY,
       ...AT_REST,
-      flower: modelOf('pip')!,
+      flower: FIRST_GUIDE,
       shelf: {},
       openedBag: 0,
       turned: false,
@@ -114,7 +114,7 @@ export const useBuildStore = create<BuildState>()(
         const all = { ...shelf, [flower.id]: { placed, cleared, slips } }
         let build = all[next.id] ?? EMPTY
         // Finished before the story asked for it: build it again, properly.
-        const told = useStoryStore.getState().done[`build:${next.id}`]
+        const told = useStoryStore.getState().done[`build:${partInStory(next.id)}`]
         if (!told && build.placed.length === next.pieces.length) build = EMPTY
         set({ ...AT_REST, ...build, turned: false, shelf: all, flower: next, openedBag: 0 })
       },
@@ -183,7 +183,7 @@ export const useBuildStore = create<BuildState>()(
           ...(again ? {} : HANDS_FREE),
           ...(complete && { celebration: celebration + 1 }),
         })
-        if (complete) useStoryStore.getState().finish(`build:${flower.id}`, heartsFor(slips, flower.pieces.length))
+        if (complete) useStoryStore.getState().finish(`build:${partInStory(flower.id)}`, heartsFor(slips, flower.pieces.length))
       },
 
       refuse: (number) => {
@@ -211,7 +211,7 @@ export const useBuildStore = create<BuildState>()(
 
       tell: (text) => set({ notice: notice(text) }),
 
-      forget: () => set({ ...AT_REST, ...EMPTY, shelf: {}, flower: modelOf('pip')!, openedBag: 0, turned: false }),
+      forget: () => set({ ...AT_REST, ...EMPTY, shelf: {}, flower: FIRST_GUIDE, openedBag: 0, turned: false }),
 
       undo: () => {
         const { placed, cleared } = get()
@@ -285,7 +285,7 @@ export function takeInBuild(model: FlowerModel, { placed: theirs, slips }: { pla
 function load(saved: unknown): Pick<BuildState, 'flower' | 'shelf' | keyof Build> {
   const { current, builds } = (saved ?? {}) as { current?: string; builds?: Record<string, Partial<Build> | undefined> }
   const shelf: Record<string, Build> = {}
-  for (const model of MODELS) {
+  for (const model of EVERYTHING) {
     const build = builds?.[model.id]
     const cleared = restore(model, build?.cleared)
     shelf[model.id] = {
@@ -294,7 +294,7 @@ function load(saved: unknown): Pick<BuildState, 'flower' | 'shelf' | keyof Build
       slips: Number(build?.slips) || 0,
     }
   }
-  const flower = MODELS.find(({ id }) => id === current) ?? modelOf('pip')!
+  const flower = EVERYTHING.find(({ id }) => id === current) ?? FIRST_GUIDE
   return { flower, shelf, ...shelf[flower.id]! }
 }
 

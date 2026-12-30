@@ -23,7 +23,6 @@ import {
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { faded, GLINT, plastic, printed } from '../materials/plastic'
-import { modelOf } from '../models'
 import { isPetal } from '../models/bloom'
 import { boundsOf, pieceBounds, stepBounds } from '../models/bounds'
 import { blockOf, type Block } from '../models/partsList'
@@ -267,20 +266,39 @@ export function realPhoto(model: FlowerModel, bag: Bag, back: boolean): string {
   return src
 }
 
-let pip: string | undefined
+/** Seen from straight ahead and a little above, unlike everything else. */
+function facing(pieces: readonly PieceData[]) {
+  const whole = new Object3D().add(...pieces.map((piece) => meshOf(piece, plastic(piece.color))))
+  whole.rotation.set(-MathUtils.degToRad(17), MathUtils.degToRad(25), 0, 'YXZ')
+  return whole
+}
 
-/** Pip's face, for buttons and speech. */
-export function pipPhoto(): string {
-  if (!pip) {
-    const pieces = modelOf('pip')!.pieces.filter(({ partType }) => partType !== 'wing')
+const faces = new WeakMap<FlowerModel, string>()
+
+/** The guide's face, for buttons and speech. */
+export function facePhoto(guide: FlowerModel): string {
+  let src = faces.get(guide)
+  if (!src) {
+    const pieces = guide.pieces.filter(({ partType }) => !partType.startsWith('wing'))
     const head = boundsOf(pieces.filter(({ step }) => step > 1))
-    // From straight ahead and a little above, unlike everything else.
-    const meshes = pieces.map((piece) => meshOf(piece, plastic(piece.color)))
-    const face = new Object3D().add(...meshes)
-    face.rotation.set(-MathUtils.degToRad(17), MathUtils.degToRad(25), 0, 'YXZ')
-    pip = photograph({ meshes: [face], bounds: head, zoomOut: 0.92, size: 256 }).canvas.toDataURL()
+    src = photograph({ meshes: [facing(pieces)], bounds: head, zoomOut: 0.92, size: 256 }).canvas.toDataURL()
+    faces.set(guide, src)
   }
-  return pip
+  return src
+}
+
+const portraits = new WeakMap<FlowerModel, string>()
+
+/** The whole of a guide, wings and all, looking straight at you. */
+export function portrait(guide: FlowerModel): string {
+  let src = portraits.get(guide)
+  if (!src) {
+    // The same frame for everyone, so that nobody looks bigger than they are.
+    const frame = new Box3(new Vector3(-4.7, 0.2, -1), new Vector3(4.7, 9, 1))
+    src = photograph({ meshes: [facing(guide.pieces)], bounds: frame, zoomOut: 0.9, size: 420 }).canvas.toDataURL()
+    portraits.set(guide, src)
+  }
+  return src
 }
 
 const finishedPhotos = new WeakMap<FlowerModel, string>()

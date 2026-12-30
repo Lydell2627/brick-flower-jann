@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { play } from '../../audio/sounds'
 import { useStoryStore, type Hearts as Marks } from '../../state/storyStore'
 import { TASKS } from '../../story/chapters'
+import { personal } from '../../story/personal'
 import type { PuzzleName, Task } from '../../story/types'
 import { Company } from '../Company'
 import { Icon } from '../Icon'
@@ -117,7 +118,7 @@ function PuzzlePage({ name }: { name: PuzzleName }) {
             </p>
             <button type="button" className="button ask" onClick={ask}>
               <PipFace />
-              Ask Pip
+              Ask {personal.guide}
             </button>
             <button type="button" className="button" onClick={() => update({ work: kind.start })}>
               Clear

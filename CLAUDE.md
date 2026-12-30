@@ -1,6 +1,6 @@
 # Brick flower
 
-A browser-based 3D brick-building game with a story. A garden has forgotten everything but grass and stones. The player builds Pip, a small brick bee, who guides them through a journal of puzzles and damaged building pages to bring it all back. Written for one clever player: warm, funny and properly hard.
+A browser-based 3D brick-building game with a story. A garden has forgotten everything but grass and stones. The player chooses a small animal and builds it from bricks, and it guides them through a journal of puzzles and damaged building pages to bring it all back. Written for one clever player: warm, funny and properly hard.
 
 ## Status
 
@@ -15,6 +15,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - [x] The story, "The Garden That Forgot": eight chapters, seven puzzles, 21 builds. Nothing is there until it is earned. Built and played through by script; waiting for feedback, above all on difficulty and on speed on a real phone.
 - [x] Made for one person (owner's request: cuter, and saved): an envelope as the front door, hearts for marks, a rounder Pip who can be petted, a hidden note for each chapter.
 - [x] One garden for two (owner's request, replacing Google sign-in, which he asked to scrap): no accounts, a private link, everything saved on the server, both building in the same garden at the same time.
+- [x] A guide to choose (owner's request): six animals, one name. The guide stands for the owner, so the player picks whichever one reminds them of him. Butterflies and pandas had to be among them.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -29,12 +30,12 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 
 **Gameplay**
 - Story (owner's request): nothing is prebuilt. The garden starts as grey grass and stones, and each solved puzzle or finished build brings one thing back: path, sun and colour, trees, oak and birds, hive and bees, lanterns and dusk, rose arch.
-- Pip, a brick bee built first, is the guide: warm, funny, never condescending. The absent gardener speaks only through handwritten notes. Facts in either voice must be true; the player will check.
+- The guide is chosen from six (panda, butterfly, red panda, bunny, kitten, bee), is built first, and is warm, funny and never condescending. It goes by `personal.guide` whichever animal it is; Pip is only the fallback. The real name is the owner's nickname: it lives in `STORY_GUIDE` and never in this public repository. The absent gardener speaks only through handwritten notes, and turns out at the very end to have been the guide. Facts in either voice must be true; the player will check.
 - Keep it hard. Puzzles must have exactly one answer (tests prove it) and never be solved by guessing. Hints are always there but cost hearts.
-- Building is not shown: a block clicks on to any stud that fits, right or wrong. A wrong one jumps off again, Pip says something, and it counts as a slip. Only Pip's own build shows glowing places.
+- Building is not shown: a block clicks on to any stud that fits, right or wrong. A wrong one jumps off again, the guide says something, and it counts as a slip. Only the guide's own build shows glowing places.
 - Pages of the journal hide things: `clear`, `faded` (no numbers or outlines), `mirrored`, `glimpse` (ink that vanishes), `photograph` (no steps, any order within a bag). See `src/story/types.ts`.
 - Hearts: three per puzzle or build, fewer for slips and hints.
-- It should feel made for the two people in it: warm pinks, handwriting, their own names wherever Pip would naturally use them, small surprises, and seeing each other at work. Cute is in the words, the colours and the bee, never in making it easier.
+- It should feel made for the two people in it: warm pinks, handwriting, their own names wherever the guide would naturally use them, small surprises, and seeing each other at work. Cute is in the words, the colours and the guide, never in making it easier.
 - Guided build in order: base, stem, leaves, petals, flower centre.
 - It should feel like building a real set (owner's request, replacing the first tray design): separate blocks, dragged on one at a time, following a book.
 - Finding the blocks is part of the fun (owner's request, after two real instruction booklets). A flower comes in numbered bags, one per chunk of the build. Later bags stay sealed. Tearing one open tips its blocks into a jumbled, overlapping pile, some on their side or upside down.
@@ -75,7 +76,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - `src/materials`: named palette, and one shared material per colour.
 - `src/models`: `flowers/*.ts` and `things/*.ts` (both auto-registered), `placing.ts` (every place a block could click on, right or wrong), `types.ts`, `layout.ts` (ring, pinwheel, quad and trough placement), `joints.ts` (what grips what), `pile.ts` (how a bag's blocks land), `bloom.ts` (petal movement at the end), `partsList.ts` (block numbers), `progress.ts` (current step, open spots, restoring a save), `*.test.ts` (physical checks, and that a build never gets stuck).
 - `src/scene`: canvas, lighting, camera rig, framing, built pieces, `HeldBlock.tsx` (block in hand and ghosts), `aim.ts` (which spot a screen point hits), `photos.ts` (pictures for the tray, book and levels), `picture.ts` (saving a picture), `Confetti.tsx`.
-- `src/garden`: the garden, a second canvas loaded on first visit. `land.ts` (shape of the ground, path, beds, places for built things, trees, sun direction), `air.ts` (one lighting, wind and haze model shared by every natural surface), `growth.ts` and `Memory.tsx` (which parts have come back, and how far), `mood.ts` (grey, golden, dusk), `nature.ts` (sky, hills, grass, trees, stones, climber), `effects.ts` (rays, mist, sparkles, birds, bees, lanterns, fireflies), `wild.ts` (wild flowers), `brickFlower.ts` (builds as single meshes, with dew), `Pip.tsx`, `butterflies.ts`, `Planting.tsx` (arrivals), `Viewpoint.tsx` (camera), `Garden.tsx`.
+- `src/garden`: the garden, a second canvas loaded on first visit. `land.ts` (shape of the ground, path, beds, places for built things, trees, sun direction), `air.ts` (one lighting, wind and haze model shared by every natural surface), `growth.ts` and `Memory.tsx` (which parts have come back, and how far), `mood.ts` (grey, golden, dusk), `nature.ts` (sky, hills, grass, trees, stones, climber), `effects.ts` (rays, mist, sparkles, birds, bees, lanterns, fireflies), `wild.ts` (wild flowers), `brickFlower.ts` (builds as single meshes, with dew), `Pip.tsx` (the guide, whichever it is), `butterflies.ts`, `Planting.tsx` (arrivals), `Viewpoint.tsx` (camera), `Garden.tsx`.
 - `src/audio`: `sounds.ts` (every sound, made from oscillators and noise), `ambience.ts` (breeze and birds).
 - `src/state`: zustand stores: `storyStore` (what is done, petals, half-solved puzzles), `buildStore` (builds and slips), both saved to localStorage, `bookStore`, `viewStore`, `soundStore`, `gardenStore`. `src/ui`: DOM controls: `Tray.tsx` switches between `SealedBag`, `Pile` and `Finish`.
 
@@ -99,6 +100,8 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - The game keeps saving to localStorage as before; `src/save` reads and writes those keys directly. A change to what the stores save needs a matching change in `garden.ts`, or it is dropped on the way.
 - Every device and the server hold a whole copy of the garden. Merging must give the same result in any order, any number of times (tests throw random play at it). So nothing is ever just overwritten: pieces are tallies (odd is on), puzzle pages are split into squares that each count their own changes, `life` goes up when the story is started again and the highest wins outright. Merging a whole puzzle page as one thing lost people's marks; don't go back to it.
 - Puzzle work must make sense whatever mix of two people's squares it ends up with. That is why the lanterns remember touches, not lights. A list that only makes sense whole belongs in `isWhole`.
+- What the guide says is a `Line` (`src/story/line.ts`): one text, or one for each animal that would say it differently, with `{guide}`, `{a kind}`, `{kind}` and `{Kinds}` filled in by `say`. Never write an animal into a line meant for all of them, and give a new animal its own true facts in `pipSays.ts`.
+- The story calls the guide `pip` (`GUIDE`) in task ids, whichever model it is; `partInStory` turns a model into that name and `modelInStory` goes the other way. Models in `src/models/guides` share `body.ts`; parts whose name starts with `wing` are the ones that move. The choice is kept with the puzzles' work under `guide`, so it is shared and forgotten with them.
 - Scenes, chapter titles and hidden notes are each person's own; `nextTask` takes both kinds from one `done`. Anything new has to work for someone whose partner is chapters ahead.
 - Vercel's free plan allows about 2,000 Blob writes a month and shuts the store for 30 days beyond that. `keeper.ts` writes at most about once a minute, and less as the month's count grows. Never write to Blob per move, and never let a public address cause a write.
 - The Runtime Cache may forget anything at any moment. That has to stay harmless.

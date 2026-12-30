@@ -1,3 +1,4 @@
+import { isGuide, partInStory } from '../models'
 import { isBlock, stepBlocks } from '../models/partsList'
 import { piecesLeft } from '../models/progress'
 import { partDefinition } from '../parts/catalog'
@@ -7,6 +8,7 @@ import { useBuildStore, useFlower, useStep } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
 import { useViewStore } from '../state/viewStore'
 import { buildTask, chapterOf } from '../story/chapters'
+import { personal } from '../story/personal'
 import { heartsFor, rulesFor } from '../story/rules'
 import { Company } from './Company'
 import { Icon } from './Icon'
@@ -39,8 +41,7 @@ export function Header() {
         </button>
         <h1>
           <small>{chapterOf(buildTask(flower.id)) === 0 ? 'A paper bag' : `Chapter ${chapterOf(buildTask(flower.id))}`}</small>
-          {/* It would spoil the surprise. */}
-          {flower.id === 'pip' && placed < total ? 'Something small' : flower.name}
+          {isGuide(flower.id) ? personal.guide : flower.name}
         </h1>
         <button type="button" className="round-button" aria-label="Undo" title="Undo" disabled={!canUndo} onClick={undo}>
           <Icon name="undo" />
@@ -85,7 +86,7 @@ export function Header() {
         {!rulesFor(flower).guided && <Hearts won={heartsFor(slips, total)} />}
       </div>
       <StepCard />
-      <Company with={`build:${flower.id}`} />
+      <Company with={`build:${partInStory(flower.id)}`} />
     </header>
   )
 }

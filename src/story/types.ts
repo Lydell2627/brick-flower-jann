@@ -1,3 +1,5 @@
+import type { Line } from './line'
+
 /** How the journal shows a build. Each hides something the page before still gave away. */
 export type Twist =
   /** Open places glow. Only for the very first build. */
@@ -17,17 +19,17 @@ export type PuzzleName = 'path' | 'shadows' | 'orchard' | 'jars' | 'spiral' | 'l
 
 export interface Answer {
   say: string
-  reply: string
+  reply: Line
 }
 
 export type Beat =
-  /** Pip says something. */
-  | { pip: string }
+  /** The guide says something. */
+  | { pip: Line }
   /** A line in the gardener's handwriting. */
   | { note: string }
   /** The story itself speaks. */
   | { tell: string; look?: 'stone' }
-  /** She gets to choose what to say. */
+  /** The player gets to choose what to say. */
   | { ask: readonly Answer[] }
 
 export type Task =

@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react'
-import { modelOf } from '../models'
+import { GUIDE } from '../models'
 import type { FlowerModel } from '../models/types'
 import { gardenLink } from '../save/device'
 import { flowerPhoto } from '../scene/photos'
 import { useBuildStore } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
+import { kindOf, modelInStory, say, useGuide } from '../state/guide'
 import { heartCount, useNextTask, useStoryStore } from '../state/storyStore'
 import { useViewStore } from '../state/viewStore'
 import { changePerson } from '../state/sync'
 import { listed, useMakers, useTogetherStore } from '../state/together'
 import { CHAPTERS } from '../story/chapters'
 import { noteKey } from '../story/notes'
+import { ANIMALS } from '../story/line'
 import { personal } from '../story/personal'
 import type { Chapter, Task } from '../story/types'
 import { Icon } from './Icon'
 import { inTurn } from './inTurn'
 import { Hearts } from './Hearts'
+import { PipFace } from './PipFace'
 import { SoundButton } from './SoundButton'
 
 /** The contents page: every chapter so far, what was made in it, and how well. */
@@ -45,6 +48,7 @@ export function Journal() {
           </li>
         ))}
       </ol>
+      {now > 0 && <WhoItIs />}
       <FoundNotes />
       {now > 0 && <StartAgain />}
       <Keeping />
@@ -89,7 +93,8 @@ function ChapterEntry({ chapter, number, state, next }: ChapterEntryProps) {
 }
 
 function Entry({ task, hearts }: { task: Task; hearts: number | undefined }) {
-  const makers = useMakers(task.id)
+  const guide = useGuide()
+  const makers = useMakers(task.kind === 'build' && task.model === GUIDE ? `build:${guide.id}` : task.id)
   if (task.kind === 'puzzle') {
     return (
       <button type="button" className="entry" onClick={() => useStoryStore.getState().openPuzzle(task.puzzle)}>
@@ -101,7 +106,7 @@ function Entry({ task, hearts }: { task: Task; hearts: number | undefined }) {
     )
   }
   if (task.kind !== 'build') return null
-  const model = modelOf(task.model)!
+  const model = modelInStory(task.model, guide)
   const open = () => {
     useBuildStore.getState().openLevel(model)
     useViewStore.getState().showScreen('build')
@@ -109,7 +114,7 @@ function Entry({ task, hearts }: { task: Task; hearts: number | undefined }) {
   return (
     <button type="button" className="entry" onClick={open}>
       <span className="entry-page">{hearts ? <ModelPhoto model={model} /> : <span className="handwritten">…</span>}</span>
-      <span className="entry-name">{hearts ? model.name : 'Next page'}</span>
+      <span className="entry-name">{!hearts ? 'Next page' : model === guide ? personal.guide : model.name}</span>
       {hearts ? <Hearts won={hearts} /> : <span className="quiet">Not built yet</span>}
       {hearts && makers && <span className="makers">{makers}</span>}
     </button>
@@ -122,7 +127,27 @@ function ModelPhoto({ model }: { model: FlowerModel }) {
   return src && <img src={src} alt="" />
 }
 
-/** Every hidden note she has found, to read again. */
+/** Who the guide is, and a way to change one's mind. */
+function WhoItIs() {
+  const guide = useGuide()
+  const change = () => {
+    useGardenStore.getState().visit()
+    useGardenStore.setState({ choosing: true })
+  }
+  return (
+    <section className="who-it-is">
+      <PipFace />
+      <p>
+        {personal.guide} is {ANIMALS[kindOf(guide)].one}
+      </p>
+      <button type="button" className="text-button" onClick={change}>
+        Change
+      </button>
+    </section>
+  )
+}
+
+/** Every hidden note this person has found, to read again. */
 function FoundNotes() {
   const seen = useStoryStore((state) => state.seen)
   const found = personal.notes.filter((_, note) => seen.includes(noteKey(note)))
@@ -137,7 +162,7 @@ function FoundNotes() {
       </h2>
       {found.map((text) => (
         <p key={text} className="handwritten">
-          {text}
+          {say(text)}
         </p>
       ))}
     </section>

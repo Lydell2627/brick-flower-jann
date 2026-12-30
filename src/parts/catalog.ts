@@ -5,6 +5,7 @@ import {
   bellGeometry,
   bowGeometry,
   boughGeometry,
+  browGeometry,
   brickGeometry,
   budGeometry,
   buttonGeometry,
@@ -13,18 +14,25 @@ import {
   crownGeometry,
   domeGeometry,
   floretGeometry,
+  flutterGeometry,
   gnomonGeometry,
   headGeometry,
+  heldHeartGeometry,
   jarGeometry,
   leafGeometry,
+  longEarGeometry,
   petalGeometry,
+  pointedEarGeometry,
   roofGeometry,
   rosetteGeometry,
+  roundEarGeometry,
   roundGeometry,
   smileGeometry,
   stamenGeometry,
   stemRodGeometry,
   studGrid,
+  tailGeometry,
+  whiskersGeometry,
   whorlGeometry,
   wireBeeGeometry,
   type PetalShape,
@@ -119,6 +127,8 @@ const ROD_HEIGHT = BRICK_HEIGHT * 2
 const DOME_HEIGHT = 0.95
 const BUD_HEIGHT = 1.5
 const WHORL_HEIGHT = 0.56
+/** The lobe of a butterfly's wing, standing on edge. */
+const FLUTTER = { widestAt: 0.66, tip: 0.42, rootHalfWidth: 0.16, rootPitch: 0.04, tipPitch: 0.12, cup: 0.02 }
 const HEAD = { height: 2.8, girth: 1.88, studs: [[-0.5, 2.8, 0], [0.5, 2.8, 0]] as const }
 
 /** A storey of the straw hive. `foot` and `top` are the diameters it grips and offers. */
@@ -272,7 +282,7 @@ const PARTS = {
   crown: small('Crown of leaves', PLATE_HEIGHT, crownGeometry),
   stamens: small('Stamens', PLATE_HEIGHT * 0.75, stamenGeometry, true),
   dome1x1: small('Small dome', 0.6, () => domeGeometry(1, 0.6), true),
-  // Pip
+  // The guide
   beeHead: {
     label: 'Round head',
     height: HEAD.height,
@@ -290,6 +300,28 @@ const PARTS = {
     still: true,
   },
   antenna: small('Antenna', PLATE_HEIGHT * 0.75, antennaGeometry, true),
+  earRound: small('Round ear', PLATE_HEIGHT * 0.75, roundEarGeometry, true),
+  earLong: small('Long ear', PLATE_HEIGHT * 0.75, longEarGeometry, true),
+  earPointed: small('Pointed ear', PLATE_HEIGHT * 0.75, pointedEarGeometry, true),
+  patch: { ...fixture('Eye patch', () => buttonGeometry(0.27, 0.86, 0.66).rotateX(0.42)), glint: { at: [0.36, 0.2, 0.06], radius: 0.24 } },
+  patchLeft: { ...fixture('Eye patch', () => buttonGeometry(0.27, 0.86, 0.66).rotateX(-0.42)), glint: { at: [0.36, 0.2, 0.06], radius: 0.24 } },
+  nose: fixture('Nose', () => buttonGeometry(0.17, 0.15, 0.21)),
+  fluff: fixture('Fluffy cheek', () => buttonGeometry(0.26, 0.5, 0.56)),
+  brow: fixture('Eyebrow', browGeometry),
+  paw: fixture('Paw', () => buttonGeometry(0.5, 0.3, 0.32)),
+  pompom: fixture('Pompom', () => buttonGeometry(0.46, 0.4, 0.4)),
+  tail: fixture('Curly tail', () => tailGeometry(0.24, 0.32)),
+  tailBushy: fixture('Bushy tail', () => tailGeometry(0.5, 0.42)),
+  whiskers: fixture('Whiskers', whiskersGeometry),
+  heart: fixture('Heart', heldHeartGeometry),
+  wingUpper: fixture('Upper wing', () => flutterGeometry([{ shape: { ...FLUTTER, widestAt: 0.76, length: 4.4, halfWidth: 1.45 }, turn: 0.48 }])),
+  wingLower: fixture('Lower wing', () => flutterGeometry([{ shape: { ...FLUTTER, widestAt: 0.76, length: 3, halfWidth: 1.05 }, turn: -0.42 }])),
+  wingPair: fixture('Little wings', () =>
+    flutterGeometry([
+      { shape: { ...FLUTTER, length: 3.1, halfWidth: 1.05 }, turn: 0.5 },
+      { shape: { ...FLUTTER, length: 2.1, halfWidth: 0.78 }, turn: -0.48 },
+    ]),
+  ),
   // Garden things
   gnomon: {
     label: 'Sundial fin',

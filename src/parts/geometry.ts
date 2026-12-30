@@ -344,7 +344,7 @@ export function stamenGeometry(): BufferGeometry {
   return merge([sweep(circleOutline(0.42, 24), shellProfile(PLATE_HEIGHT * 0.75, 0.02)), ...threads.flat()])
 }
 
-/* Pip the bee */
+/* The guide, whoever it turns out to be */
 
 /** A round, slightly squashed head with a flat crown for two antennae. */
 export function headGeometry(height: number, girth: number, studs: readonly Point[]): BufferGeometry {
@@ -441,6 +441,69 @@ export function antennaGeometry(): BufferGeometry {
   }
   parts.push(heartGeometry(0.62, 0.26).rotateZ(-0.35).translate(x + 0.08, y + 0.14, 0))
   return merge(parts)
+}
+
+const earFoot = () => sweep(circleOutline(0.4, 20), shellProfile(PLATE_HEIGHT * 0.75, 0.02))
+
+/** A round ear leaning out from the top of a head, on a small round foot. */
+export function roundEarGeometry(): BufferGeometry {
+  return merge([earFoot(), ball(1, 22).scale(0.68, 0.66, 0.4).translate(0.85, 0.54, 0)])
+}
+
+/** A long, soft ear. */
+export function longEarGeometry(): BufferGeometry {
+  return merge([earFoot(), ball(1, 22).scale(0.47, 1.62, 0.27).rotateZ(-0.2).translate(0.42, 1.62, 0)])
+}
+
+/** A pointed ear, rounded at the tip. */
+export function pointedEarGeometry(): BufferGeometry {
+  const cone = filletProfile(
+    [
+      [-0.2, 0],
+      [0, 0.12, 0.12],
+      [-0.34, 0.95, 0.5],
+      [-0.72, 1.5, 0.1],
+    ],
+    4,
+  )
+  return merge([earFoot(), sweep(circleOutline(0.76, 28), cone).scale(1, 1, 0.52).rotateZ(-0.34).translate(0.4, 0.12, 0)])
+}
+
+/** One side of a butterfly, standing upright: each lobe is a petal turned on edge. */
+export function flutterGeometry(lobes: readonly { shape: PetalShape; turn: number }[]): BufferGeometry {
+  return merge(lobes.map(({ shape, turn }) => petalGeometry(shape).rotateX(QUARTER).rotateZ(turn)))
+}
+
+/** A small spot high on the head, where the head has already curved away from its joint. */
+export function browGeometry(): BufferGeometry {
+  return buttonGeometry(0.4, 0.2, 0.3).rotateZ(0.5).translate(-0.18, 0, 0)
+}
+
+/** A curling tail, plugging in at its root. */
+export function tailGeometry(thick: number, reach: number): BufferGeometry {
+  const parts = [ball(PETAL_BALL_RADIUS * 0.9, 12)]
+  let [x, y] = [0.12, 0]
+  for (let i = 0; i < 9; i++) {
+    const turn = 0.05 + i * 0.26
+    const size = thick * (0.72 + 0.42 * Math.sin(((i + 1) / 10) * Math.PI))
+    parts.push(ball(size, 14).translate(x, y, 0))
+    x += Math.cos(turn) * reach
+    y += Math.sin(turn) * reach
+  }
+  return merge(parts)
+}
+
+/** Three whiskers. */
+export function whiskersGeometry(): BufferGeometry {
+  const whiskers = [-0.26, 0, 0.26].map((lean) =>
+    sweep(circleOutline(0.035, 6), filletProfile([[0, 0.05], [0, 0.95]])).rotateZ(-QUARTER + lean).translate(0.02, lean * 0.7, 0),
+  )
+  return merge([ball(PETAL_BALL_RADIUS * 0.8, 10), ...whiskers])
+}
+
+/** A heart to hold, facing outward. */
+export function heldHeartGeometry(): BufferGeometry {
+  return merge([ball(PETAL_BALL_RADIUS * 0.9, 10), heartGeometry(1.35, 0.5).rotateY(QUARTER).translate(0.36, 0, 0)])
 }
 
 /* Garden things */

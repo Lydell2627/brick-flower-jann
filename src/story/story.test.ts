@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { MODELS } from '../models'
+import { afterEach, describe, expect, it } from 'vitest'
+import { GUIDE, GUIDES, MODELS } from '../models'
 import { CHAPTERS, TASKS } from './chapters'
-import { fill, personal, personalise } from './personal'
-import { greeting, PETTED } from './pipSays'
+import { ANIMALS, told, type Kind, type Line } from './line'
+import { personal, personalise } from './personal'
+import { alreadyHere, cameIn, CHANGED, greeting, pettedLines, whileAway } from './pipSays'
 import { everySuspect, tiltFor, weigh, WEIGHINGS, type Suspect } from './puzzles/jars'
 import { solveLanterns, touched } from './puzzles/lanterns'
 import { cipherOf, encode, isRead } from './puzzles/letter'
@@ -11,11 +12,13 @@ import { isPath, solvePath } from './puzzles/path'
 import { LANTERNS, ORCHARD, PATH, SHADOWS } from './puzzles/puzzles'
 import { isShadow, solveShadows } from './puzzles/shadows'
 
+const KINDS = Object.keys(ANIMALS) as Kind[]
+
 describe('the story', () => {
-  it('builds everything exactly once, and Pip first', () => {
+  it('builds everything exactly once, and the guide first', () => {
     const built = TASKS.flatMap((task) => (task.kind === 'build' ? [task.model] : []))
-    expect([...built].sort()).toEqual(MODELS.map(({ id }) => id).sort())
-    expect(built[0]).toBe('pip')
+    expect([...built].sort()).toEqual([GUIDE, ...MODELS.map(({ id }) => id)].sort())
+    expect(built[0]).toBe(GUIDE)
     expect(built.at(-1)).toBe('grand-bouquet')
   })
 
@@ -26,17 +29,48 @@ describe('the story', () => {
   })
 })
 
-describe('her name', () => {
-  it('fits every line, and every line manages without it', () => {
-    const lines = [...TASKS.flatMap((task) => (task.kind === 'scene' ? task.beats.flatMap((beat) => ('pip' in beat ? [beat.pip] : [])) : [])), ...PETTED, ...[2, 9, 15, 21].map(greeting)]
-    for (const name of ['', 'Rose']) {
+describe('what the guide says', () => {
+  const lines: Line[] = [
+    ...TASKS.flatMap((task) =>
+      task.kind === 'scene'
+        ? task.beats.flatMap((beat) => ('pip' in beat ? [beat.pip] : 'ask' in beat ? beat.ask.map(({ reply }) => reply) : []))
+        : [],
+    ),
+    ...KINDS.flatMap(pettedLines),
+    ...[2, 9, 15, 21].map(greeting),
+    CHANGED,
+    ...['Rose', 'Pip'].flatMap((who) => [cameIn(who), alreadyHere(who), whileAway(who, ['the hive']), whileAway(who, ['a', 'b', 'c'])]),
+    ...personal.notes,
+  ]
+  afterEach(() => personalise({ name: '', guide: 'Pip' }))
+
+  it('fits every animal and every name, and manages without a name', () => {
+    for (const name of ['', 'Kit', 'pip']) {
       personalise({ name })
-      for (const line of lines) {
-        expect(fill(line)).not.toMatch(/[{}]|, [.,!?]|undefined/)
-        expect(fill(line).includes('Rose')).toBe(name !== '' && /name\}/.test(line))
+      for (const kind of KINDS) {
+        for (const line of lines) {
+          const text = told(line, kind)
+          expect(text).not.toMatch(/[{}]|, [.,!?]|undefined|object/)
+          expect(text.length).toBeGreaterThan(0)
+          // Only a bee may speak for the bees, and nobody but its own kind may claim to be one.
+          for (const other of KINDS) if (other !== kind) expect(text).not.toContain(`I’m ${ANIMALS[other].one}`)
+        }
       }
     }
-    personalise({ name: '' })
+  })
+
+  it('goes by whatever name the guide was given', () => {
+    personalise({ guide: 'Momo', name: 'Rose' })
+    const hello = lines.map((line) => told(line, 'panda')).filter((text) => text.includes('Momo'))
+    expect(hello[0]).toContain('I’m Momo. I’m a panda')
+    expect(lines.map((line) => told(line, 'panda')).join()).not.toMatch(/\bPip\b(?!’| just| built)/)
+    personalise({ name: 'momo' })
+    expect(told({ any: 'a', self: 'b' }, 'bee')).toBe('b')
+  })
+
+  it('has something to say for each of the six', () => {
+    expect(GUIDES.map(({ id }) => id).sort()).toEqual([...KINDS].sort())
+    for (const kind of KINDS) expect(new Set(pettedLines(kind)).size).toBeGreaterThan(9)
   })
 
   it('leaves a hidden note for every chapter', () => {

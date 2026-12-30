@@ -1,7 +1,7 @@
 import { gardenKey, readCopy, readMe, writeCopy, writeLocal, writeMe } from '../save/device'
 import { absorb, BARE, exactly, merge, printOf, tidyGarden, viewOf, type Garden, type Local, type Me } from '../save/garden'
 import { KEY_HEADER, type Company, type Knock, type Welcome } from '../save/visit'
-import { MODELS } from '../models'
+import { EVERYTHING, partInStory } from '../models'
 import { JUMP } from '../story/jump'
 import { cameIn } from '../story/pipSays'
 import { allBuilds, takeInBuild, useBuildStore } from './buildStore'
@@ -48,7 +48,7 @@ function shown(): Local {
 /** Shows what has come in, touching only what is different. */
 function show(next: Local) {
   const now = shown()
-  for (const model of MODELS) {
+  for (const model of EVERYTHING) {
     const build = next.builds[model.id] ?? { placed: [], slips: 0 }
     const old = now.builds[model.id] ?? { placed: [], slips: 0 }
     const same = old.slips === build.slips && old.placed.length === build.placed.length && old.placed.every((id) => build.placed.includes(id))
@@ -73,7 +73,7 @@ const introduce = () =>
 function doing(): string {
   const { open } = useStoryStore.getState()
   if (open) return `puzzle:${open}`
-  return useViewStore.getState().screen === 'build' ? `build:${useBuildStore.getState().flower.id}` : 'garden'
+  return useViewStore.getState().screen === 'build' ? `build:${partInStory(useBuildStore.getState().flower.id)}` : 'garden'
 }
 
 function knock(leaving: boolean): Promise<Response> {

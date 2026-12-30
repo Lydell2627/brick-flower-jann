@@ -2,11 +2,11 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { MathUtils, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three'
 import { play } from '../audio/sounds'
-import { modelOf } from '../models'
 import { reducedMotion } from '../motion'
 import { useGardenStore } from '../state/gardenStore'
+import { kindOf, say as inVoice, useGuide } from '../state/guide'
 import { useIsDone } from '../state/storyStore'
-import { PETTED } from '../story/pipSays'
+import { pettedLines } from '../story/pipSays'
 import { burst } from '../ui/burst'
 import { whole } from './brickFlower'
 import { ground, STONE } from './land'
@@ -30,12 +30,13 @@ const goal = new Vector3()
 /** Where Pip was found, and wakes up. */
 export const perch = () => new Vector3(STONE.x, ground(STONE.x, STONE.z) + STONE.top, STONE.z)
 
-/** Pip, once built: talks from close by, and otherwise potters about in front of you. */
+/** The guide, once built: talks from close by, and otherwise potters about in front of you. */
 export function Pip() {
-  return useIsDone('build:pip') ? <Bee /> : null
+  return useIsDone('build:pip') ? <Guide /> : null
 }
 
-function Bee() {
+function Guide() {
+  const guide = useGuide()
   const body = useRef<Group>(null)
   const wings = useRef<(Mesh | null)[]>([])
   const camera = useThree((state) => state.camera) as PerspectiveCamera
@@ -46,20 +47,23 @@ function Bee() {
   const speed = useRef(new Vector3())
   const heard = useRef(false)
   // Somewhere different each visit, then one after another, so nothing repeats too soon.
-  const pets = useRef(Math.floor(Math.random() * PETTED.length))
+  const pets = useRef(Math.floor(Math.random() * 100))
 
   const parts = useMemo(() => {
-    const { pieces } = modelOf('pip')!
-    const isWing = ({ partType }: (typeof pieces)[number]) => partType === 'wing'
+    const { pieces } = guide
+    const isWing = ({ partType }: (typeof pieces)[number]) => partType.startsWith('wing')
     return {
       body: whole(pieces.filter((piece) => !isWing(piece)), 0.62, STUD_SIZE),
       wings: pieces.filter(isWing).map((piece) => ({
         mesh: whole([{ ...piece, position: [0, 0, 0], rotation: [0, 0, 0] }], 0.5, STUD_SIZE),
+        // A bee's wings lie flat and beat up and down; a butterfly's stand up and beat to and fro.
+        upright: piece.partType !== 'wing',
+        side: Math.sign(piece.position[0]),
         position: piece.position.map((n) => n * STUD_SIZE) as [number, number, number],
         rotation: piece.rotation,
       })),
     }
-  }, [])
+  }, [guide])
   useEffect(() => () => [parts.body, ...parts.wings.map(({ mesh }) => mesh)].forEach(({ geometry }) => geometry.dispose()), [parts])
 
   useFrame((_, sinceLast) => {
@@ -131,9 +135,11 @@ function Bee() {
       if (waking && t > AWAKE && !settled) settle()
     }
 
-    const beat = asleep ? 0 : calm ? 0.1 : Math.sin(t * 42) * 0.55
-    parts.wings.forEach(({ rotation }, i) => {
-      wings.current[i]?.rotation.set(rotation[0], rotation[1], rotation[2] + beat)
+    const buzz = asleep ? 0 : calm ? 0.1 : Math.sin(t * 42) * 0.55
+    const flutter = asleep ? 0.9 : calm ? 0.1 : 0.32 + Math.sin(t * 11) * 0.52
+    parts.wings.forEach(({ rotation: [x, y, z], upright, side }, i) => {
+      if (upright) wings.current[i]?.rotation.set(x, y + side * flutter, z)
+      else wings.current[i]?.rotation.set(x, y, z + buzz)
     })
   })
 
@@ -144,8 +150,8 @@ function Bee() {
     event.stopPropagation()
     burst(event.nativeEvent.clientX, event.nativeEvent.clientY)
     play('giggle')
-    pets.current = (pets.current + 1) % PETTED.length
-    say(PETTED[pets.current]!)
+    const lines = pettedLines(kindOf(guide))
+    say(inVoice(lines[++pets.current % lines.length]!))
   }
 
   return (

@@ -20,7 +20,7 @@ export async function GET() {
     {
       shared,
       saving,
-      written: Object.fromEntries((['from', 'secret', 'letter', 'notes'] as const).map((part) => [part, part in words])),
+      written: Object.fromEntries((['guide', 'from', 'secret', 'letter', 'notes'] as const).map((part) => [part, part in words])),
     },
     { headers: { 'Cache-Control': 'no-store' } },
   )

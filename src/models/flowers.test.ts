@@ -1,7 +1,7 @@
 import { DoubleSide, Ray, Vector3 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { describe, expect, it } from 'vitest'
-import { MODELS } from '.'
+import { EVERYTHING as MODELS } from '.'
 import { partGeometry, type PartType } from '../parts/catalog'
 import { bloomRotation, BLOOM_TIME, FOLD, isPetal } from './bloom'
 import { isSupported, joints, solid, type Solid } from './joints'

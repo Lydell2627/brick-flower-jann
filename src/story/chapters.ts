@@ -1,4 +1,5 @@
-import { MODELS } from '../models'
+import { GUIDE, MODELS, partInStory } from '../models'
+import type { Line } from './line'
 import { personal } from './personal'
 import type { Beat, Chapter, PuzzleName, Task, Twist } from './types'
 
@@ -11,7 +12,10 @@ const scene = (id: string, ...beats: Beat[]): Task => ({ kind: 'scene', id: `sce
 const puzzle = (name: PuzzleName, title: string, note: string): Task => ({ kind: 'puzzle', id: `puzzle:${name}`, puzzle: name, title, note })
 const build = (model: string, twist: Twist, call: string): Task => ({ kind: 'build', id: `build:${model}`, model, twist, call })
 
-const pip = (text: string): Beat => ({ pip: text })
+/** Something the guide says, whoever that is. */
+const pip = (line: Line): Beat => ({ pip: line })
+/** A guide with a name of its own has a secret, which comes out at the very end. */
+const HAS_SECRET = personal.guide !== 'Pip'
 const note = (text: string): Beat => ({ note: text })
 const tell = (text: string): Beat => ({ tell: text })
 
@@ -27,22 +31,34 @@ const STORY: readonly Chapter[] = [
         { tell: 'All that’s left is grass, a few stones, and, under the smallest stone, a paper bag.', look: 'stone' },
         note('To whoever was curious enough to look under a stone: start with the small one.'),
       ),
-      build('pip', 'guided', 'Open the paper bag'),
+      build(GUIDE, 'guided', 'Open the paper bag'),
       scene(
         'wake',
         pip('…'),
-        pip('Oh! I have wings. Two of them. Is that the right number?'),
-        pip('Hello. I’m Pip. I’m a bee, and I’m fairly sure about both of those.'),
+        pip({ any: 'Oh! I have wings. Two of them. Is that the right number?', butterfly: 'Oh! I have wings. Four of them. Is that the right number?' }),
+        pip({
+          any: 'Hello. I’m {guide}. I’m {a kind}, I’m sure of that part. The wings are as much of a surprise to me as they are to you.',
+          bee: 'Hello. I’m {guide}. I’m a bee, and I’m fairly sure about both of those.',
+          butterfly: 'Hello. I’m {guide}. I’m a butterfly, and I’m fairly sure about both of those.',
+          self: 'Hello. I’m {guide}. Hang on. You’re {guide}. Well, one of us is {a kind}, and I’ve just checked.',
+        }),
+        pip('And somebody picked me. Out of everybody! I’m going to be unbearable about it for days.'),
         {
           ask: [
-            { say: 'I just built you.', reply: 'Did you? You have very steady hands. My left feeler points a bit left, but I think that’s just who I am.' },
+            { say: 'I just built you.', reply: { any: 'Did you? You have very steady hands. My left ear points a bit left, but I think that’s just who I am.', bee: 'Did you? You have very steady hands. My left feeler points a bit left, but I think that’s just who I am.', butterfly: 'Did you? You have very steady hands. My left feeler points a bit left, but I think that’s just who I am.' } },
             { say: 'Who’s the gardener?', reply: 'The one who planted all this. Gone, or busy. With the gardener it was always one or the other.' },
-            { say: 'Two is fine. You look great.', reply: 'I’ve been awake for nine seconds and this is already my best day.' },
+            { say: 'It’s exactly right. You look great.', reply: 'I’ve been awake for nine seconds and this is already my best day.' },
           ],
         },
         pip('There’s a journal. Every page tells you how to bring back one piece of the garden. But the gardener never trusted locks.'),
         note('Keys belong to people who own things. A garden should belong to someone who thinks about it. So I have locked mine with questions.'),
-        pip('I’ve tried the first page eleven times. In my defence, my brain is the size of a sesame seed.'),
+        pip({
+          any: 'I’ve tried the first page eleven times. In my defence, I was asleep for nine of them.',
+          panda: 'I’ve tried the first page eleven times. In my defence, I was also eating.',
+          butterfly: 'I’ve tried the first page eleven times. In my defence, I kept landing on the interesting bit.',
+          bunny: 'I’ve tried the first page eleven times. In my defence, it smells faintly of carrots.',
+          bee: 'I’ve tried the first page eleven times. In my defence, my brain is the size of a sesame seed.',
+        }),
         pip('Yours looks bigger{, name}. Shall we?'),
       ),
     ],
@@ -106,12 +122,16 @@ const STORY: readonly Chapter[] = [
         'sundial',
         note('I count only the sunny hours. It is carved on half the sundials in the world, and it is the best advice any of them give.'),
         pip('Look at that light! It’s coming through! Hello! HELLO! Are you seeing this{, name}?'),
-        pip('Sorry. I’ve been a very small bee in a very grey field for a very long time.'),
+        pip('Sorry. I’ve been a very small {kind} in a very grey field for a very long time.'),
       ),
       build('pink-daisy', 'faded', 'Turn the page'),
       scene(
         'daisy',
-        pip('Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.'),
+        pip({
+          any: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. A bee once told me, at length.',
+          butterfly: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.',
+          bee: 'Look closely. That isn’t a flower. It’s a few hundred flowers pretending to be one. Every speck in the middle is a whole blossom with its own nectar. I would know.',
+        }),
       ),
       build('moth-orchid', 'mirrored', 'Read the stained page'),
       scene(
@@ -169,7 +189,10 @@ const STORY: readonly Chapter[] = [
       scene(
         'family',
         pip('This next one is personal.'),
-        pip('My family lived here. They left twelve jars of honey on a shelf. Eleven are perfect. One is a fake, and it weighs wrong. A little heavy, or a little light. Nobody wrote down which.'),
+        pip({
+          any: 'My oldest friends lived here. Bees, every one of them. They left twelve jars of honey on a shelf. Eleven are perfect. One is a fake, and it weighs wrong. A little heavy, or a little light. Nobody wrote down which.',
+          bee: 'My family lived here. They left twelve jars of honey on a shelf. Eleven are perfect. One is a fake, and it weighs wrong. A little heavy, or a little light. Nobody wrote down which.',
+        }),
         pip('The scales are so rusty they’ll manage three weighings. And I should warn you, they never give a lucky answer. I think they do it on purpose.'),
       ),
       puzzle(
@@ -187,7 +210,10 @@ const STORY: readonly Chapter[] = [
         'hive',
         pip('They’re back{, name}. All of them.'),
         pip('…Give me a moment.'),
-        pip('Right! Bees can count, you know. Up to four. And we understand zero, which took humans rather longer.'),
+        pip({
+          any: 'Right! Bees can count, you know. Up to four. And they understand zero, which took humans rather longer.',
+          bee: 'Right! Bees can count, you know. Up to four. And we understand zero, which took humans rather longer.',
+        }),
       ),
       build('lavender', 'photograph', 'Work from the photograph'),
       scene(
@@ -226,7 +252,10 @@ const STORY: readonly Chapter[] = [
       scene(
         'sunflower',
         note('Young sunflowers follow the sun from east to west all day long. Old ones stop, and face the sunrise for good.'),
-        pip('They warm up sooner that way, so more bees call round. We do notice.'),
+        pip({
+          any: 'They warm up sooner that way, so more bees call round. The hive never stops going on about it.',
+          bee: 'They warm up sooner that way, so more bees call round. We do notice.',
+        }),
       ),
       build('coral-bloom', 'mirrored', 'Read the stained page'),
       scene(
@@ -296,7 +325,15 @@ const STORY: readonly Chapter[] = [
         pip('I asked the gardener once who all the questions were for. “Somebody who won’t want the easy version,” they said.'),
         pip('That’s you{, name}. It was always you.'),
         note(`${personal.letter}\n\n${personal.from}`),
-        pip('I’m not crying. Bees can’t cry. It’s dew.'),
+        ...(HAS_SECRET
+          ? [
+              pip({
+                any: '…What? Yes. All right. It was me. I’m the gardener. How did you think I always knew what came next?',
+                self: '…You wrote that. I know you did, because I’m you, and I held the pen.',
+              }),
+            ]
+          : []),
+        pip('I’m not crying. {Kinds} don’t cry. It’s dew.'),
         pip('…Can we just sit here for a bit{, name}?'),
       ),
     ],
@@ -304,7 +341,7 @@ const STORY: readonly Chapter[] = [
 ]
 
 /** Anything built from a file the story does not mention yet turns up at the end. */
-const mentioned = new Set(STORY.flatMap(({ tasks }) => tasks.flatMap((task) => (task.kind === 'build' ? [task.model] : []))))
+const mentioned = new Set<string>(STORY.flatMap(({ tasks }) => tasks.flatMap((task) => (task.kind === 'build' ? [task.model] : []))))
 const extra = MODELS.filter(({ id }) => !mentioned.has(id))
 
 export const CHAPTERS: readonly Chapter[] =
@@ -314,7 +351,8 @@ export const CHAPTERS: readonly Chapter[] =
 
 export const TASKS: readonly Task[] = CHAPTERS.flatMap(({ tasks }) => tasks)
 
-export const buildTask = (model: string) => TASKS.find((task) => task.kind === 'build' && task.model === model) as Extract<Task, { kind: 'build' }>
+export const buildTask = (model: string) =>
+  TASKS.find((task) => task.kind === 'build' && task.model === partInStory(model)) as Extract<Task, { kind: 'build' }>
 
 export const twistOf = (model: string): Twist => buildTask(model).twist
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { isGuide } from '../models'
 import { useBag, useBuildStore, useFlower } from '../state/buildStore'
-import { fill } from '../story/personal'
+import { say } from '../state/guide'
 import { rulesFor } from '../story/rules'
 import { PipFace } from './PipFace'
 
@@ -21,8 +22,8 @@ export function Notice() {
   }, [notice])
   const showing = notice && notice.key > expired
   const { guided, loose } = rulesFor(flower)
-  // Until Pip has been built there is nobody to speak.
-  const speaks = flower.id !== 'pip'
+  // Until the guide has been built there is nobody to speak.
+  const speaks = !isGuide(flower.id)
   return (
     <div className="notice-area" role="status">
       {trying ? (
@@ -36,7 +37,7 @@ export function Notice() {
       ) : showing ? (
         <p key={notice.key} className="toast">
           {speaks && <PipFace />}
-          {fill(notice.text)}
+          {say(notice.text)}
         </p>
       ) : (
         untouched &&

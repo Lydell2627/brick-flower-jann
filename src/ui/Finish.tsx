@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { isGuide, partInStory } from '../models'
 import { savePicture } from '../scene/picture'
 import { useBuildStore, useFlower } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
 import { useStoryStore } from '../state/storyStore'
 import { useMakers } from '../state/together'
 import { useViewStore } from '../state/viewStore'
+import { personal } from '../story/personal'
 import { PRAISE } from '../story/pipSays'
 import { Icon } from './Icon'
 import { Hearts } from './Hearts'
@@ -18,10 +20,10 @@ const LIFT = 1100
 export function Finish() {
   const flower = useFlower()
   const celebration = useBuildStore((state) => state.celebration)
-  const hearts = useStoryStore((state) => state.done[`build:${flower.id}`] ?? 1)
+  const hearts = useStoryStore((state) => state.done[`build:${partInStory(flower.id)}`] ?? 1)
   const leaving = useViewStore((state) => state.leaving)
   const slips = useBuildStore((state) => state.slips)
-  const first = flower.id === 'pip'
+  const first = isGuide(flower.id)
   const makers = useMakers(`build:${flower.id}`)
 
   // A flower just finished goes to the garden by itself, unless the player is busy with it.
@@ -57,7 +59,7 @@ export function Finish() {
     setTimeout(() => {
       setWaiting(false)
       useViewStore.setState({ leaving: false })
-      useGardenStore.getState().visit(flower.id)
+      useGardenStore.getState().visit(partInStory(flower.id))
     }, LIFT)
   }
   const save = async () => {
@@ -69,8 +71,8 @@ export function Finish() {
   return (
     <div className="finish">
       <p>
-        <strong>{first ? 'It has wings' : `${flower.name} is built`}</strong>
-        {first ? 'Did it just move?' : PRAISE[hearts][slips % PRAISE[hearts].length]}
+        <strong>{first ? `${personal.guide} is built` : `${flower.name} is built`}</strong>
+        {first ? `Did ${personal.guide} just move?` : PRAISE[hearts][slips % PRAISE[hearts].length]}
       </p>
       {!first && <Hearts won={hearts} />}
       {makers && <small className="makers">Built {makers}</small>}

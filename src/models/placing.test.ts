@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODELS } from '.'
+import { EVERYTHING as MODELS } from '.'
 import { blockOf, blocksOf } from './partsList'
 import { canTurn, placesFor } from './placing'
 import { currentStep, openSpots } from './progress'

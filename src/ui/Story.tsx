@@ -1,17 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play } from '../audio/sounds'
-import { modelOf } from '../models'
+import { GUIDE, modelOf } from '../models'
 import { reducedMotion } from '../motion'
 import { useBuildStore } from '../state/buildStore'
+import { guideNow, modelInStory, say, useMustChoose } from '../state/guide'
 import { plantedModels, useGardenStore, usePlantedCount } from '../state/gardenStore'
 import { heartCount, useIsDone, useNextTask, useStoryStore } from '../state/storyStore'
 import { useMakers, useTogetherStore } from '../state/together'
 import { useViewStore } from '../state/viewStore'
-import { CHAPTERS, chapterOf } from '../story/chapters'
+import { CHAPTERS, chapterOf, TASKS } from '../story/chapters'
+import { JUMP } from '../story/jump'
 import { noteKey } from '../story/notes'
-import { fill, personal } from '../story/personal'
+import type { Line } from '../story/line'
+import { personal } from '../story/personal'
 import { alreadyHere, greeting, whileAway } from '../story/pipSays'
 import type { Answer, Beat, Task } from '../story/types'
+import { ChooseGuide } from './ChooseGuide'
 import { Icon } from './Icon'
 import { Hearts } from './Hearts'
 
@@ -28,6 +32,8 @@ export function Story() {
   const note = useGardenStore((state) => state.note)
   const scene = useGardenStore((state) => state.scene)
   const missing = useMissing()
+  const choosing = useGardenStore((state) => state.choosing)
+  const mustChoose = useMustChoose()
   const awake = useIsDone('scene:wake')
   const news = useTogetherStore((state) => state.news.length > 0) && awake
   useGreeting()
@@ -36,6 +42,7 @@ export function Story() {
   if (note !== null) return <FoundNote note={note} />
   if (closeUp && next?.kind !== 'scene') return <CloseUp id={closeUp} />
   if (!settled) return null
+  if (scene === null && (choosing || (mustChoose && next && next.id !== TASKS[0]!.id && JUMP === 0))) return <ChooseGuide />
   if (missing && (scene === null || scene !== next?.id)) return <Arrival key={missing} id={missing} />
   if (news && scene === null) return <News />
   if (!titled) return <ChapterTitle key={chapter} number={chapter} />
@@ -67,7 +74,7 @@ function News() {
   const [text] = useState(() => {
     const { news } = useTogetherStore.getState()
     const { who } = news[0]!
-    return fill(whileAway(who, news.filter((one) => one.who === who).map(({ what }) => called(modelOf(what)?.name ?? 'something'))))
+    return say(whileAway(who, news.filter((one) => one.who === who).map(({ what }) => called(modelOf(what)?.name ?? 'something'))))
   })
   useEffect(() => {
     greeted = true
@@ -79,7 +86,7 @@ function News() {
 }
 
 /** What Pip says to someone coming back when nothing has happened. */
-function hello(): string {
+function hello(): Line {
   const { here } = useTogetherStore.getState()
   return here[0] ? alreadyHere(here[0].name) : greeting(new Date().getHours())
 }
@@ -103,7 +110,7 @@ function useGreeting() {
     greeted = true
     const timer = setTimeout(() => {
       play('pip')
-      useGardenStore.getState().say(hello())
+      useGardenStore.getState().say(say(hello()))
     }, 2600)
     return () => clearTimeout(timer)
   }, [known, quiet, story])
@@ -114,7 +121,7 @@ const chatTime = (text: string) => 2600 + text.length * 48
 
 /** Something Pip says in passing. Goes away by itself, or with a tap. */
 function Chat({ text }: { text: string }) {
-  const words = fill(text)
+  const words = say(text)
   const { count } = useTyped(words)
   useEffect(() => {
     const timer = setTimeout(() => useGardenStore.getState().say(null), chatTime(words))
@@ -123,7 +130,7 @@ function Chat({ text }: { text: string }) {
   return (
     <div className="story-foot">
       <button type="button" className="speech" onClick={() => useGardenStore.getState().say(null)}>
-        <b>Pip</b>
+        <b>{personal.guide}</b>
         <p>
           <Typed text={words} count={count} />
         </p>
@@ -144,7 +151,7 @@ function FoundNote({ note }: { note: number }) {
       <p className="found">
         <Hearts won={1} of={1} /> A hidden note, {note + 1} of {personal.notes.length}
       </p>
-      <Note text={personal.notes[note] ?? ''} onNext={close} />
+      <Note text={say(personal.notes[note] ?? '')} onNext={close} />
     </div>
   )
 }
@@ -181,7 +188,7 @@ function Typed({ text, count }: { text: string; count: number }) {
 function Scene({ task }: { task: Extract<Task, { kind: 'scene' }> }) {
   const [at, setAt] = useState(0)
   /** What Pip said back to the last choice, shown before moving on. */
-  const [reply, setReply] = useState<string | null>(null)
+  const [reply, setReply] = useState<Line | null>(null)
   const beat: Beat = reply !== null ? { pip: reply } : task.beats[at]!
 
   // Whatever the other one does meanwhile waits until this has been told.
@@ -223,7 +230,7 @@ function Scene({ task }: { task: Extract<Task, { kind: 'scene' }> }) {
   const key = `${at} ${reply !== null}`
   if ('tell' in beat) return <Telling key={key} text={beat.tell} onNext={on} />
   if ('note' in beat) return <Note key={key} text={beat.note} onNext={on} />
-  return <Speech key={key} text={fill(beat.pip)} onNext={on} onSkip={task.beats.length > 1 ? end : undefined} />
+  return <Speech key={key} text={say(beat.pip)} onNext={on} onSkip={task.beats.length > 1 ? end : undefined} />
 }
 
 /** Enter or space moves on, wherever the focus is. */
@@ -259,7 +266,7 @@ function Speech({ text, onNext, onSkip }: { text: string; onNext: () => void; on
   return (
     <div className="story-foot">
       <button type="button" className="speech" onClick={go}>
-        <b>Pip</b>
+        <b>{personal.guide}</b>
         <p>
           <Typed text={text} count={count} />
         </p>
@@ -335,16 +342,21 @@ const PAGE_SAYS = {
 /** The next thing to do, waiting at the bottom of the garden. */
 function NextPage({ task }: { task: Exclude<Task, { kind: 'scene' }> }) {
   const busy = useTogetherStore((state) => state.here.find(({ doing }) => doing === task.id))
+  // Whoever closed the page in between still needs to see where the bag is.
+  const bag = task.kind === 'build' && task.model === GUIDE
+  useEffect(() => {
+    if (bag) useGardenStore.getState().look('stone')
+  }, [bag])
   const start = () => {
     play('page')
     if (task.kind === 'puzzle') return useStoryStore.getState().openPuzzle(task.puzzle)
-    useBuildStore.getState().openLevel(modelOf(task.model)!)
+    useBuildStore.getState().openLevel(modelInStory(task.model, guideNow()))
     useViewStore.getState().showScreen('build')
   }
   return (
     <section className="garden-card">
       <p>
-        <strong>{task.kind === 'puzzle' ? task.title : task.model === 'pip' ? 'A paper bag' : 'The next page'}</strong>
+        <strong>{task.kind === 'puzzle' ? task.title : task.model === GUIDE ? 'A paper bag' : 'The next page'}</strong>
         {busy ? `${busy.name} has already started` : task.kind === 'puzzle' ? 'A question to answer first' : PAGE_SAYS[task.twist]}
       </p>
       <button type="button" className="button primary" onClick={start}>
