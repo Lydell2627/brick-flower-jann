@@ -43,7 +43,7 @@ const wall = (y: number, color: 'violet' | 'lilac', mirrored = false) => [
   ...all({ partType: 'brick2x4', color }, pinwheel(y, mirrored)),
 ]
 
-export default defineFlower({ id: 'grand-dahlia', name: 'Grand dahlia', level: 9 }, [
+export default defineFlower({ id: 'grand-dahlia', name: 'Grand dahlia', level: 14 }, [
   { title: 'Base', bag: 'Planter', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(base, 4)) },
   { title: 'Planter wall', pieces: wall(walls[0], 'violet') },
   { title: 'Second layer', pieces: wall(walls[1], 'lilac', true) },

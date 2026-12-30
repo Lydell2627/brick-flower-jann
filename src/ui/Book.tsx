@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type CSSProperties } from 'react'
 import { bagBlocks, isBlock, stepBlocks, type Block } from '../models/partsList'
 import { blocksLeft, piecesLeft } from '../models/progress'
 import { partDefinition } from '../parts/catalog'
@@ -46,13 +46,24 @@ export function Book() {
         >
           <Icon name="back" />
         </button>
-        {page === step ? (
-          <span>{page === lastPage ? 'The end' : `Step ${page + 1} of ${lastPage}`}</span>
-        ) : (
-          <button type="button" className="text-button" onClick={() => turnTo(null)}>
-            {step === lastPage ? 'Go to the end' : `Go to step ${step + 1}`}
-          </button>
-        )}
+        <div className="book-place">
+          {page === step ? (
+            <span>{page === lastPage ? 'The end' : `Step ${page + 1} of ${lastPage}`}</span>
+          ) : (
+            <button type="button" className="text-button" onClick={() => turnTo(null)}>
+              {step === lastPage ? 'Go to the end' : `Go to step ${step + 1}`}
+            </button>
+          )}
+          <input
+            type="range"
+            aria-label="Page"
+            min={LIST_PAGE}
+            max={lastPage}
+            value={page}
+            style={{ '--read': `${((page - LIST_PAGE) / (lastPage - LIST_PAGE)) * 100}%` } as CSSProperties}
+            onChange={(event) => turnTo(event.currentTarget.valueAsNumber)}
+          />
+        </div>
         <button
           type="button"
           className="round-button"
@@ -75,18 +86,20 @@ function StepPage({ step }: { step: number }) {
   const photo = useMemo(() => stepPhoto(flower, step), [flower, step])
   return (
     <>
-      <div className="page-title">
-        <span className="step-number">{step + 1}</span>
-        <h2>{flower.steps[step]}</h2>
+      <div className="page-top">
+        <BlockList
+          blocks={stepBlocks(flower, step)}
+          isDone={(block) => !left.some((piece) => isBlock(piece, block))}
+        />
         <span className="page-bag" title={`From bag ${bag.number}, ${bag.name}`}>
           <BagArt number={bag.number} />
           <span className="hidden">From bag {bag.number}</span>
         </span>
       </div>
-      <BlockList
-        blocks={stepBlocks(flower, step)}
-        isDone={(block) => !left.some((piece) => isBlock(piece, block))}
-      />
+      <div className="page-title">
+        <span className="step-number">{step + 1}</span>
+        <h2>{flower.steps[step]}</h2>
+      </div>
       <div className="step-photo">
         <img src={photo.src} data-cropped={photo.cropped} alt={`The build after step ${step + 1}`} />
         {photo.tags.map((tag) => (

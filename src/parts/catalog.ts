@@ -1,13 +1,18 @@
 import type { BufferGeometry } from 'three'
 import {
+  bellGeometry,
   brickGeometry,
   budGeometry,
+  crownGeometry,
   domeGeometry,
+  floretGeometry,
   leafGeometry,
   petalGeometry,
   roundGeometry,
+  stamenGeometry,
   stemRodGeometry,
   studGrid,
+  whorlGeometry,
   type PetalShape,
   type Point,
 } from './geometry'
@@ -25,6 +30,8 @@ interface PartDefinition {
   studs: readonly Point[]
   /** Null for a petal, which plugs its ball joint into the side of a round brick. */
   footprint: Footprint | null
+  /** Made of tiny round shapes, which the book draws without lines inside them. */
+  fine?: boolean
 }
 
 function brick(name: string, width: number, depth: number, height: number): PartDefinition {
@@ -53,8 +60,26 @@ function round(
   }
 }
 
-function petal(label: string, shape: PetalShape): PartDefinition {
-  return { label, height: 1, studs: [], footprint: null, build: () => petalGeometry(shape) }
+/** Anything on a ball joint, which plugs into the side of a round part. */
+function jointed(label: string, build: () => BufferGeometry): PartDefinition {
+  return { label, height: 1, studs: [], footprint: null, fine: true, build }
+}
+
+const petal = (label: string, shape: PetalShape): PartDefinition => ({
+  ...jointed(label, () => petalGeometry(shape)),
+  fine: false,
+})
+
+/** Something with a 1x1 round foot, and a stud on top unless it ends a stack. */
+function small(label: string, height: number, build: () => BufferGeometry, ends = false): PartDefinition {
+  return {
+    label,
+    fine: true,
+    height,
+    studs: ends ? [] : [[0, height, 0]],
+    footprint: { shape: 'disc', diameter: 1 },
+    build,
+  }
 }
 
 function leaf(label: string, shape?: Parameters<typeof leafGeometry>[0]): PartDefinition {
@@ -70,6 +95,7 @@ function leaf(label: string, shape?: Parameters<typeof leafGeometry>[0]): PartDe
 const ROD_HEIGHT = BRICK_HEIGHT * 2
 const DOME_HEIGHT = 0.95
 const BUD_HEIGHT = 1.5
+const WHORL_HEIGHT = 0.56
 
 /** Every part a model may use. Flower data refers to these by key. */
 const PARTS = {
@@ -81,6 +107,13 @@ const PARTS = {
   round4x4: round('Round brick', 4, BRICK_HEIGHT),
   roundPlate1x1: round('Round plate', 1, PLATE_HEIGHT),
   roundPlate4x4: round('Round plate', 4, PLATE_HEIGHT),
+  round6x6: round('Round brick', 6, BRICK_HEIGHT),
+  roundPlate6x6: round('Round plate', 6, PLATE_HEIGHT),
+  /** Smooth but for the four studs that hold a vase up. */
+  vaseFoot: round('Vase foot', 6, PLATE_HEIGHT, studGrid(2, 2, PLATE_HEIGHT)),
+  roundPlate8x8: round('Round plate', 8, PLATE_HEIGHT),
+  /** Smooth on top: a finishing touch. */
+  tile2x2: round('Round tile', 2, PLATE_HEIGHT, []),
   /** One central stud, to stand a stem in the middle of an even-sized base. */
   jumper2x2: round('Jumper plate', 2, PLATE_HEIGHT, [[0, PLATE_HEIGHT, 0]]),
   stemRod: {
@@ -161,6 +194,45 @@ const PARTS = {
     tipPitch: 1.2,
     cup: 0.4,
   }),
+  petalPoppy: petal('Poppy petal', {
+    length: 3.4,
+    halfWidth: 1.72,
+    rootHalfWidth: 0.24,
+    widestAt: 0.7,
+    tip: 0.42,
+    rootPitch: 0.25,
+    midPitch: 0.85,
+    tipPitch: 0.15,
+    cup: 0.5,
+  }),
+  petalShort: petal('Short petal', {
+    length: 2.15,
+    halfWidth: 0.6,
+    rootHalfWidth: 0.24,
+    widestAt: 0.7,
+    tip: 0.38,
+    rootPitch: 0.12,
+    tipPitch: 0,
+    cup: 0.05,
+    coarse: true,
+  }),
+  petalDart: petal('Pointed short petal', {
+    length: 2.7,
+    halfWidth: 0.7,
+    widestAt: 0.5,
+    tip: 0.72,
+    rootPitch: 0.35,
+    tipPitch: -0.2,
+    cup: 0.2,
+    coarse: true,
+  }),
+  floret: jointed('Floret', floretGeometry),
+  bell: jointed('Bell blossom', () => bellGeometry(0.84, 1.12)),
+  bellSmall: jointed('Small bell', () => bellGeometry(0.46, 0.8)),
+  whorl: small('Ring of buds', WHORL_HEIGHT, () => whorlGeometry(WHORL_HEIGHT)),
+  crown: small('Crown of leaves', PLATE_HEIGHT, crownGeometry),
+  stamens: small('Stamens', PLATE_HEIGHT * 0.75, stamenGeometry, true),
+  dome1x1: small('Small dome', 0.6, () => domeGeometry(1, 0.6), true),
   bud2x2: {
     label: 'Rosebud',
     height: BUD_HEIGHT,

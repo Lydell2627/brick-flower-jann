@@ -45,7 +45,7 @@ const low = twig(1, -2.5, 1.5, 215)
 const tall = twig(3, 0.5, -1.5, 100)
 const mid = twig(2, 3.5, 0.5, 325)
 
-export default defineFlower({ id: 'cherry-blossom', name: 'Cherry blossom', level: 6 }, [
+export default defineFlower({ id: 'cherry-blossom', name: 'Cherry blossom', level: 9 }, [
   { title: 'Base', bag: 'Trough', pieces: all({ partType: 'plate4x4', color: 'charcoal' }, troughPlates(base)) },
   {
     title: 'Trough',

@@ -6,6 +6,12 @@ type Look = Pick<StepSpec['pieces'][number], 'partType' | 'color'>
 export const all = (look: Look, placements: readonly Placement[]) =>
   placements.map((placement) => ({ ...look, ...placement }))
 
+/** One block standing somewhere other than the centre line. */
+export const standing = (x: number, z: number, y: number, turn = 0): Placement => ({
+  position: [x, y, z],
+  rotation: [0, turn, 0],
+})
+
 /** Heights are stacked, not typed: each call returns where the last level ended. */
 export function stack(): (height: number) => number {
   let top = 0

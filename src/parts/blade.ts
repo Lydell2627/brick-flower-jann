@@ -24,14 +24,15 @@ export interface BladeShape {
   cupPower: number
   /** Splits the tip into two round lobes this long, as on a cherry petal. */
   lobes?: number
+  /** Fewer rings and sides, for blades too small to need them all. */
+  coarse?: boolean
 }
 
-const RINGS = 22
-const SIDES = 20
 /** How much of the outline a lobed blade keeps, so its tip stays wide enough to split. */
 const LOBED_OUTLINE = 0.88
 
 export function bladeGeometry(shape: BladeShape): BufferGeometry {
+  const [rings, sides] = shape.coarse ? [9, 12] : [22, 20]
   // width(u) = u^rise * (1-u)^tip, normalised so the peak is 1 at `widestAt`.
   const rise = (shape.tip * shape.widestAt) / (1 - shape.widestAt)
   const swell = (u: number) => u ** rise * (1 - u) ** shape.tip
@@ -48,9 +49,9 @@ export function bladeGeometry(shape: BladeShape): BufferGeometry {
   let y = shape.origin[1]
   let previousU = 0
 
-  for (let ring = 0; ring <= RINGS; ring++) {
+  for (let ring = 0; ring <= rings; ring++) {
     // Rings bunch up towards the tip, where the outline turns fastest.
-    const u = Math.sin(((ring / RINGS) * Math.PI) / 2)
+    const u = Math.sin(((ring / rings) * Math.PI) / 2)
     const midPitch = pitchAt((u + previousU) / 2)
     const step = (u - previousU) * shape.length
     x += Math.cos(midPitch) * step
@@ -63,8 +64,8 @@ export function bladeGeometry(shape: BladeShape): BufferGeometry {
     const width = Math.hypot(shape.halfWidth * bulge, root)
     const thickness = shape.halfThickness * Math.sqrt(1 - u ** 6)
 
-    for (let side = 0; side < SIDES; side++) {
-      const a = (side / SIDES) * Math.PI * 2
+    for (let side = 0; side < sides; side++) {
+      const a = (side / sides) * Math.PI * 2
       // A superellipse: flat faces with rounded edges, like moulded plastic.
       const across = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.75
       const through = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.6
@@ -78,18 +79,18 @@ export function bladeGeometry(shape: BladeShape): BufferGeometry {
     }
   }
 
-  for (let ring = 0; ring < RINGS; ring++) {
-    for (let side = 0; side < SIDES; side++) {
-      const next = (side + 1) % SIDES
-      const a = ring * SIDES + side
-      const b = ring * SIDES + next
-      if (ring < RINGS - 1 || lobes) index.push(a, a + SIDES, b, b, a + SIDES, b + SIDES)
+  for (let ring = 0; ring < rings; ring++) {
+    for (let side = 0; side < sides; side++) {
+      const next = (side + 1) % sides
+      const a = ring * sides + side
+      const b = ring * sides + next
+      if (ring < rings - 1 || lobes) index.push(a, a + sides, b, b, a + sides, b + sides)
       // Without lobes, the last ring has collapsed to a point.
-      else index.push(a, a + SIDES, b)
+      else index.push(a, a + sides, b)
     }
   }
   // Close the root. It is always hidden inside the part's own connector.
-  for (let side = 1; side < SIDES - 1; side++) index.push(0, side, side + 1)
+  for (let side = 1; side < sides - 1; side++) index.push(0, side, side + 1)
 
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))

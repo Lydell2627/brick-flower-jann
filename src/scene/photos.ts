@@ -1,9 +1,15 @@
 import {
+  BackSide,
   Box3,
+  EdgesGeometry,
   Euler,
+  LineBasicMaterial,
+  LineSegments,
+  LinearToneMapping,
   Mesh,
   MathUtils,
-  NeutralToneMapping,
+  MeshBasicMaterial,
+  NoBlending,
   Object3D,
   OrthographicCamera,
   PMREMGenerator,
@@ -16,12 +22,12 @@ import {
   type Material,
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { faded, plastic } from '../materials/plastic'
+import { faded, plastic, printed } from '../materials/plastic'
 import { boundsOf, pieceBounds, stepBounds } from '../models/bounds'
 import { blockOf, type Block } from '../models/partsList'
 import type { Loose } from '../models/pile'
 import type { Bag, FlowerModel, PieceData } from '../models/types'
-import { partDefinition, partGeometry } from '../parts/catalog'
+import { partDefinition, partGeometry, type PartType } from '../parts/catalog'
 
 /*
  * Pictures for the book and the tray, rendered from the same parts as the game.
@@ -33,7 +39,8 @@ let studio: { renderer: WebGLRenderer; scene: Scene; camera: OrthographicCamera 
 function openStudio() {
   if (!studio) {
     const renderer = new WebGLRenderer({ alpha: true, antialias: true })
-    renderer.toneMapping = NeutralToneMapping
+    renderer.toneMapping = LinearToneMapping
+    renderer.toneMappingExposure = 0.95
     const scene = new Scene()
     scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
     scene.environmentIntensity = 0.62
@@ -43,7 +50,7 @@ function openStudio() {
 }
 
 interface Shot {
-  meshes: Mesh[]
+  meshes: Object3D[]
   bounds: Box3
   /** Points to fit in the picture, if the corners of the bounds would leave too much room. */
   outline?: Vector3[]
@@ -97,6 +104,67 @@ function meshOf(piece: PieceData, material: Material) {
   return mesh
 }
 
+/* The book is drawn like a printed booklet: matt colours inside black ink lines. */
+
+const INK = '#16141a'
+/** Ink around the outside of each block: its shape swollen slightly, seen from behind. */
+const inkAround = new MeshBasicMaterial({ color: INK, side: BackSide, toneMapped: false })
+inkAround.onBeforeCompile = (shader) => {
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    'vec3 transformed = position + normalize(normal) * 0.028;',
+  )
+}
+const inkLine = new LineBasicMaterial({ color: INK, toneMapped: false })
+
+/** Sharpest bend, in degrees, that counts as part of a smooth curve. Tiny shapes have coarser curves. */
+const SMOOTH = 25
+const SMOOTH_WHEN_FINE = 62
+const edges = new Map<PartType, EdgesGeometry>()
+
+function edgesOf(partType: PartType): EdgesGeometry {
+  let lines = edges.get(partType)
+  if (!lines) {
+    lines = new EdgesGeometry(partGeometry(partType), partDefinition(partType).fine ? SMOOTH_WHEN_FINE : SMOOTH)
+    edges.set(partType, lines)
+  }
+  return lines
+}
+
+/** Adds ink lines to a block as children of its mesh. */
+function ink(mesh: Mesh, partType: PartType): Mesh {
+  // three.js needs normals to swell the shape along, which every part has.
+  mesh.add(new Mesh(mesh.geometry, inkAround), new LineSegments(edgesOf(partType), inkLine))
+  return mesh
+}
+
+const NEW_BLOCK = '#19a7ea'
+/** Thickness of the line around new blocks, as a share of the picture. */
+const NEW_LINE = 0.0062
+
+const inMask = new MeshBasicMaterial({ color: 'white', toneMapped: false })
+/** Hides what is behind it but leaves no mark. */
+const outOfMask = new MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, blending: NoBlending })
+
+/** Draws a blue line round everything `mask` shows. */
+function outline(picture: CanvasRenderingContext2D, mask: HTMLCanvasElement) {
+  const { width: size } = mask
+  const ring = document.createElement('canvas')
+  ring.width = ring.height = size
+  const paint = ring.getContext('2d')!
+  const reach = size * NEW_LINE
+  for (let i = 0; i < 20; i++) {
+    const angle = (i / 20) * Math.PI * 2
+    paint.drawImage(mask, Math.cos(angle) * reach, Math.sin(angle) * reach)
+  }
+  paint.globalCompositeOperation = 'source-in'
+  paint.fillStyle = NEW_BLOCK
+  paint.fillRect(0, 0, size, size)
+  paint.globalCompositeOperation = 'destination-out'
+  paint.drawImage(mask, 0, 0)
+  picture.drawImage(ring, 0, 0)
+}
+
 const blockPhotos = new Map<string, string>()
 
 /** Radius of the largest block, in units. */
@@ -112,7 +180,8 @@ export function blockPhoto({ partType, color }: Block): string {
     const radius = bounds.getSize(new Vector3()).length() / 2
     // Small blocks look smaller, though not to scale, or a 1x1 would be a dot.
     const zoomOut = 1.08 * Math.max(1, LARGEST / radius) ** 0.35
-    src = photograph({ meshes: [new Mesh(geometry, plastic(color))], bounds, zoomOut, size: 192 }).canvas.toDataURL()
+    const mesh = ink(new Mesh(geometry, printed(color)), partType)
+    src = photograph({ meshes: [mesh], bounds, zoomOut, size: 192 }).canvas.toDataURL()
     blockPhotos.set(key, src)
   }
   return src
@@ -162,6 +231,19 @@ export function loosePhoto(loose: Loose): LoosePhoto {
     loosePhotos.set(loose, photo)
   }
   return photo
+}
+
+const finishedPhotos = new WeakMap<FlowerModel, string>()
+
+/** The finished flower in real, glossy plastic. */
+export function flowerPhoto(model: FlowerModel): string {
+  let src = finishedPhotos.get(model)
+  if (!src) {
+    const meshes = model.pieces.map((piece) => meshOf(piece, plastic(piece.color)))
+    src = photograph({ meshes, bounds: boundsOf(model.pieces), zoomOut: 1.02, size: 640 }).canvas.toDataURL()
+    finishedPhotos.set(model, src)
+  }
+  return src
 }
 
 const bagPhotos = new WeakMap<Bag, string>()
@@ -230,19 +312,25 @@ function tagPoint(piece: PieceData, mesh: Mesh, all: Mesh[], camera: Orthographi
 
 const stepPhotos = new Map<string, StepPhoto>()
 
-/** The build at the end of a step, with that step's pieces in full colour. Past the last step, all of it. */
+/** The build at the end of a step, with that step's blocks outlined. Past the last step, all of it. */
 export function stepPhoto(model: FlowerModel, step: number): StepPhoto {
   const key = `${model.id} ${step}`
   let photo = stepPhotos.get(key)
   if (!photo) {
     const shown = model.pieces.filter((piece) => piece.step <= step)
-    const finished = step >= model.steps.length
     const bounds = stepBounds(model, step)
-    const meshes = shown.map((piece) =>
-      meshOf(piece, finished || piece.step === step ? plastic(piece.color) : faded(piece.color)),
-    )
-    const { canvas, camera } = photograph({ meshes, bounds, zoomOut: 1.02, size: 640 })
-    const src = canvas.toDataURL()
+    const shot = { bounds, zoomOut: 1.02, size: 640 }
+    const meshes = shown.map((piece) => ink(meshOf(piece, printed(piece.color)), piece.partType))
+    const picture = document.createElement('canvas')
+    picture.width = picture.height = shot.size
+    const paint = picture.getContext('2d')!
+    paint.drawImage(photograph({ ...shot, meshes }).canvas, 0, 0)
+    const { canvas: mask, camera } = photograph({
+      ...shot,
+      meshes: shown.map((piece) => meshOf(piece, piece.step === step ? inMask : outOfMask)),
+    })
+    if (step < model.steps.length) outline(paint, mask)
+    const src = picture.toDataURL()
     const tags = shown
       .filter((piece) => piece.step === step)
       .map((piece) => {

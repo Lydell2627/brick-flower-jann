@@ -44,6 +44,20 @@ export function circleOutline(radius: number, segments: number): Outline {
     })
 }
 
+/** A circle whose edge swells into round lobes, deeper the further out it is. */
+export function lobedOutline(radius: number, segments: number, lobes: number, depth: number): Outline {
+  return (r) => {
+    const size = Math.max(radius + r, 0)
+    return Array.from({ length: segments }, (_, i) => {
+      const a = (i / segments) * Math.PI * 2
+      const nx = Math.cos(a)
+      const nz = Math.sin(a)
+      const d = size * (1 + depth * (size / radius) ** 2 * Math.cos(a * lobes))
+      return { x: nx * d, z: nz * d, nx, nz }
+    })
+  }
+}
+
 export function roundedRectOutline(
   halfX: number,
   halfZ: number,

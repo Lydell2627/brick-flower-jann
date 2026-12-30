@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FlowerModel } from '../models/types'
-import { stepPhoto } from '../scene/photos'
+import { flowerPhoto } from '../scene/photos'
 import { useBuildStore, useLevels, type LevelStatus } from '../state/buildStore'
 import { useViewStore } from '../state/viewStore'
 import { Icon } from './Icon'
@@ -28,7 +28,7 @@ export function Levels() {
 
 function LevelPhoto({ flower }: { flower: FlowerModel }) {
   const [src, setSrc] = useState<string>()
-  useEffect(() => inTurn(() => setSrc(stepPhoto(flower, flower.steps.length).src)), [flower])
+  useEffect(() => inTurn(() => setSrc(flowerPhoto(flower))), [flower])
   return src && <img src={src} alt="" />
 }
 

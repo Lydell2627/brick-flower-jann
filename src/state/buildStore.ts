@@ -227,20 +227,20 @@ export interface LevelStatus {
   flower: FlowerModel
   placed: number
   finished: boolean
-  /** Open once the level before it is finished, or if it was already started. */
+  /** Open once the level before it is finished, or if this one or a later one was already started. */
   open: boolean
 }
 
 export function useLevels(): LevelStatus[] {
   const { flower: current, placed, shelf, finished } = useBuildStore()
-  return FLOWERS.map((flower, i) => {
-    const count = flower === current ? placed.length : (shelf[flower.id]?.placed.length ?? 0)
-    const before = FLOWERS[i - 1]
-    return {
-      flower,
-      placed: count,
-      finished: finished.includes(flower.id),
-      open: ALL_OPEN || !before || finished.includes(before.id) || count > 0,
-    }
-  })
+  const countOf = (flower: FlowerModel) =>
+    flower === current ? placed.length : (shelf[flower.id]?.placed.length ?? 0)
+  // New levels slot in between old ones, and must not shut out someone already past them.
+  const furthest = FLOWERS.findLastIndex((flower) => finished.includes(flower.id) || countOf(flower) > 0)
+  return FLOWERS.map((flower, i) => ({
+    flower,
+    placed: countOf(flower),
+    finished: finished.includes(flower.id),
+    open: ALL_OPEN || i <= Math.max(furthest, 0) || finished.includes(FLOWERS[i - 1]!.id),
+  }))
 }

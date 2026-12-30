@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import type { MouseEvent, PointerEvent, ReactNode } from 'react'
-import { NeutralToneMapping } from 'three'
+import { LinearToneMapping } from 'three'
 import { CameraRig } from './CameraRig'
 import type { Framing } from './framing'
 import { Studio, Sun } from './Lighting'
@@ -30,7 +30,8 @@ export function Stage({ subject, framing, limits, spin, children, ...events }: S
       dpr={[1, 2]}
       shadows="percentage"
       camera={{ fov: 30, near: 1, far: 250 }}
-      gl={{ alpha: true, toneMapping: NeutralToneMapping }}
+      // Linear keeps bright plastic pure. Filmic curves fade sunlit yellows and oranges towards white.
+      gl={{ alpha: true, toneMapping: LinearToneMapping, toneMappingExposure: 0.9 }}
       fallback={<p className="notice">This game needs WebGL, which this browser has turned off.</p>}
     >
       <Studio />

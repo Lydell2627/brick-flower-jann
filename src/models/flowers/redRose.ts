@@ -44,7 +44,7 @@ const inner = all(
   ring({ ...RING, y: hubs[2] + BRICK / 2, tilt: -0.12 }),
 )
 
-export default defineFlower({ id: 'red-rose', name: 'Red rose', level: 5 }, [
+export default defineFlower({ id: 'red-rose', name: 'Red rose', level: 8 }, [
   {
     title: 'Pot',
     bag: 'Pot',
@@ -84,5 +84,5 @@ export default defineFlower({ id: 'red-rose', name: 'Red rose', level: 5 }, [
   { title: 'Outer petals', pieces: [{ partType: 'round2x2', color: 'scarlet', ...at(hubs[0]) }, ...outer] },
   { title: 'Middle petals', bag: 'Heart of the rose', pieces: [{ partType: 'round2x2', color: 'scarlet', ...at(hubs[1]) }, ...middle] },
   { title: 'Inner petals', pieces: [{ partType: 'round2x2', color: 'scarlet', ...at(hubs[2]) }, ...inner] },
-  { title: 'Rosebud', pieces: [{ partType: 'bud2x2', color: 'scarlet', ...at(bud) }] },
+  { title: 'Rosebud', pieces: [{ partType: 'bud2x2', color: 'wine', ...at(bud) }] },
 ])

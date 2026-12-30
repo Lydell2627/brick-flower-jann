@@ -5,6 +5,9 @@
   --surface: #ffffff;
   --well: #f4f2f6;
   --line: #e7e3ea;
+  /* The book's grey paper. White on it only at large sizes; small print is ink. */
+  --page: #8b9599;
+  --page-ink: #17181b;
   --accent: #e2484e;
   /* Height of the mat the blocks are tipped out on. */
   --mat: clamp(172px, 25vh, 216px);
@@ -213,25 +216,29 @@ progress::-moz-progress-bar {
 .step-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 6px 12px;
+  gap: 10px;
+  padding: 7px 12px 7px 8px;
   border: 0;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border-radius: 10px;
+  background: var(--page);
+  color: var(--page-ink);
   text-align: left;
 }
 
 .step-card .step-number {
-  font-size: 30px;
+  color: #fff;
+  font-size: 32px;
+  font-weight: 700;
 }
 
 .step-card-blocks {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   gap: 4px 8px;
   min-width: 0;
+  margin-right: auto;
+  padding: 5px 8px 3px;
+  border: 1.5px solid #fff;
 }
 
 .step-card-block {
@@ -273,8 +280,8 @@ progress::-moz-progress-bar {
   display: block;
   width: 16px;
   height: 16px;
-  color: var(--accent);
-  stroke-width: 3.4;
+  color: #fff;
+  stroke-width: 4;
 }
 
 .step-card-open {
@@ -665,9 +672,14 @@ progress::-moz-progress-bar {
   list-style: none;
 }
 
+.levels li {
+  display: grid;
+}
+
 .level-card {
   position: relative;
   display: grid;
+  align-content: start;
   gap: 2px;
   width: 100%;
   padding: 12px 14px 14px;
@@ -758,8 +770,9 @@ progress::-moz-progress-bar {
   inset: 0;
   display: none;
   flex-direction: column;
-  padding: calc(16px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));
-  background: var(--surface);
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom));
+  background: var(--page);
+  color: var(--page-ink);
 }
 
 .book[data-open='true'] {
@@ -782,12 +795,24 @@ progress::-moz-progress-bar {
   animation: page-in 0.2s ease-out;
 }
 
+.page-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  /* Room for the close button. */
+  padding-right: 52px;
+}
+
 .page-title {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding-right: 52px;
+  color: #fff;
+}
+
+.page-title .step-number {
+  font-weight: 700;
 }
 
 .page h2 {
@@ -797,22 +822,22 @@ progress::-moz-progress-bar {
   line-height: 1.2;
 }
 
+/* The parts box: a white frame round the blocks a step needs. */
 .block-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px;
   align-self: flex-start;
   margin: 0;
   padding: 6px;
-  border-radius: 14px;
-  background: var(--well);
+  border: 1.5px solid #fff;
   list-style: none;
 }
 
 .block-list button {
   position: relative;
   display: block;
-  width: 84px;
+  width: 72px;
   padding: 0 0 18px;
   border: 0;
   border-radius: 10px;
@@ -820,13 +845,13 @@ progress::-moz-progress-bar {
 }
 
 .block-list button:hover {
-  background: var(--surface);
+  background: rgb(255 255 255 / 0.22);
 }
 
 .block-list img {
   display: block;
-  width: 76px;
-  height: 76px;
+  width: 66px;
+  height: 66px;
   margin: 0 auto;
 }
 
@@ -843,7 +868,7 @@ progress::-moz-progress-bar {
 }
 
 .block-list[data-named='true'] .block-count {
-  top: 60px;
+  top: 50px;
   bottom: auto;
 }
 
@@ -864,30 +889,93 @@ progress::-moz-progress-bar {
   width: 100%;
 }
 
+.step-photo img,
+.sealed-makes img {
+  /* Soft sides, where the rest of the build runs out of the picture. */
+  --sides: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: var(--sides);
+}
+
 .step-photo img[data-cropped='true'] {
-  mask-image: linear-gradient(#000 86%, transparent);
+  mask-image: var(--sides), linear-gradient(#000 86%, transparent);
+  mask-composite: intersect;
 }
 
 .step-photo .tag {
   position: absolute;
   translate: -50% -50%;
-  box-shadow: 0 0 0 2px var(--surface);
+  box-shadow: 0 0 0 1.5px #fff;
 }
 
 .book-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-top: 12px;
+  gap: 14px;
+  padding-top: 10px;
   font-variant-numeric: tabular-nums;
 }
 
+.book-nav .round-button:disabled {
+  opacity: 0.4;
+}
+
+.book-place {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  min-width: 0;
+}
+
+.book-place span {
+  line-height: 32px;
+}
+
+/* How far through the book this page is. Drag it to leaf through. */
+.book-place input {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.book-place input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #4d5457 var(--read), #c3cacc var(--read));
+}
+
+.book-place input::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #4d5457 var(--read), #c3cacc var(--read));
+}
+
+.book-place input::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6.5px;
+  border: 2.5px solid #2f3436;
+  border-radius: 50%;
+  background: #6b7376;
+  appearance: none;
+}
+
+.book-place input::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 2.5px solid #2f3436;
+  border-radius: 50%;
+  background: #6b7376;
+}
+
 .text-button {
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 14px;
   border: 0;
   background: none;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -910,13 +998,19 @@ progress::-moz-progress-bar {
 
 /* Which bag a page's blocks come from. */
 .page-bag {
-  width: 34px;
+  flex: none;
+  width: 38px;
   margin-left: auto;
 }
 
 .page-bag .bag-art,
 .bag-list .bag-art {
   display: block;
+  width: 100%;
+  max-width: 38px;
+}
+
+.bag-list h3 .bag-art {
   width: 34px;
 }
 
@@ -986,7 +1080,7 @@ progress::-moz-progress-bar {
     display: none;
   }
 
-  .page-title {
+  .page-top {
     padding-right: 0;
   }
 

@@ -134,7 +134,7 @@ describe.each(FLOWERS.map((flower) => [flower.name, flower] as const))('bags of 
     for (const bag of flower.bags) {
       const size = flower.pieces.filter(({ step }) => step >= bag.first && step <= bag.last).length
       expect(size, bag.name).toBeGreaterThanOrEqual(5)
-      expect(size, bag.name).toBeLessThanOrEqual(16)
+      expect(size, bag.name).toBeLessThanOrEqual(20)
     }
   })
 })

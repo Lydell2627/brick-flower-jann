@@ -60,7 +60,7 @@ function roll(partType: PartType, random: Random): number {
 const pictureSize = (partType: PartType) => {
   const geometry = partGeometry(partType)
   if (!geometry.boundingSphere) geometry.computeBoundingSphere()
-  return Math.round(62 * geometry.boundingSphere!.radius ** 0.6)
+  return Math.max(46, Math.round(62 * geometry.boundingSphere!.radius ** 0.6))
 }
 
 const piles = new WeakMap<Bag, readonly Loose[]>()

@@ -46,7 +46,7 @@ const seedPieces = all({ partType: 'roundPlate1x1', color: 'sunshine' }, rim(see
 const green = { partType: 'stemRod', color: 'stem' } as const
 const leaf = { partType: 'leaf', color: 'leaf' } as const
 
-export default defineFlower({ id: 'coral-bloom', name: 'Coral bloom', level: 8 }, [
+export default defineFlower({ id: 'coral-bloom', name: 'Coral bloom', level: 13 }, [
   { title: 'Base', bag: 'Planter', pieces: all({ partType: 'plate4x4', color: 'sand' }, quad(tray, 4)) },
   {
     title: 'Planter wall',

@@ -22,8 +22,8 @@ export function Sun({ framing }: { framing: Framing }) {
         castShadow
         target={target}
         position={[SUN_OFFSET[0], SUN_OFFSET[1] + framing.centerY, SUN_OFFSET[2]]}
-        intensity={2.2}
-        color="#fff3e2"
+        intensity={1.35}
+        color="#fff6ea"
         shadow-mapSize={[2048, 2048]}
         shadow-radius={3.5}
         shadow-bias={-0.0008}
@@ -46,7 +46,7 @@ export function Sun({ framing }: { framing: Framing }) {
 export function Studio() {
   return (
     <Environment resolution={256} frames={1}>
-      <color attach="background" args={['#b3a08f']} />
+      <color attach="background" args={['#cbc8c5']} />
       {/* Small, bright panels: crisp highlights without washing the colours out. */}
       <Lightformer form="rect" intensity={9} position={[-1, 9, -1.5]} target={[0, 0, 0]} scale={[9, 1.6, 1]} />
       <Lightformer form="rect" intensity={6} color="#fff0de" position={[8, 4, 3]} target={[0, 0, 0]} scale={[3, 5, 1]} />

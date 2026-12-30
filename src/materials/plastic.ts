@@ -19,6 +19,11 @@ export const plastic = perColor(
   (color) => new MeshStandardMaterial({ color: PALETTE[color], roughness: 0.16, metalness: 0 }),
 )
 
+/** Matt, for the drawings in the book. */
+export const printed = perColor(
+  (color) => new MeshStandardMaterial({ color: PALETTE[color], roughness: 0.72, metalness: 0 }),
+)
+
 const PAPER = new Color('#ffffff')
 
 /** Washed out, for blocks the book shows as already built. */

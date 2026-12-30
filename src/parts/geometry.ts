@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { bladeGeometry, type BladeShape } from './blade'
-import { circleOutline, filletProfile, roundedRectOutline, sweep, type Corner, type Strip } from './sweep'
+import { circleOutline, filletProfile, lobedOutline, roundedRectOutline, sweep, type Corner, type Strip } from './sweep'
 import {
   BEVEL,
   BRICK_HEIGHT,
@@ -180,16 +180,21 @@ const PETAL: Omit<BladeShape, 'length' | 'halfWidth'> = {
   cupPower: 2,
 }
 
-/** A cupped petal on a ball joint. The ball sits at the origin and is the hinge. */
-export function petalGeometry(shape: PetalShape): BufferGeometry {
-  const ball: Strip = Array.from({ length: 13 }, (_, i) => {
-    const a = -Math.PI / 2 + (i / 12) * Math.PI
+function ball(radius: number, segments: number): BufferGeometry {
+  const rows = Math.ceil(segments * 0.6)
+  const strip: Strip = Array.from({ length: rows + 1 }, (_, i) => {
+    const a = -Math.PI / 2 + (i / rows) * Math.PI
     const nr = Math.cos(a)
     const ny = Math.sin(a)
-    return { r: (nr - 1) * PETAL_BALL_RADIUS, y: ny * PETAL_BALL_RADIUS, nr, ny }
+    return { r: (nr - 1) * radius, y: ny * radius, nr, ny }
   })
+  return sweep(circleOutline(radius, segments), [strip], false)
+}
+
+/** A cupped petal on a ball joint. The ball sits at the origin and is the hinge. */
+export function petalGeometry(shape: PetalShape): BufferGeometry {
   return merge([
-    sweep(circleOutline(PETAL_BALL_RADIUS, 20), [ball], false),
+    ball(PETAL_BALL_RADIUS, 20),
     bladeGeometry({ ...PETAL, ...shape, length: shape.length - PETAL.origin[0] }),
   ])
 }
@@ -236,4 +241,103 @@ export function budGeometry(diameter: number, height: number): BufferGeometry {
     if (roll < rolls - 1) profile.push([outer - radius / rolls, top - 0.22])
   }
   return sweep(circleOutline(radius, ROUND_SEGMENTS), filletProfile(profile, 3))
+}
+
+const QUARTER = Math.PI / 2
+
+/** Four small round petals facing outward on a ball joint. */
+export function floretGeometry(): BufferGeometry {
+  const petals = Array.from({ length: 4 }, (_, i) =>
+    bladeGeometry({
+      ...PETAL,
+      origin: [0.06, 0],
+      length: 0.82,
+      halfWidth: 0.42,
+      rootHalfWidth: 0.16,
+      widestAt: 0.6,
+      halfThickness: 0.08,
+      rootPitch: 0.35,
+      tipPitch: 0,
+      cup: 0.06,
+      coarse: true,
+    })
+      // Stand the petal up to face along +X, then turn it round that axis.
+      .rotateZ(-QUARTER)
+      .rotateX((i + 0.5) * QUARTER)
+      .translate(0.42, 0, 0),
+  )
+  const stalk = sweep(circleOutline(0.13, 10), filletProfile([[0, 0], [0, 0.46]])).rotateZ(-QUARTER)
+  return merge([ball(PETAL_BALL_RADIUS, 14), stalk, ...petals, ball(0.15, 10).translate(0.5, 0, 0)])
+}
+
+/** An open, frilled bell on a ball joint, facing outward. */
+export function bellGeometry(radius: number, length: number): BufferGeometry {
+  const at = (share: number) => (share - 1) * radius
+  const wall = 0.1
+  const cup = filletProfile(
+    [
+      [at(0.2), 0.05],
+      [at(0.55), length * 0.3, 0.1],
+      [at(0.72), length * 0.72, 0.2],
+      [at(1), length, 0.04],
+      [at(1) - wall * 0.7, length + 0.05, 0.04],
+      [at(0.72) - wall, length * 0.74, 0.1],
+      [at(0.3), length * 0.42],
+    ],
+    3,
+  )
+  return merge([
+    ball(PETAL_BALL_RADIUS, 16),
+    sweep(lobedOutline(radius, 30, 5, 0.13), cup).rotateZ(-QUARTER),
+    ball(radius * 0.36, 12).translate(length * 0.62, 0, 0),
+  ])
+}
+
+/** A collar ringed with small buds. */
+export function whorlGeometry(height: number): BufferGeometry {
+  const buds = Array.from({ length: 6 }, (_, i) =>
+    ball(0.25, 10)
+      .translate(0.5, height * 0.5, 0)
+      .rotateY((i / 6) * Math.PI * 2),
+  )
+  return merge([
+    sweep(circleOutline(0.5, 24), shellProfile(height, 0.02)),
+    stud([0, height, 0]),
+    ...buds,
+  ])
+}
+
+/** A 1x1 round plate with pointed leaves flaring from it. */
+export function crownGeometry(): BufferGeometry {
+  const leaves = Array.from({ length: 5 }, (_, i) =>
+    bladeGeometry({
+      ...LEAF,
+      origin: [0.38, 0.14],
+      length: 0.95,
+      halfWidth: 0.33,
+      widestAt: 0.4,
+      halfThickness: 0.07,
+      rootPitch: 0.35,
+      tipPitch: 0.95,
+      cup: 0.08,
+      coarse: true,
+    }).rotateY((i / 5) * Math.PI * 2),
+  )
+  return merge([
+    sweep(circleOutline(0.5, 24), shellProfile(PLATE_HEIGHT, 0.02)),
+    stud([0, PLATE_HEIGHT, 0]),
+    ...leaves,
+  ])
+}
+
+/** A small base with thin, ball-tipped threads standing up from it. */
+export function stamenGeometry(): BufferGeometry {
+  const threads = Array.from({ length: 5 }, (_, i) => {
+    const length = 0.85 + (i % 2) * 0.14
+    return [
+      sweep(circleOutline(0.055, 8), filletProfile([[0, 0.2], [0, length]])),
+      ball(0.105, 8).translate(0, length, 0),
+    ].map((part) => part.rotateZ(-0.24).translate(0.08, 0, 0).rotateY((i / 5) * Math.PI * 2))
+  })
+  return merge([sweep(circleOutline(0.42, 24), shellProfile(PLATE_HEIGHT * 0.75, 0.02)), ...threads.flat()])
 }

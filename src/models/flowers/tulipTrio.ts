@@ -49,7 +49,7 @@ const left = tulip({ color: 'tangerine', rods: 2, x: -3.5, z: 1.5, leaves: [190]
 const right = tulip({ color: 'magenta', rods: 3, x: 3.5, z: 0.5, leaves: [-20, 60] })
 const back = tulip({ color: 'scarlet', rods: 4, x: -0.5, z: -1.5, leaves: [100, 150] })
 
-export default defineFlower({ id: 'tulip-trio', name: 'Tulip trio', level: 7 }, [
+export default defineFlower({ id: 'tulip-trio', name: 'Tulip trio', level: 12 }, [
   { title: 'Base', bag: 'Trough', pieces: all({ partType: 'plate4x4', color: 'teal' }, troughPlates(base)) },
   {
     title: 'Trough',
