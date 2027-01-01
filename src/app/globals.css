@@ -20,7 +20,7 @@
   --moss: #5c7a34;
   --accent: #ea5c8b;
   /* Height of the mat the blocks are tipped out on. */
-  --mat: clamp(172px, 25vh, 216px);
+  --mat: clamp(176px, 30vh, 250px);
   --shadow: 0 1px 2px rgb(44 36 48 / 0.08), 0 3px 12px rgb(44 36 48 / 0.09);
 }
 
@@ -424,10 +424,42 @@ progress::-moz-progress-bar {
   stroke-width: 4;
 }
 
-.step-card-open {
-  display: grid;
-  justify-items: center;
-  font-size: 13px;
+.step-card-page {
+  position: relative;
+  flex: none;
+  width: 70px;
+  height: 70px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.92);
+}
+
+.step-card-page img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.step-card-page[data-twist='mirrored'] img {
+  scale: -1 1;
+}
+
+/* Vanishing ink leaves only a smudge here. The page itself has the rest. */
+.step-card-page[data-twist='glimpse'] img {
+  filter: blur(2.4px) saturate(0.8);
+  opacity: 0.7;
+}
+
+.step-card-page .icon {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--page);
+  color: #fff;
 }
 
 /* Tray */
@@ -2644,9 +2676,18 @@ progress::-moz-progress-bar {
   line-height: 1.25;
 }
 
+.page-picture {
+  /* Whatever room the rest of the page leaves, so the buttons below are always in view. */
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 150px;
+  container-type: size;
+}
+
 .step-photo {
   position: relative;
-  width: min(100%, 460px, 58vh);
+  width: min(100cqw, 100cqh, 460px);
   margin: auto;
 }
 
@@ -2858,8 +2899,17 @@ progress::-moz-progress-bar {
   background: rgb(255 255 255 / 0.9);
 }
 
+.page-buttons {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .snapshot {
-  width: min(94%, 400px, 52vh);
+  /* Its white edges and caption come on top of the picture's own height. */
+  width: min(94cqw, 100cqh - 48px, 400px);
   margin: auto;
   padding: 10px 10px 6px;
   background: #fffdf7;
@@ -2878,13 +2928,6 @@ progress::-moz-progress-bar {
   color: var(--sepia);
   font-size: 22px;
   text-align: center;
-}
-
-.step-card-photo {
-  flex: 1;
-  color: #fff;
-  font-size: 19px;
-  line-height: 1.05;
 }
 
 .puzzle[data-puzzle='lanterns'] .button.primary {

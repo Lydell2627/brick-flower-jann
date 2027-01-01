@@ -7,6 +7,10 @@ import type { Point } from '../state/buildStore'
 const MIN_CATCH = 30
 /** Largest, when places can be wrong: letting go of a big block nearby should not count as a decision. */
 const MAX_CATCH = 44
+/** A right place catches from further off, and wins when it is nearly a tie: a finger is not a pair of tweezers. */
+const HELPFUL = 0.6
+/** With nothing wrong to choose, anywhere near will do. */
+const CARELESS = 3
 /** Two places this close together on screen count as the same, and the nearer one wins. */
 const SAME = 9
 
@@ -32,11 +36,11 @@ export function placeAt(
     pieceBounds(place.piece).getBoundingSphere(sphere)
     const depth = camera.position.distanceTo(sphere.center)
     const generous = Math.max(MIN_CATCH, ((sphere.radius * pixelsAtOne) / depth) * 0.85)
-    const catchRadius = strict ? Math.min(generous, MAX_CATCH) : generous
+    const catchRadius = strict ? Math.min(generous, MAX_CATCH) : generous * CARELESS
     spot.copy(sphere.center).project(camera)
     const x = ((spot.x + 1) / 2) * size.width
     const y = ((1 - spot.y) / 2) * size.height
-    const distance = Math.hypot(point.x - x, point.y - y)
+    const distance = Math.hypot(point.x - x, point.y - y) * (strict && place.right ? HELPFUL : 1)
     if (distance > catchRadius) continue
     const nearer = Math.abs(distance - bestDistance) < SAME ? depth < bestDepth : distance < bestDistance
     if (!nearer) continue

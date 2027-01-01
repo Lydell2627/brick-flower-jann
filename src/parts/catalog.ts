@@ -390,5 +390,8 @@ export function partGeometry(type: PartType): BufferGeometry {
   return geometry
 }
 
+/** Gives back the graphics memory of every shape so far. They upload themselves again when needed. */
+export const releaseParts = () => [...geometries.values(), ...(glint ? [glint] : [])].forEach((geometry) => geometry.dispose())
+
 /** The same part cut more coarsely, for flowers standing in the garden. Not kept. */
 export const simplePartGeometry = (type: PartType, detail: number): BufferGeometry => atDetail(detail, PARTS[type].build)

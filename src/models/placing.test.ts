@@ -24,6 +24,20 @@ describe.each(MODELS.map((model) => [model.name, model] as const))('building %s 
     expect(wrong / model.pieces.length, 'wrong places per block').toBeGreaterThan(1)
   })
 
+  it('can be kind: nothing wrong close to something right', () => {
+    const placed: string[] = []
+    for (const piece of model.pieces) {
+      const places = placesFor(model, placed, blockOf(model, piece).number, { turned: turnedOf(piece.rotation[1]), kind: 2.1 })
+      const right = places.filter((place) => place.right)
+      for (const { piece: wrong } of places.filter((place) => !place.right)) {
+        for (const { piece: home } of right) {
+          expect(Math.hypot(...wrong.position.map((n, i) => n - home.position[i]!))).toBeGreaterThanOrEqual(2.1)
+        }
+      }
+      placed.push(piece.id)
+    }
+  })
+
   it('can be finished in any order within a bag', () => {
     const placed: string[] = []
     const loose = { loose: true }

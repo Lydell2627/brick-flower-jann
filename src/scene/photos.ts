@@ -37,7 +37,18 @@ import { glintGeometry, partDefinition, partGeometry, type PartType } from '../p
 
 let studio: { renderer: WebGLRenderer; scene: Scene; camera: OrthographicCamera } | undefined
 
+/** How long the studio stays open after the last picture, in ms. An open one costs a phone dearly. */
+const CLOSING_TIME = 9000
+let closing: ReturnType<typeof setTimeout> | undefined
+
 function openStudio() {
+  clearTimeout(closing)
+  closing = setTimeout(() => {
+    const { renderer } = studio ?? {}
+    studio = undefined
+    renderer?.dispose()
+    renderer?.forceContextLoss()
+  }, CLOSING_TIME)
   if (!studio) {
     const renderer = new WebGLRenderer({ alpha: true, antialias: true })
     // An iPhone may take the graphics away in the background. The next picture opens a new studio.
@@ -249,15 +260,14 @@ export function loosePhoto(loose: Loose): LoosePhoto {
 
 const realPhotos = new Map<string, string>()
 
-/** A photograph of the real thing as it stands once a bag is used up. */
-export function realPhoto(model: FlowerModel, bag: Bag, back: boolean): string {
-  const key = `${model.id} ${bag.number} ${back}`
+/** A photograph of the real thing as it stands after a step. */
+export function realPhoto(model: FlowerModel, step: number, back = false): string {
+  const key = `${model.id} ${step} ${back}`
   let src = realPhotos.get(key)
   if (!src) {
-    const shown = model.pieces.filter(({ step }) => step <= bag.last)
+    const shown = model.pieces.filter((piece) => piece.step <= step)
     // Close on what is new, with enough of the rest to see where it goes.
-    const news = boundsOf(shown.filter(({ step }) => step >= bag.first))
-    news.min.y = Math.max(0, news.min.y - 1.5)
+    const news = stepBounds(model, step)
     src = photograph({
       meshes: shown.map((piece) => meshOf(piece, plastic(piece.color))),
       bounds: news,

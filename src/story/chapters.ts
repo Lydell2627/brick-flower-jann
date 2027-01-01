@@ -334,7 +334,7 @@ const STORY: readonly Chapter[] = [
       scene('arch', pip('Somebody could walk under that. Two somebodies, if they stood close.')),
       build('red-rose', 'glimpse', 'Read quickly'),
       scene('rose', note('Rose, red. I don’t think this one needs the book.')),
-      build('grand-bouquet', 'photograph', 'One last photograph'),
+      build('grand-bouquet', 'photograph', 'One last set of photographs'),
       scene(
         'finale',
         tell('There is a garden here.'),
@@ -379,12 +379,22 @@ export const twistOf = (model: string): Twist => buildTask(model).twist
 
 export const chapterOf = (task: Task): number => CHAPTERS.findIndex(({ tasks }) => tasks.includes(task))
 
-/** Why a page is hard to read, in the gardener's own words. */
+/** Why a page is hard to read, in the gardener's own words, for the pages after the first. */
+export const SHORT_NOTES: Record<Twist, string> = {
+  guided: '',
+  clear: '',
+  faded: '',
+  mirrored: 'Printed the wrong way round.',
+  glimpse: 'Look quickly, it fades.',
+  photograph: 'Any order will do, if it holds.',
+}
+
+/** The same, in full. */
 export const TWIST_NOTES: Record<Twist, string> = {
   guided: '',
   clear: '',
   faded: 'Rain got to this page. The numbers are gone.',
   mirrored: 'I shut the book while the ink was wet. This is the print it left opposite, so everything is the wrong way round.',
   glimpse: 'Iron ink. It fades in daylight, so look quickly.',
-  photograph: 'I never drew this one. I only have photographs. Any order will do, if it holds.',
+  photograph: 'I never drew this one, but I took a photograph after every step. Any order will do, if it holds.',
 }

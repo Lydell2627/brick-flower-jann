@@ -1,5 +1,9 @@
-import { Color, MeshBasicMaterial, MeshStandardMaterial } from 'three'
+import { Color, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three'
 import { PALETTE, type ColorName } from './palette'
+
+const made: Material[] = []
+/** Gives back what the materials so far have taken up on the graphics card. They set themselves up again when needed. */
+export const releasePlastic = () => made.forEach((material) => material.dispose())
 
 /** One shared material per colour, made on first use. */
 function perColor(make: (color: ColorName) => MeshStandardMaterial) {
@@ -9,6 +13,7 @@ function perColor(make: (color: ColorName) => MeshStandardMaterial) {
     if (!material) {
       material = make(color)
       materials.set(color, material)
+      made.push(material)
     }
     return material
   }
@@ -16,6 +21,8 @@ function perColor(make: (color: ColorName) => MeshStandardMaterial) {
 
 /** The light in an eye. */
 export const GLINT = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
+/** The same, on a block in the hand, which is drawn last. */
+export const GLINT_IN_HAND = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true })
 
 /** Glossy moulded plastic. */
 export const plastic = perColor(
@@ -34,6 +41,14 @@ export const faded = perColor(
   (color) =>
     new MeshStandardMaterial({ color: new Color(PALETTE[color]).lerp(PAPER, 0.72), roughness: 0.6 }),
 )
+
+/** The same plastic, drawn after everything else: for a block in the hand, which is in front of the build. */
+export const inHand = perColor((color) => {
+  const material = plastic(color).clone()
+  // Nothing shows through it. This only puts it last in line.
+  material.transparent = true
+  return material
+})
 
 /** See-through, for a spot waiting to be filled. */
 export const ghost = perColor(

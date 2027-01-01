@@ -12,7 +12,7 @@ export type Twist =
   | 'mirrored'
   /** Faded, in ink that vanishes in daylight. */
   | 'glimpse'
-  /** No steps at all: a picture of the end of each bag, from the front and from behind. */
+  /** No drawings: photographs of the real thing after each step, and any order within a bag. */
   | 'photograph'
 
 export type PuzzleName = 'path' | 'shadows' | 'orchard' | 'jars' | 'spiral' | 'lanterns' | 'letter'

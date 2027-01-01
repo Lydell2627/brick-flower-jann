@@ -4,6 +4,7 @@ import { STUD_RADIUS } from '../parts/units'
 import { joints, solid, wallOf, type Solid } from './joints'
 import { blockOf, blocksOf, isBlock } from './partsList'
 import { openSpots, placedPieces } from './progress'
+import { overlaps, tangled } from './space'
 import type { FlowerModel, PieceData, Vec3 } from './types'
 
 /*
@@ -25,31 +26,6 @@ export function canTurn(model: FlowerModel, number: number): boolean {
   const block = blocksOf(model)[number - 1]
   const footprint = block && partDefinition(block.partType).footprint
   return footprint?.shape === 'box' && footprint.width !== footprint.depth
-}
-
-/** Half-width and half-depth of a square block, after any quarter turn. */
-function reachOf({ piece }: Solid): [number, number] | null {
-  const { footprint } = partDefinition(piece.partType)
-  if (footprint?.shape !== 'box') return null
-  const quarter = Math.abs(Math.sin(piece.rotation[1])) > 0.7
-  return quarter ? [footprint.depth / 2, footprint.width / 2] : [footprint.width / 2, footprint.depth / 2]
-}
-
-/** Whether two blocks would be in the same space. Good enough for square and round blocks standing upright. */
-function clash(a: Solid, b: Solid): boolean {
-  const [one, two] = [partDefinition(a.piece.partType), partDefinition(b.piece.partType)]
-  const [ax, ay, az] = a.piece.position
-  const [bx, by, bz] = b.piece.position
-  if (!one.footprint && !two.footprint) return Math.hypot(ax - bx, ay - by, az - bz) < 0.62
-  if (!one.footprint || !two.footprint) return false
-  if (ay + one.height <= by + EPS || by + two.height <= ay + EPS) return false
-  const [ra, rb] = [reachOf(a), reachOf(b)]
-  const [dx, dz] = [Math.abs(ax - bx), Math.abs(az - bz)]
-  const radius = (part: typeof one) => (part.footprint?.shape === 'disc' ? part.footprint.diameter / 2 : 0)
-  if (ra && rb) return dx < ra[0] + rb[0] - EPS && dz < ra[1] + rb[1] - EPS
-  if (!ra && !rb) return Math.hypot(dx, dz) < radius(one) + radius(two) - 0.03
-  const [box, round] = ra ? [ra, radius(two)] : [rb!, radius(one)]
-  return Math.hypot(Math.max(0, dx - box[0]), Math.max(0, dz - box[1])) < round - 0.03
 }
 
 /** Whether a stud would run into the wall of a block instead of going up inside it. */
@@ -87,13 +63,14 @@ function socketsOf(partType: PieceData['partType']): [number, number][] {
 
 /**
  * Everywhere a block could click on to what is built. `turned` holds it a quarter round.
- * `loose` lets anything from the bag count as right, not only this step's blocks.
+ * `loose` lets anything from the bag count as right, not only this step's blocks. Wrong
+ * places closer than `kind` to a right one are left out: knowing roughly where is enough.
  */
 export function placesFor(
   model: FlowerModel,
   placed: readonly string[],
   number: number,
-  { turned = false, loose = false } = {},
+  { turned = false, loose = false, kind = 0 } = {},
 ): Place[] {
   const block = blocksOf(model)[number - 1]
   if (!block) return []
@@ -110,10 +87,13 @@ export function placesFor(
     const at = key(position)
     if (taken.has(at)) return
     taken.add(at)
+    if (right.some(({ position: [x, y, z] }) => Math.hypot(position[0] - x, position[1] - y, position[2] - z) < kind)) return
     const piece: PieceData = { id: `? ${at}`, partType, color, position, rotation, step: -1 }
     const trial = solid(piece)
-    if (built.some((other) => clash(trial, other)) || onAStud(trial, built)) return
+    if (built.some((other) => overlaps(trial, other)) || onAStud(trial, built)) return
     if (!built.some((other) => joints(trial, other).length > 0)) return
+    // A place where its leaves or petals would go through something is no place at all.
+    if (built.some((other) => tangled(trial, other))) return
     places.push({ piece, right: false })
   }
 

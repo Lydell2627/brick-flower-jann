@@ -1,6 +1,8 @@
 import { Canvas } from '@react-three/fiber'
-import type { MouseEvent, PointerEvent, ReactNode } from 'react'
+import { useEffect, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { LinearToneMapping } from 'three'
+import { releasePlastic } from '../materials/plastic'
+import { releaseParts } from '../parts/catalog'
 import { Safari } from './Safari'
 import { CameraRig } from './CameraRig'
 import type { Framing } from './framing'
@@ -9,8 +11,6 @@ import { Studio, Sun } from './Lighting'
 interface StageProps {
   /** The build lifts out of view, on its way to the garden. */
   away: boolean
-  /** Another screen is in front, so nothing needs drawing. */
-  idle: boolean
   /** Changes when a different model goes on the table: light and camera start afresh. */
   subject: string
   spin: boolean
@@ -25,14 +25,22 @@ interface StageProps {
 }
 
 /** Canvas, light, camera and tabletop. Knows nothing about what stands on it. */
-export function Stage({ away, idle, subject, framing, limits, spin, children, ...events }: StageProps) {
+export function Stage({ away, subject, framing, limits, spin, children, ...events }: StageProps) {
+  // The next table needs these again; the graphics memory they took up with this one is given back.
+  useEffect(
+    () => () => {
+      releaseParts()
+      releasePlastic()
+    },
+    [],
+  )
   return (
     <Canvas
       {...events}
       className="stage"
       data-away={away}
-      // Draw only when something changes, which keeps phones cool.
-      frameloop={idle ? 'never' : 'demand'}
+      // Draw only when something changes, which keeps phones cool. `Safari` makes sure that it does.
+      frameloop="demand"
       dpr={[1, 2]}
       shadows="percentage"
       camera={{ fov: 30, near: 1, far: 250 }}

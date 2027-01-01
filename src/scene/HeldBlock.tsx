@@ -1,20 +1,50 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
-import { Euler, Plane, Quaternion, Raycaster, Vector2, Vector3, type Mesh, type PerspectiveCamera } from 'three'
+import { useEffect, useMemo, useRef, type Ref, type RefObject } from 'react'
+import { Euler, Plane, Quaternion, Raycaster, Vector2, Vector3, type Mesh, type PerspectiveCamera, type WebGLRenderer } from 'three'
 import { play } from '../audio/sounds'
-import { ghost } from '../materials/plastic'
+import type { ColorName } from '../materials/palette'
+import { ghost, GLINT_IN_HAND, inHand } from '../materials/plastic'
 import { approach, stepBounds } from '../models/bounds'
 import { blocksOf, isBlock } from '../models/partsList'
 import { canTurn } from '../models/placing'
-import { partGeometry } from '../parts/catalog'
+import { placedPieces } from '../models/progress'
+import { clearance } from '../models/space'
+import { glintGeometry, partDefinition, partGeometry, type PartType } from '../parts/catalog'
 import type { PieceData } from '../models/types'
-import { useBuildStore, useFlower, usePlaces, useStep } from '../state/buildStore'
+import { HELP_AFTER, useBuildStore, useFlower, usePlaces, useStep } from '../state/buildStore'
 import { rulesFor } from '../story/rules'
 import { aim, placeAt } from './aim'
 import { Piece } from './Piece'
 
 /** How far off its studs a block hovers while it is lined up but not yet let go. */
 export const HOVER = 0.7
+
+/** Where a block waits over its place: as far off as it can be without being inside anything else. */
+function hoverOver(piece: PieceData): Vector3 {
+  const { flower, placed } = useBuildStore.getState()
+  return new Vector3(...piece.position).addScaledVector(approach(piece), clearance(piece, placedPieces(flower, placed), HOVER))
+}
+
+interface InHandProps {
+  ref: Ref<Mesh>
+  partType: PartType
+  color: ColorName
+  /** Whether it is in front of the build rather than among it. */
+  inFront: RefObject<boolean>
+}
+
+/** A block in somebody's hand. On its way it is in front of everything, never half inside it. */
+function InHand({ inFront, partType, color, ...mesh }: InHandProps) {
+  const { glint } = partDefinition(partType)
+  const clear = (renderer: WebGLRenderer) => {
+    if (inFront.current) renderer.clearDepth()
+  }
+  return (
+    <mesh {...mesh} castShadow visible={false} renderOrder={20} geometry={partGeometry(partType)} material={inHand(color)} onBeforeRender={clear}>
+      {glint && <mesh renderOrder={21} geometry={glintGeometry()} material={GLINT_IN_HAND} position={[...glint.at]} scale={glint.radius} />}
+    </mesh>
+  )
+}
 
 /** The block in hand, and whatever shows where it could go. */
 export function HeldBlock() {
@@ -24,8 +54,23 @@ export function HeldBlock() {
   const trying = useBuildStore((state) => state.trying)
   const hint = useBuildStore((state) => state.hint)
   const bounced = useBuildStore((state) => state.bounced)
+  const misses = useBuildStore((state) => state.misses)
   const places = usePlaces()
   const get = useThree((state) => state.get)
+
+  // Whatever changes on the table is drawn, and drawn again once it has surely been taken in.
+  useEffect(() => {
+    let later: ReturnType<typeof setTimeout> | undefined
+    const stop = useBuildStore.subscribe(() => {
+      get().invalidate()
+      clearTimeout(later)
+      later = setTimeout(() => get().invalidate(), 160)
+    })
+    return () => {
+      stop()
+      clearTimeout(later)
+    }
+  }, [get])
 
   useEffect(() => {
     aim.placeAt = (point) => {
@@ -34,8 +79,9 @@ export function HeldBlock() {
     }
   }, [get, places])
 
+  const lit = rulesFor(flower).guided || misses >= HELP_AFTER
   const glowing = [
-    ...(rulesFor(flower).guided ? places.map(({ piece }) => piece) : []),
+    ...(lit ? places.filter(({ right }) => right).map(({ piece }) => piece) : []),
     ...(trying ? [trying.piece] : []),
     ...(hint ? [hint] : []),
   ]
@@ -71,10 +117,7 @@ function Ghosts({ pieces }: { pieces: readonly PieceData[] }) {
 
 /** A block held just off a place that was tapped, until a second tap. */
 function Poised({ piece }: { piece: PieceData }) {
-  const position = useMemo(
-    () => new Vector3(...piece.position).addScaledVector(approach(piece), HOVER),
-    [piece],
-  )
+  const position = useMemo(() => hoverOver(piece), [piece])
   return <Piece partType={piece.partType} color={piece.color} position={position} rotation={[...piece.rotation]} />
 }
 
@@ -84,6 +127,7 @@ const LEAVE = 0.55
 
 function Bounced({ piece }: { piece: PieceData }) {
   const mesh = useRef<Mesh>(null)
+  const inFront = useRef(false)
   const time = useRef(0)
   const home = useMemo(() => new Vector3(...piece.position), [piece])
   const away = useMemo(() => approach(piece), [piece])
@@ -101,17 +145,11 @@ function Bounced({ piece }: { piece: PieceData }) {
     mesh.current.position.x += shiver
     mesh.current.rotation.set(piece.rotation[0] + gone * 2.4, piece.rotation[1], piece.rotation[2] + gone * 1.7)
     mesh.current.scale.setScalar(1 - gone ** 3)
+    mesh.current.visible = true
+    inFront.current = gone > 0
     invalidate()
   })
-  return (
-    <Piece
-      ref={mesh}
-      partType={piece.partType}
-      color={piece.color}
-      position={[...piece.position]}
-      rotation={[...piece.rotation]}
-    />
-  )
+  return <InHand ref={mesh} inFront={inFront} partType={piece.partType} color={piece.color} />
 }
 
 const raycaster = new Raycaster()
@@ -130,6 +168,8 @@ function Follower({ number }: { number: number }) {
   const mesh = useRef<Mesh>(null)
   const started = useRef(false)
   const lastTarget = useRef<string | null>(null)
+  const lastGoal = useRef({ id: '', at: new Vector3() })
+  const inFront = useRef(true)
   const flower = useFlower()
   const places = usePlaces()
   const turned = useBuildStore((state) => state.turned)
@@ -160,7 +200,8 @@ function Follower({ number }: { number: number }) {
     }
 
     if (target) {
-      goal.set(...target.position).addScaledVector(approach(target), HOVER)
+      if (lastGoal.current.id !== target.id) lastGoal.current = { id: target.id, at: hoverOver(target) }
+      goal.copy(lastGoal.current.at)
     } else {
       raycaster.setFromCamera(
         new Vector2((pointer.x / size.width) * 2 - 1, 1 - (pointer.y / size.height) * 2),
@@ -188,8 +229,10 @@ function Follower({ number }: { number: number }) {
     mesh.current.position.lerp(goal, follow)
     mesh.current.quaternion.slerp(turn, follow)
     mesh.current.visible = true
+    // Only once it hovers over its place does it belong among the other blocks.
+    inFront.current = !target || mesh.current.position.distanceTo(goal) > 0.3
     invalidate()
   })
 
-  return <Piece ref={mesh} visible={false} partType={block.partType} color={block.color} />
+  return <InHand ref={mesh} inFront={inFront} partType={block.partType} color={block.color} />
 }

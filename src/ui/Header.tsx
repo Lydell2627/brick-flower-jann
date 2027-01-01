@@ -1,8 +1,9 @@
+import { useMemo } from 'react'
 import { isGuide, partInStory } from '../models'
 import { isBlock, stepBlocks } from '../models/partsList'
 import { piecesLeft } from '../models/progress'
 import { partDefinition } from '../parts/catalog'
-import { blockPhoto } from '../scene/photos'
+import { blockPhoto, realPhoto, stepPhoto } from '../scene/photos'
 import { useBookStore } from '../state/bookStore'
 import { useBuildStore, useFlower, useStep } from '../state/buildStore'
 import { useGardenStore } from '../state/gardenStore'
@@ -111,31 +112,32 @@ function StepCard() {
   const step = useStep()
   const placed = useBuildStore((state) => state.placed)
   const openBook = useBookStore((state) => state.openBook)
-  const { loose, numbered } = rulesFor(flower)
-  if (step === flower.steps.length) return null
-  const bag = flower.bags.find(({ last }) => step <= last)!
+  const { loose, numbered, twist } = rulesFor(flower)
+  const finished = step === flower.steps.length
+  const picture = useMemo(
+    () => (finished ? '' : loose ? realPhoto(flower, step) : stepPhoto(flower, step, { plain: !numbered }).src),
+    [flower, step, finished, loose, numbered],
+  )
+  if (finished) return null
   return (
     <button type="button" className="step-card" onClick={openBook}>
-      <span className="step-number">{loose ? bag.number : step + 1}</span>
-      {loose ? (
-        <span className="step-card-photo handwritten">Only a photograph. Any order will do.</span>
-      ) : (
-        <span className="step-card-blocks">
-          {stepBlocks(flower, step).map((block) => {
-            const left = piecesLeft(flower, placed, { first: step, last: step }).filter((piece) => isBlock(piece, block))
-            return (
-              <span key={block.number} className="step-card-block" data-done={left.length === 0}>
-                <img src={blockPhoto(block)} alt={partDefinition(block.partType).label} />
-                {numbered && <b className="tag">{block.number}</b>}
-                <span>{left.length === 0 ? <Icon name="check" /> : numbered ? `${left.length}×` : ''}</span>
-              </span>
-            )
-          })}
-        </span>
-      )}
-      <span className="step-card-open">
+      <span className="step-number">{step + 1}</span>
+      <span className="step-card-blocks">
+        {stepBlocks(flower, step).map((block) => {
+          const left = piecesLeft(flower, placed, { first: step, last: step }).filter((piece) => isBlock(piece, block))
+          return (
+            <span key={block.number} className="step-card-block" data-done={left.length === 0}>
+              <img src={blockPhoto(block)} alt={partDefinition(block.partType).label} />
+              {numbered && <b className="tag">{block.number}</b>}
+              <span>{left.length === 0 ? <Icon name="check" /> : `${left.length}×`}</span>
+            </span>
+          )
+        })}
+      </span>
+      {/* What it should look like, without having to open the book for every block. */}
+      <span className="step-card-page" data-twist={twist}>
+        <img src={picture} alt="" />
         <Icon name="book" />
-        {loose ? 'Look' : 'Book'}
       </span>
     </button>
   )

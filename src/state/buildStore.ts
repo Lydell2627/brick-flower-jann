@@ -5,10 +5,11 @@ import { play } from '../audio/sounds'
 import { EVERYTHING, FIRST_GUIDE, partInStory } from '../models'
 import { blockOf } from '../models/partsList'
 import { placesFor, whyNot, type Place } from '../models/placing'
-import { blocksLeft, currentBag, currentStep, openSpots, piecesLeft, restore } from '../models/progress'
+import { blocksLeft, currentBag, currentStep, openSpots, piecesLeft, placedPieces, restore } from '../models/progress'
+import { clearance } from '../models/space'
 import type { Bag, FlowerModel, PieceData } from '../models/types'
 import { keyFor } from '../story/jump'
-import { slipSaid } from '../story/pipSays'
+import { SHOWN, slipSaid } from '../story/pipSays'
 import { heartsFor, rulesFor } from '../story/rules'
 import { useStoryStore } from './storyStore'
 import { useViewStore } from './viewStore'
@@ -60,6 +61,8 @@ interface BuildState extends Build {
   /** A block that has just been clicked on in the wrong place, and is about to jump off. */
   bounced: { piece: PieceData; key: number } | null
   notice: Notice | null
+  /** Wrong places in a row. After two, the right ones light up for nothing. */
+  misses: number
   openLevel: (flower: FlowerModel) => void
   openBag: (number: number) => void
   pickUp: (number: number, pointer?: Point) => void
@@ -96,6 +99,7 @@ const AT_REST = {
   bounced: null,
   notice: null,
   celebration: 0,
+  misses: 0,
 }
 const HANDS_FREE = { held: null, pointer: null, trying: null }
 
@@ -145,12 +149,13 @@ export const useBuildStore = create<BuildState>()(
       },
 
       place: (place, from, keepHolding = false) => {
-        const { flower, placed, held, celebration, slips } = get()
+        const { flower, placed, held, celebration, slips, misses } = get()
         if (held === null) return
         const { loose } = rulesFor(flower)
         const { id } = place.piece
         const right = openSpots(flower, placed, held, loose).some((spot) => spot.id === id)
-        const landing = travelTime(from) * LANDING
+        const room = clearance(place.piece, placedPieces(flower, placed), from)
+        const landing = travelTime(room) * LANDING
 
         if (!right) {
           play('click')
@@ -158,8 +163,9 @@ export const useBuildStore = create<BuildState>()(
           set({
             ...HANDS_FREE,
             slips: slips + 1,
+            misses: misses + 1,
             bounced: { piece: place.piece, key: ++noticeKey },
-            notice: notice(slipSaid(whyNot(flower, placed, place), slips), held),
+            notice: notice(misses + 1 === HELP_AFTER ? SHOWN : slipSaid(whyNot(flower, placed, place), slips), held),
           })
           return
         }
@@ -175,7 +181,8 @@ export const useBuildStore = create<BuildState>()(
         set({
           placed: next,
           cleared: null,
-          arrival: { id, from },
+          arrival: { id, from: room },
+          misses: 0,
           bounced: null,
           hint: null,
           trying: null,
@@ -245,6 +252,9 @@ export function allBuilds(): Record<string, Build> {
   return { ...shelf, [flower.id]: { placed, cleared, slips } }
 }
 
+/** After this many wrong places in a row, the right ones light up. */
+export const HELP_AFTER = 2
+
 /** How far out a block put on by somebody else starts its move into place. */
 const THEIRS_FROM = 4
 
@@ -269,11 +279,13 @@ export function takeInBuild(model: FlowerModel, { placed: theirs, slips }: { pla
   const watching = useViewStore.getState().screen === 'build'
   const complete = placed.length === model.pieces.length && before.length < placed.length
   const newest = added.at(-1)
-  if (watching && newest) play('click', travelTime(THEIRS_FROM) * LANDING)
-  if (watching && complete) play('finish', travelTime(THEIRS_FROM) * LANDING + 0.35)
+  const piece = model.pieces.find(({ id }) => id === newest)
+  const from = piece ? clearance(piece, placedPieces(model, placed), THEIRS_FROM) : 0
+  if (watching && newest) play('click', travelTime(from) * LANDING)
+  if (watching && complete) play('finish', travelTime(from) * LANDING + 0.35)
   useBuildStore.setState({
     ...build,
-    ...(watching && newest && { arrival: { id: newest, from: THEIRS_FROM } }),
+    ...(watching && newest && { arrival: { id: newest, from }, misses: 0 }),
     ...(watching && complete && { celebration: celebration + 1 }),
     ...(held !== null && blocksLeft(model, placed, held) === 0 && { ...HANDS_FREE, notice: complete ? null : notice('Somebody quicker just used that one', null) }),
     ...(trying && added.includes(trying.piece.id) && { trying: null }),
@@ -315,6 +327,9 @@ export function useBag(): { bag: Bag | null; open: boolean } {
 
 export const useStep = () => useBuildStore((state) => currentStep(state.flower, state.placed))
 
+/** In studs. A fingertip on a phone covers about this much, so nobody can be asked for better. */
+const KIND = 2.1
+
 /** Everywhere the block in hand could click on, right or wrong. */
 export function usePlaces(): readonly Place[] {
   const flower = useFlower()
@@ -325,6 +340,6 @@ export function usePlaces(): readonly Place[] {
     if (held === null) return []
     const { guided, loose } = rulesFor(flower)
     if (guided) return openSpots(flower, placed, held, loose).map((piece) => ({ piece, right: true }))
-    return placesFor(flower, placed, held, { turned, loose })
+    return placesFor(flower, placed, held, { turned, loose, kind: KIND })
   }, [flower, placed, held, turned])
 }

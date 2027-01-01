@@ -26,8 +26,8 @@ export function rulesFor({ id }: FlowerModel): Rules {
   }
 }
 
-/** Hearts for a build. A big one forgives a few more slips. */
+/** Hearts for a build. Nobody builds a hundred blocks without a few slips, and a big build forgives more. */
 export function heartsFor(slips: number, blocks: number): Hearts {
-  if (slips <= Math.max(1, Math.round(blocks * 0.05))) return 3
-  return slips <= Math.max(4, Math.round(blocks * 0.2)) ? 2 : 1
+  if (slips <= Math.max(2, Math.round(blocks * 0.1))) return 3
+  return slips <= Math.max(6, Math.round(blocks * 0.3)) ? 2 : 1
 }

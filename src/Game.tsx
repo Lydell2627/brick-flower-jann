@@ -71,22 +71,26 @@ export default function Game() {
 
   return (
     <>
-      <Stage
-        away={leaving}
-        idle={screen !== 'build'}
-        subject={flower.id}
-        framing={framing}
-        limits={whole}
-        spin={spin}
-        onPointerDown={press}
-        onPointerMove={carry}
-        onClick={tap}
-      >
-        <BuiltPieces />
-        <HeldBlock />
-        <Confetti />
-        <PictureTaker />
-      </Stage>
+      {/* A table of its own for every level. Kept between them, a phone had two 3D scenes to
+          carry at once, and could be left looking at a picture of the last one. */}
+      {screen === 'build' && (
+        <Stage
+          key={`table ${flower.id}`}
+          away={leaving}
+          subject={flower.id}
+          framing={framing}
+          limits={whole}
+          spin={spin}
+          onPointerDown={press}
+          onPointerMove={carry}
+          onClick={tap}
+        >
+          <BuiltPieces />
+          <HeldBlock />
+          <Confetti />
+          <PictureTaker />
+        </Stage>
+      )}
       {/* Hidden rather than removed, so the build is ready the moment a level opens. */}
       <div key={flower.id} inert={screen !== 'build'}>
         <Book />

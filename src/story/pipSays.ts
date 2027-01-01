@@ -19,6 +19,9 @@ const SLIPS = {
 /** Something kind about a mistake: never the same thing twice running. */
 export const slipSaid = (why: keyof typeof SLIPS, slips: number) => SLIPS[why][slips % SLIPS[why].length]!
 
+/** Said after two wrong places running, when the right ones light up. */
+export const SHOWN = 'Pick it up again and look: I’ve lit up where it goes. That one’s on me.'
+
 export const HINT_SAID = ['There. You didn’t hear it from me.', 'I’m not saying anything. I’m just hovering. Here.', 'Psst.']
 
 /** Said when a build is done, by how many hearts it earned. */

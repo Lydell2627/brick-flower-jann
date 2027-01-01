@@ -336,7 +336,7 @@ const PAGE_SAYS = {
   faded: 'The rain got to this one',
   mirrored: 'This page has printed itself backwards',
   glimpse: 'Written in ink that vanishes',
-  photograph: 'No drawings. Only a photograph',
+  photograph: 'No drawings. Only photographs',
 } as const
 
 /** The next thing to do, waiting at the bottom of the garden. */

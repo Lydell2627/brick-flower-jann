@@ -28,11 +28,17 @@ export function useRestored(): number {
   return times
 }
 
+/** How often to make sure the picture is still moving, in ms. */
+const CHECK = 1200
+/** How many frames to wait for the normal drawing before taking over. */
+const LISTEN = 10
+
 /** What a 3D view needs to behave in Safari, on a Mac and on an iPhone. */
 export function Safari() {
   const element = useThree((state) => state.gl.domElement)
   const controls = useThree((state) => state.controls) as CameraControls | null
   const invalidate = useThree((state) => state.invalidate)
+  const get = useThree((state) => state.get)
 
   // Pinching the trackpad moves the camera, not the page.
   useEffect(() => {
@@ -55,6 +61,43 @@ export function Safari() {
       element.removeEventListener('gesturechange', change)
     }
   }, [element, controls, invalidate])
+
+  // Looks now and then whether what was asked for has been drawn. If the drawing has come to a
+  // stop, as it can on a phone that was busy elsewhere, it is taken over from here.
+  useEffect(() => {
+    let seen = -1
+    let still = 0
+    let rescue = 0
+    let listening = 0
+    const drawn = () => get().gl.info.render.frame
+    const draw = () => {
+      rescue = requestAnimationFrame(draw)
+      // Keeps quiet for a moment first. If something is drawn all the same, it was only slow.
+      if (listening-- > 0) {
+        if (drawn() === seen) return
+        cancelAnimationFrame(rescue)
+        rescue = 0
+      } else get().advance(performance.now())
+    }
+    const check = () => {
+      if (document.hidden || get().frameloop === 'never') return
+      still = drawn() === seen ? still + 1 : 0
+      seen = drawn()
+      invalidate()
+      if (still < 2) return
+      // Started again each time, in case this frame gets lost as well.
+      cancelAnimationFrame(rescue)
+      listening = LISTEN
+      draw()
+    }
+    const timer = setInterval(check, CHECK)
+    window.addEventListener('pageshow', check)
+    return () => {
+      clearInterval(timer)
+      cancelAnimationFrame(rescue)
+      window.removeEventListener('pageshow', check)
+    }
+  }, [get, invalidate])
 
   // An iPhone short of memory throws pictures away while another app is open.
   useEffect(() => {

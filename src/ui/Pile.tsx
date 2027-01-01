@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { play } from '../audio/sounds'
 import { blockOf } from '../models/partsList'
-import { onMat, pileOf, scatter, seeded, type Loose, type Spot } from '../models/pile'
+import { fitted, onMat, pileOf, pushApart, scatter, seeded, type Loose, type Spot } from '../models/pile'
 import { canTurn } from '../models/placing'
 import { blocksLeft } from '../models/progress'
 import type { Bag } from '../models/types'
@@ -58,6 +58,8 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
   const mat = useRef<HTMLDivElement>(null)
   const elements = useRef(new Map<string, HTMLElement>())
   const [spots, setSpots] = useState<Readonly<Record<string, Spot>>>({})
+  /** Width each block is drawn at: smaller when there are many. */
+  const [sizes, setSizes] = useState<Readonly<Record<string, number>>>({})
   const [pushing, setPushing] = useState<string | null>(null)
   const [pouring, setPouring] = useState(pour && !reducedMotion.matches)
 
@@ -88,19 +90,43 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
   const topLayer = () => Math.max(...Object.values(spots).map(({ layer }) => layer)) + 1
   const move = (id: string, spot: Partial<Spot>) =>
     setSpots((current) => ({ ...current, [id]: { ...current[id]!, ...spot } }))
+  /** Everything lying on the mat right now, at the size it is drawn. */
+  const lying = () => pile.filter(({ id }) => here.has(id)).map(({ id }) => ({ id, size: sizes[id]! }))
+  /** Moves a block and makes the others give way, as they would on a table. */
+  const push = (id: string, spot: Partial<Spot>) => {
+    const others = lying()
+    setSpots((current) => pushApart({ ...current, [id]: { ...current[id]!, ...spot } }, others, size(), { held: id, passes: 8 }))
+  }
 
   useLayoutEffect(() => {
-    setSpots(scatter(pile, size(), seeded(`${flower.id} ${bag.number} pile`)))
-    const watcher = new ResizeObserver(() =>
-      setSpots((current) =>
-        Object.fromEntries(
-          pile.map(({ id, size: width }) => [id, { ...current[id]!, ...onMat(current[id]!, width, size()) }]),
-        ),
-      ),
-    )
+    const drawn = () => {
+      const fit = fitted(pile, size())
+      setSizes(fit)
+      return pile.map(({ id }) => ({ id, size: fit[id]! }))
+    }
+    setSpots(scatter(drawn(), size(), seeded(`${flower.id} ${bag.number} pile`)))
+    let width = size().width
+    const watcher = new ResizeObserver(() => {
+      const now = drawn()
+      setSpots((current) => {
+        const inside = Object.fromEntries(now.map(({ id, size: wide }) => [id, { ...current[id]!, ...onMat(current[id]!, wide, size()) }]))
+        return size().width === width ? inside : pushApart(inside, now, size(), { passes: 40 })
+      })
+      width = size().width
+    })
     watcher.observe(mat.current!)
     return () => watcher.disconnect()
   }, [])
+
+  // A block that comes back, with undo, finds itself a place among the others.
+  const count = useRef(here.size)
+  useLayoutEffect(() => {
+    if (here.size > count.current && Object.keys(spots).length > 0) {
+      const blocks = lying()
+      setSpots((current) => pushApart(current, blocks, size(), { passes: 40 }))
+    }
+    count.current = here.size
+  }, [here])
 
   // Tumble out of the bag, one after another.
   const poured = useRef(!pouring)
@@ -161,7 +187,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
 
   const shake = () => {
     play('shake')
-    const shaken = scatter(pile.filter(({ id }) => here.has(id)), size(), Math.random)
+    const shaken = scatter(lying(), size(), Math.random)
     // Blocks already built with keep their old places, in case undo brings them back.
     setSpots((current) => ({ ...current, ...shaken }))
   }
@@ -174,13 +200,12 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
     const near = pile
       .filter(({ id }) => here.has(id) && spots[id])
       .sort((a, b) => spots[b.id]!.layer - spots[a.id]!.layer)
-      .map((loose) => ({ loose, dx: px - spots[loose.id]!.x, dy: py - spots[loose.id]!.y }))
+      .map((loose) => ({ loose, wide: sizes[loose.id]!, dx: px - spots[loose.id]!.x, dy: py - spots[loose.id]!.y }))
     return (
       near.find(
-        ({ loose, dx, dy }) =>
-          (loose.size <= SMALL && Math.hypot(dx, dy) < NEARLY) ||
-          (Math.max(Math.abs(dx), Math.abs(dy)) < loose.size / 2 &&
-            loosePhoto(loose).covers(dx / loose.size + 0.5, dy / loose.size + 0.5)),
+        ({ loose, wide, dx, dy }) =>
+          (wide <= SMALL && Math.hypot(dx, dy) < NEARLY) ||
+          (Math.max(Math.abs(dx), Math.abs(dy)) < wide / 2 && loosePhoto(loose).covers(dx / wide + 0.5, dy / wide + 0.5)),
       ) ?? near.filter(({ dx, dy }) => Math.hypot(dx, dy) < NEARLY).at(0)
     )?.loose
   }
@@ -233,7 +258,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
     const now = grip.current
     if (!now) return
     const { pickUp, movePointer, putDown } = useBuildStore.getState()
-    const { id, number, size: width } = now.loose
+    const { id, number } = now.loose
     if (now.state === 'pressed') {
       if (Math.hypot(event.clientX - now.start.x, event.clientY - now.start.y) <= DRAG_START) return
       if (held !== null) putDown()
@@ -258,7 +283,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
         setPushing(id)
       }
       const at = { x: event.clientX - box.left - box.width / 2 + now.offset.x, y: event.clientY - box.top - box.height / 2 + now.offset.y }
-      move(id, onMat(at, width, box))
+      push(id, onMat(at, sizes[id]!, box))
     }
   }
 
@@ -271,7 +296,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
     if (now.state !== 'out') return
     const { place, putDown } = useBuildStore.getState()
     const spot = aim.placeAt(pointOf(event))
-    move(now.loose.id, { x: now.from.x, y: now.from.y })
+    push(now.loose.id, { x: now.from.x, y: now.from.y })
     if (spot) place(spot, HOVER)
     else putDown()
   }
@@ -314,6 +339,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
               key={loose.id}
               loose={loose}
               spot={spots[loose.id]!}
+              size={sizes[loose.id]!}
               numbered={numbered}
               state={pushing === loose.id ? 'pushing' : loose.id !== heldId ? 'lying' : inHand ? 'gone' : 'raised'}
               onPress={onPress}
@@ -358,6 +384,7 @@ export function Pile({ bag, pour }: { bag: Bag; pour: boolean }) {
 interface LooseBlockProps {
   loose: Loose
   spot: Spot
+  size: number
   /** `raised` is chosen with a tap; `gone` is out over the build. */
   state: 'lying' | 'pushing' | 'raised' | 'gone'
   numbered: boolean
@@ -365,8 +392,8 @@ interface LooseBlockProps {
   register: (id: string, element: HTMLElement | null) => void
 }
 
-const LooseBlock = memo(function LooseBlock({ loose, spot, state, numbered, onPress, register }: LooseBlockProps) {
-  const { id, number, partType, color, size } = loose
+const LooseBlock = memo(function LooseBlock({ loose, spot, size, state, numbered, onPress, register }: LooseBlockProps) {
+  const { id, number, partType, color } = loose
   const picture = useCallback(
     (element: HTMLSpanElement | null) => element?.replaceChildren(loosePhoto(loose).canvas),
     [loose],

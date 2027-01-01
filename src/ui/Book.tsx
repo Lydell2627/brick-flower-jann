@@ -7,7 +7,8 @@ import { partDefinition } from '../parts/catalog'
 import { blockPhoto, realPhoto, stepPhoto } from '../scene/photos'
 import { useBookStore } from '../state/bookStore'
 import { useBag, useBuildStore, useFlower, useStep } from '../state/buildStore'
-import { TWIST_NOTES } from '../story/chapters'
+import { SHORT_NOTES, TWIST_NOTES } from '../story/chapters'
+import type { Twist } from '../story/types'
 import { rulesFor } from '../story/rules'
 import { BagArt } from './BagArt'
 import { Icon } from './Icon'
@@ -22,10 +23,8 @@ export function Book() {
   const { loose, twist } = rulesFor(flower)
   const step = useStep()
   const finished = step === flower.steps.length
-  // Photographs go by the bag; drawings by the step.
-  const lastPage = loose ? flower.bags.length : flower.steps.length
-  const bagNow = flower.bags.findIndex(({ last }) => step <= last)
-  const current = finished ? lastPage : loose ? bagNow : step
+  const lastPage = flower.steps.length
+  const current = finished ? lastPage : step
   const firstPage = loose ? 0 : LIST_PAGE
   const { page: chosen, open, turnTo, closeBook } = useBookStore()
   const page = chosen ?? current
@@ -55,7 +54,7 @@ export function Book() {
         ) : page === lastPage ? (
           <LastPage finished={finished} />
         ) : loose ? (
-          <PhotographPage bag={flower.bags[page]!} />
+          <PhotographPage step={page} />
         ) : (
           <StepPage step={page} />
         )}
@@ -104,6 +103,12 @@ export function Book() {
 
 const bagOf = (bags: readonly Bag[], step: number) => bags.find(({ first, last }) => step >= first && step <= last)!
 
+/** What happened to the pages of this book: the whole story on the first, a word on the others. */
+function PageNote({ twist, first }: { twist: Twist; first: boolean }) {
+  const note = (first ? TWIST_NOTES : SHORT_NOTES)[twist]
+  return note ? <p className="handwritten page-note">{note}</p> : null
+}
+
 /** Turns a picture round to show the back of it. */
 function BackButton({ back, onClick }: { back: boolean; onClick: () => void }) {
   return (
@@ -121,6 +126,7 @@ function StepPage({ step }: { step: number }) {
   const left = piecesLeft(flower, placed, { first: step, last: step })
   const bag = bagOf(flower.bags, step)
   const [back, setBack] = useState(false)
+  const [inMirror, holdMirror] = useMirror(twist === 'mirrored')
   const photo = useMemo(() => stepPhoto(flower, step, { back, plain: !numbered }), [flower, step, back, numbered])
   return (
     <>
@@ -139,30 +145,54 @@ function StepPage({ step }: { step: number }) {
         <span className="step-number">{step + 1}</span>
         <h2>{flower.steps[step]}</h2>
       </div>
-      {TWIST_NOTES[twist] && <p className="handwritten page-note">{TWIST_NOTES[twist]}</p>}
-      <Ink vanishing={twist === 'glimpse'}>
-        <div className="step-photo">
-          <img
-            src={photo.src}
-            data-cropped={photo.cropped}
-            data-mirrored={twist === 'mirrored'}
-            alt={`The build after step ${step + 1}`}
-          />
-          {numbered &&
-            photo.tags.map((tag) => (
-              <b key={tag.id} className="tag" style={{ left: `${tag.left}%`, top: `${tag.top}%` }}>
-                {tag.number}
-              </b>
-            ))}
-        </div>
-      </Ink>
-      <BackButton back={back} onClick={() => setBack(!back)} />
+      <PageNote twist={twist} first={step === 0} />
+      <div className="page-picture">
+        <Ink vanishing={twist === 'glimpse'}>
+          <div className="step-photo">
+            <img
+              src={photo.src}
+              data-cropped={photo.cropped}
+              data-mirrored={twist === 'mirrored' && !inMirror}
+              alt={`The build after step ${step + 1}`}
+            />
+            {numbered &&
+              photo.tags.map((tag) => (
+                <b key={tag.id} className="tag" style={{ left: `${tag.left}%`, top: `${tag.top}%` }}>
+                  {tag.number}
+                </b>
+              ))}
+          </div>
+        </Ink>
+      </div>
+      <div className="page-buttons">
+        {twist === 'mirrored' && (
+          <button type="button" className="button other-side" aria-pressed={inMirror} onClick={holdMirror}>
+            <Icon name="mirror" />
+            {inMirror ? 'The right way round' : 'Hold up a mirror'}
+          </button>
+        )}
+        <BackButton back={back} onClick={() => setBack(!back)} />
+      </div>
     </>
   )
 }
 
+/** Seconds a mirror can be held still. */
+const STEADY = 12
+
+/** Shows a page that printed itself backwards the right way round, for a while. */
+function useMirror(useful: boolean): [boolean, () => void] {
+  const [until, setUntil] = useState(0)
+  useEffect(() => {
+    if (!until) return
+    const timer = setTimeout(() => setUntil(0), STEADY * 1000)
+    return () => clearTimeout(timer)
+  }, [until])
+  return [useful && until > 0, () => setUntil(until ? 0 : Date.now())]
+}
+
 /** Seconds that vanishing ink stays readable. */
-const READABLE = 6
+const READABLE = 14
 
 /** Shows a drawing for as long as its ink lasts. */
 function Ink({ vanishing, children }: { vanishing: boolean; children: React.ReactNode }) {
@@ -190,24 +220,32 @@ function Ink({ vanishing, children }: { vanishing: boolean; children: React.Reac
   )
 }
 
-function PhotographPage({ bag }: { bag: Bag }) {
+function PhotographPage({ step }: { step: number }) {
   const flower = useFlower()
+  const bag = bagOf(flower.bags, step)
+  const placed = useBuildStore((state) => state.placed)
+  const left = piecesLeft(flower, placed, { first: step, last: step })
   const [back, setBack] = useState(false)
-  const src = useMemo(() => realPhoto(flower, bag, back), [flower, bag, back])
+  const src = useMemo(() => realPhoto(flower, step, back), [flower, step, back])
   return (
     <>
-      <div className="page-title">
-        <span className="page-bag">
+      <div className="page-top">
+        <BlockList blocks={stepBlocks(flower, step)} numbered={false} isDone={(block) => !left.some((piece) => isBlock(piece, block))} />
+        <span className="page-bag" title={`From bag ${bag.number}, ${bag.name}`}>
           <BagArt number={bag.number} />
+          <span className="hidden">From bag {bag.number}</span>
         </span>
-        <h2>{bag.name}</h2>
       </div>
-      <p className="handwritten page-note">{TWIST_NOTES.photograph}</p>
-      <figure className="snapshot">
-        <img src={src} alt={`${flower.name} once bag ${bag.number} is used up, from ${back ? 'behind' : 'the front'}`} />
-        <figcaption className="handwritten">{back ? 'the same, from behind' : `after bag ${bag.number}`}</figcaption>
-      </figure>
-      <BackButton back={back} onClick={() => setBack(!back)} />
+      <PageNote twist="photograph" first={step === 0} />
+      <div className="page-picture">
+        <figure className="snapshot">
+          <img src={src} alt={`${flower.name} after ${flower.steps[step]}, from ${back ? 'behind' : 'the front'}`} />
+          <figcaption className="handwritten">{back ? 'the same, from behind' : flower.steps[step]}</figcaption>
+        </figure>
+      </div>
+      <div className="page-buttons">
+        <BackButton back={back} onClick={() => setBack(!back)} />
+      </div>
     </>
   )
 }
@@ -296,10 +334,7 @@ function BlockList({ blocks, numbered, named = false, isDone }: BlockListProps) 
             >
               <img src={blockPhoto(block)} alt="" />
               {numbered && <b className="tag">{block.number}</b>}
-              {/* On a washed-out page even the counts have gone. */}
-              <span className="block-count">
-                {isDone?.(block) ? <Icon name="check" /> : numbered || named ? `${block.count}×` : ''}
-              </span>
+              <span className="block-count">{isDone?.(block) ? <Icon name="check" /> : `${block.count}×`}</span>
               {named && <span className="block-name">{label}</span>}
             </button>
           </li>
