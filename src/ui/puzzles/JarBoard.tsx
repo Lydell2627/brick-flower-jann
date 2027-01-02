@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { play } from '../../audio/sounds'
-import { everySuspect, JARS, tiltFor, weigh, WEIGHINGS, type Suspect, type Tilt } from '../../story/puzzles/jars'
+import { everySuspect, FEWEST, JARS, tiltFor, weigh, type Suspect, type Tilt } from '../../story/puzzles/jars'
 import type { BoardProps, PuzzleKind } from './kind'
 
 interface Weighing {
@@ -28,15 +28,17 @@ const suspectsAfter = (weighings: readonly Weighing[]) =>
   )
 const NONE: Work = { weighings: [], marks: jars.map(() => ''), found: null }
 
+const record = (times: number) =>
+  `Found in ${times} weighings. ${times <= FEWEST ? 'Nobody can do it in fewer.' : `The record is ${FEWEST}, if you ever want to try again.`}`
+
 type Side = 'left' | 'right'
 
-function JarBoard({ work, set, slip, solved }: BoardProps<Work>) {
+function JarBoard({ work, set, solved }: BoardProps<Work>) {
   const { weighings, marks } = work
   const [mode, setMode] = useState<'pans' | 'mark' | 'name'>('pans')
   const [pans, setPans] = useState<Readonly<Record<number, Side>>>({})
   const [named, setNamed] = useState<number | null>(null)
   const [verdict, setVerdict] = useState<string | null>(null)
-  const spent = weighings.length >= WEIGHINGS
   const on = (side: Side) => jars.filter((jar) => pans[jar] === side)
   const [left, right] = [on('left'), on('right')]
   const last = weighings.at(-1)
@@ -67,16 +69,24 @@ function JarBoard({ work, set, slip, solved }: BoardProps<Work>) {
     if (suspects.length === 1 && suspects[0]!.jar === named && suspects[0]!.heavy === heavy) {
       return set({ ...work, found: { jar: named, heavy } })
     }
-    // There is always another story the scales could have been telling.
-    const other = suspects.find((suspect) => suspect.jar !== named || suspect.heavy !== heavy)!
-    slip()
     play('refuse')
+    // A wrong answer costs nothing, but it doesn't give anything away either: with one jar
+    // left it could be, saying which would be telling.
+    const possible = suspects.some((suspect) => suspect.jar === named && suspect.heavy === heavy)
+    const other = suspects.find((suspect) => suspect.jar !== named || suspect.heavy !== heavy)!
     setVerdict(
-      `It could just as well have been jar ${other.jar + 1}, a little ${other.heavy ? 'heavy' : 'light'}. Everything the scales said would still be true. Back on the shelf with them all.`,
+      possible
+        ? `It could be. But it could just as well be jar ${other.jar + 1}, a little ${other.heavy ? 'heavy' : 'light'}. Weigh some more until only one is left.`
+        : 'It can’t be that one. Something the scales said already rules it out. Look at the list again.',
     )
-    set(NONE)
     setNamed(null)
     setMode('pans')
+  }
+
+  const sayNow = () => {
+    if (loaded) return left.length === right.length ? 'Ready when you are' : 'The scales need the same number on each side'
+    if (!last) return 'Weigh as often as you like'
+    return { left: 'The left side is heavier', right: 'The right side is heavier', level: 'Perfectly level' }[last.tilt]
   }
 
   const jarButton = (jar: number) => (
@@ -108,14 +118,7 @@ function JarBoard({ work, set, slip, solved }: BoardProps<Work>) {
         <div className="post" />
       </div>
       <p className="scales-say" role="status">
-        {verdict ??
-          (loaded
-            ? left.length === right.length
-              ? 'Ready when you are'
-              : 'The scales need the same number on each side'
-            : last
-              ? { left: 'The left side is heavier', right: 'The right side is heavier', level: 'Perfectly level' }[last.tilt]
-              : 'Three weighings, and not one more')}
+        {solved ? record(weighings.length) : (verdict ?? sayNow())}
       </p>
       <div className="shelf">
         {jars.filter((jar) => !pans[jar]).map(jarButton)}
@@ -147,10 +150,10 @@ function JarBoard({ work, set, slip, solved }: BoardProps<Work>) {
         <button
           type="button"
           className="button primary"
-          disabled={spent || !loaded || left.length !== right.length}
+          disabled={!loaded || left.length !== right.length}
           onClick={useScales}
         >
-          {spent ? 'The scales have given up' : `Use the scales (${WEIGHINGS - weighings.length} left)`}
+          Use the scales
         </button>
       )}
       {!solved && mode === 'mark' && <p className="quiet">Tap a jar to note what you think of it</p>}
@@ -166,7 +169,7 @@ function JarBoard({ work, set, slip, solved }: BoardProps<Work>) {
         </div>
       )}
       {weighings.length > 0 && (
-        <ol className="weighings">
+        <ol className="weighings" data-many={weighings.length > 4}>
           {weighings.map(({ left: a, right: b, tilt: way }, i) => (
             <li key={i}>
               {a.map((jar) => jar + 1).join(' ')} <b>{{ left: '>', right: '<', level: '=' }[way]}</b> {b.map((jar) => jar + 1).join(' ')}
@@ -179,16 +182,24 @@ function JarBoard({ work, set, slip, solved }: BoardProps<Work>) {
 }
 
 const HINTS = [
-  'Six against six only tells you what you knew already: one of them’s wrong. Leave some on the shelf.',
-  'Four against four. If they’re level, all eight of those are honest, and honest jars are useful.',
+  'If four against four are level, all eight of those are honest. And honest jars are useful: weigh the others against them.',
   'If they tip, don’t just take jars off. Swap one across. What changes sides tells you as much as what doesn’t.',
-  'Try to split what’s left into three, every time. Three answers, three weighings.',
+  'The scales have three answers: left, right and level. Try to split what’s left into three, every time.',
 ]
+
+/** Once the general advice has been given: which jars it can still be. */
+function stillPossible(weighings: readonly Weighing[]): string {
+  const left = [...new Set(suspectsAfter(weighings).map(({ jar }) => jar + 1))]
+  if (left.length === JARS) return 'It could still be any of them. Put four on each side and see what happens.'
+  if (left.length === 1) return `It can only be jar ${left[0]} now. Heavy or light? Look at which side it was on.`
+  return `I’ve been keeping count. It can only be one of these now: ${left.slice(0, -1).join(', ')} or ${left.at(-1)}.`
+}
 
 export const jarPuzzle: PuzzleKind<Work> = {
   start: NONE,
-  how: 'Tap a jar to move it: left pan, right pan, shelf. Mark jars to keep track.',
+  how: 'Tap a jar to move it: left, right, back to the shelf',
+  clue: 'Weigh four against four first',
   isSolved: ({ found }) => found !== null,
-  hint: (_, asked) => ({ say: HINTS[asked % HINTS.length]! }),
+  hint: ({ weighings }, asked) => ({ say: HINTS[asked] ?? stillPossible(weighings) }),
   Board: JarBoard,
 }

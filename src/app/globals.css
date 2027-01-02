@@ -1767,6 +1767,21 @@ progress::-moz-progress-bar {
   line-height: 1.16;
 }
 
+.puzzle-clue {
+  align-self: flex-start;
+  margin: 0 4px 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgb(184 143 78 / 0.18);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.puzzle-clue b {
+  margin-right: 4px;
+  color: var(--rust);
+}
+
 .puzzle-board {
   display: grid;
   flex: 1 0 auto;
@@ -1802,6 +1817,36 @@ progress::-moz-progress-bar {
 
   .puzzle-board > * {
     max-width: min(440px, 100vh - 336px);
+  }
+
+  /* Jars don't shrink, so their board takes the width there is. */
+  .puzzle-board > .jar-puzzle {
+    max-width: 440px;
+  }
+
+  .puzzle-clue {
+    margin-bottom: 4px;
+    padding-block: 3px;
+  }
+
+  .jar-puzzle .scales {
+    height: 148px;
+  }
+
+  .jar-puzzle .scales-say {
+    min-height: 1.5em;
+    margin-block: 4px;
+  }
+
+  .jar-puzzle .shelf {
+    gap: 6px 8px;
+    min-height: 0;
+  }
+
+  .jar-puzzle .palette,
+  .jar-puzzle > .button,
+  .jar-puzzle .accuse {
+    margin-top: 8px;
   }
 
   .puzzle footer {
@@ -2286,6 +2331,7 @@ progress::-moz-progress-bar {
   min-height: 3em;
   margin: 8px 0;
   text-align: center;
+  text-wrap: balance;
 }
 
 .shelf {
@@ -2320,6 +2366,12 @@ progress::-moz-progress-bar {
   margin: 12px 0 0;
   padding-left: 24px;
   font-variant-numeric: tabular-nums;
+}
+
+.weighings[data-many='true'] {
+  width: 100%;
+  columns: 2;
+  font-size: 14px;
 }
 
 .weighings b {

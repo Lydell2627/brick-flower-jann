@@ -13,6 +13,8 @@ export interface PuzzleKind<Work = unknown> {
   start: Work
   /** How to work it with a finger, in one line. */
   how: string
+  /** A small clue that is there for everybody, and costs nothing. */
+  clue?: string
   isSolved: (work: Work) => boolean
   /** A bit of help: something to say, and sometimes something already done. */
   hint: (work: Work, asked: number) => { say: string; work?: Work }

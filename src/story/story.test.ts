@@ -4,7 +4,7 @@ import { CHAPTERS, isPast, TASKS, untold } from './chapters'
 import { ANIMALS, told, type Kind, type Line } from './line'
 import { personal, personalise } from './personal'
 import { alreadyHere, cameIn, CHANGED, greeting, pettedLines, whileAway } from './pipSays'
-import { everySuspect, tiltFor, weigh, WEIGHINGS, type Suspect } from './puzzles/jars'
+import { everySuspect, FEWEST, tiltFor, weigh, type Suspect } from './puzzles/jars'
 import { solveLanterns, touched } from './puzzles/lanterns'
 import { cipherOf, encode, isRead } from './puzzles/letter'
 import { isOrchard, solveOrchard } from './puzzles/orchard'
@@ -155,9 +155,22 @@ describe('the puzzles', () => {
                 }
       return false
     }
-    expect(canFind(everySuspect(), WEIGHINGS)).toBe(true)
+    expect(canFind(everySuspect(), FEWEST)).toBe(true)
     // Six against six tells you nothing useful, and the scales make sure of it.
     expect(weigh(everySuspect(), [0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11]).suspects.length).toBe(12)
+  })
+
+  it('always get there in the end, however slowly the jars are weighed', () => {
+    // One against one, round and round, which is about as slow as it can be done.
+    let suspects = everySuspect()
+    let times = 0
+    while (suspects.length > 1 && times < 40) {
+      const a = times % 12
+      suspects = weigh(suspects, [a], [(a + 1 + Math.floor(times / 12)) % 12]).suspects
+      times++
+    }
+    expect(suspects.length).toBe(1)
+    expect(times).toBeGreaterThan(FEWEST)
   })
 
   it('turn any secret into flowers and back', () => {

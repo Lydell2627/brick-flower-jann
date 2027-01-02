@@ -1,13 +1,14 @@
 /*
  * The honey jars. Eleven of twelve weigh the same. One is a fake: a little too heavy or a
- * little too light. The scales hold for three weighings.
+ * little too light. The scales can be used as often as anybody likes.
  *
  * The scales are not left to luck. Nothing is decided in advance: each time they answer in
  * whichever way leaves the most possibilities open, so only real reasoning gets there.
  */
 
 export const JARS = 12
-export const WEIGHINGS = 3
+/** The fewest weighings that always find it, however unhelpful the scales are. */
+export const FEWEST = 3
 
 export interface Suspect {
   jar: number

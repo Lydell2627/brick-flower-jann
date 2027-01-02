@@ -97,6 +97,11 @@ function PuzzlePage({ name }: { name: PuzzleName }) {
         <Hearts won={marks} />
       </header>
       <p className="handwritten puzzle-note">{task.note}</p>
+      {kind.clue && !solved && (
+        <p className="puzzle-clue">
+          <b>Clue</b> {kind.clue}
+        </p>
+      )}
       <div className="puzzle-board">
         <Board
           work={work}
