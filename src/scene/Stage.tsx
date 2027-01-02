@@ -1,3 +1,4 @@
+import { ContactShadows } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useEffect, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { LinearToneMapping } from 'three'
@@ -55,8 +56,10 @@ export function Stage({ away, subject, framing, limits, spin, children, ...event
       {/* Shows only the shadow, so the page's own backdrop is the table. */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[80, 80]} />
-        <shadowMaterial color="#3a3540" opacity={0.2} />
+        <shadowMaterial color="#6a4256" opacity={0.2} />
       </mesh>
+      {/* The soft dark right under something that stands on a table, which the lamp alone never makes. */}
+      <ContactShadows position-y={0.004} scale={limits.width * 1.6} far={2.6} blur={2.1} opacity={0.42} resolution={256} color="#4a3340" />
       {children}
     </Canvas>
   )

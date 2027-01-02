@@ -59,6 +59,8 @@ img {
 .stage {
   position: fixed !important;
   inset: 0;
+  /* White where the build stands, and only a breath of warmth towards the edges. */
+  background: radial-gradient(75% 55% at 50% 40%, #fff 45%, #fdf6f4 100%);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

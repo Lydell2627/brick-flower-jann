@@ -7,6 +7,7 @@ import { BuiltPieces } from './scene/BuiltPieces'
 import { Confetti } from './scene/Confetti'
 import { frameBounds } from './scene/framing'
 import { HeldBlock, HOVER } from './scene/HeldBlock'
+import { Snap } from './scene/Snap'
 import { Stage } from './scene/Stage'
 import { PictureTaker } from './scene/picture'
 import { useBuildStore, useFlower, useStep, type Point } from './state/buildStore'
@@ -87,6 +88,7 @@ export default function Game() {
         >
           <BuiltPieces />
           <HeldBlock />
+          <Snap />
           <Confetti />
           <PictureTaker />
         </Stage>

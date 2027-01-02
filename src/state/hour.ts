@@ -1,8 +1,8 @@
 import { CHAPTERS } from '../story/chapters'
 import { nextTask, type Hearts } from './storyStore'
 
-/** What time it is in the garden: grey until the sundial, evening for the lanterns, then a last bright morning. */
-export type Hour = 'grey' | 'golden' | 'dusk'
+/** What time it is in the garden: grey until the sundial, then a day, an evening, a night and a last bright morning. */
+export type Hour = 'grey' | 'golden' | 'dusk' | 'night' | 'dawn'
 
 const EVENING = CHAPTERS.findIndex(({ title }) => title === 'The lanterns')
 

@@ -1,7 +1,7 @@
 import { beforeAll, expect, it, vi } from 'vitest'
 import { MODELS } from '../models'
 
-vi.mock('../audio/sounds', () => ({ play: () => {} }))
+vi.mock('../audio/sounds', () => ({ play: () => {}, playNote: () => {}, playTune: () => {}, hushTune: () => {} }))
 
 const kept = new Map<string, string>()
 const model = (id: string) => MODELS.find((one) => one.id === id)!

@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Color, Object3D, type InstancedMesh } from 'three'
 import { PALETTE } from '../materials/palette'
+import { isPetal } from '../models/bloom'
 import { modelBounds } from '../models/bounds'
 import { reducedMotion } from '../motion'
 import { atDetail } from '../parts/detail'
@@ -15,7 +16,7 @@ export function Confetti() {
   return <Burst key={celebration} />
 }
 
-const COUNT = 96
+const COUNT = 132
 const DURATION = 5
 const DELAY = 1.1
 const GRAVITY = 7
@@ -29,7 +30,8 @@ function Burst() {
   const mesh = useRef<InstancedMesh>(null)
   const time = useRef(-DELAY)
   const [over, setOver] = useState(false)
-  const top = modelBounds(useFlower()).max.y
+  const flower = useFlower()
+  const top = modelBounds(flower).max.y
   const heart = useMemo(() => atDetail(0.5, () => heartGeometry(0.46, 0.13)), [])
   useEffect(() => () => heart.dispose(), [heart])
 
@@ -52,7 +54,10 @@ function Burst() {
 
   useLayoutEffect(() => {
     const color = new Color()
-    for (let i = 0; i < COUNT; i++) mesh.current!.setColorAt(i, color.set(PALETTE[COLORS[i % COLORS.length]!]))
+    // Half of it in the colours of whatever was just finished.
+    const own = [...new Set(flower.pieces.filter(isPetal).map((piece) => piece.color))]
+    const colors = own.length > 0 ? COLORS.flatMap((one, i) => [one, own[i % own.length]!]) : COLORS
+    for (let i = 0; i < COUNT; i++) mesh.current!.setColorAt(i, color.set(PALETTE[colors[i % colors.length]!]))
   }, [])
 
   useFrame(({ invalidate }, delta) => {

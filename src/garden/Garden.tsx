@@ -8,6 +8,7 @@ import { FLOWERS } from '../models'
 import { isPetal } from '../models/bloom'
 import { Safari, useRestored } from '../scene/Safari'
 import { plantedModels, useGardenStore } from '../state/gardenStore'
+import { hourOf } from '../state/hour'
 import { useIsDone, useStoryStore } from '../state/storyStore'
 import { GardenHeader } from '../ui/GardenHeader'
 import { Story } from '../ui/Story'
@@ -49,7 +50,7 @@ export default function Garden() {
     [flowers, arriving],
   )
 
-  useEffect(() => startAmbience(() => growth.oak.value > 0), [])
+  useEffect(() => startAmbience(() => ({ hour: hourOf(useStoryStore.getState().done), trees: growth.oak.value > 0, pond: false })), [])
 
   return (
     <main className="garden">

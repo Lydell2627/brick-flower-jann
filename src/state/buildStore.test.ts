@@ -3,7 +3,7 @@ import { MODELS } from '../models'
 import { blockOf } from '../models/partsList'
 import { placesFor } from '../models/placing'
 
-vi.mock('../audio/sounds', () => ({ play: () => {} }))
+vi.mock('../audio/sounds', () => ({ play: () => {}, playNote: () => {}, playTune: () => {}, hushTune: () => {} }))
 
 type Store = typeof import('./buildStore')
 let build: Store['useBuildStore']

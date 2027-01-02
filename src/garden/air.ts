@@ -79,6 +79,9 @@ export const air = {
   uColour: { value: 1 },
   uDark: { value: 0 },
   uLamps: { value: 0 },
+  /** How much of the night sky there is, and how many of its stars have been joined up. */
+  uNight: { value: 0 },
+  uStars: { value: 0 },
   /** How much of the trees' shade is there, as they grow. */
   uWood: { value: 1 },
   /** Rises for a moment when a flower is planted. */
@@ -105,6 +108,8 @@ const SHARED = /* glsl */ `
   uniform float uColour;
   uniform float uDark;
   uniform float uLamps;
+  uniform float uNight;
+  uniform float uStars;
   uniform float uWood;
   uniform vec4 uRipple;
   uniform sampler2D uClouds;

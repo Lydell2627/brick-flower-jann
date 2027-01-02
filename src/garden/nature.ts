@@ -43,6 +43,44 @@ export function sky(): Mesh {
     fragmentShader: /* glsl */ `
       ${SKY_TOOLS}
       varying vec3 vLook;
+
+      float chance(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+      /** A full moon, far more and smaller stars, the Milky Way, and now and then one that falls. */
+      vec3 nightSky(vec3 look, vec2 across, float above, float clear) {
+        vec3 light = vec3(0.0);
+        float near = dot(look, uSun);
+        // The moon: seas on its face, and a ring of light in the damp air round it.
+        vec3 side = normalize(cross(uSun, vec3(0.0, 1.0, 0.0)));
+        vec2 face = vec2(dot(look, side), dot(look, cross(side, uSun))) / 0.05;
+        float disc = smoothstep(1.0, 0.94, length(face)) * step(0.0, near);
+        float seas = texture2D(uClouds, face * 0.11 + 0.37).r * 0.6 + texture2D(uClouds, face * 0.3 + 0.1).b * 0.4;
+        light += vec3(1.0, 0.97, 0.88) * disc * mix(1.25, 0.72, smoothstep(0.42, 0.68, seas)) * (1.0 - 0.18 * dot(face, face));
+        float halo = pow(max(near, 0.0), 700.0) * 0.34 + pow(max(near, 0.0), 90.0) * 0.15 + pow(max(near, 0.0), 12.0) * 0.07;
+        light += vec3(0.62, 0.72, 1.0) * halo;
+        // Dust between thousands of stars, in a band from one side of the sky to the other.
+        float along = dot(look, normalize(vec3(0.62, 0.72, 0.32)));
+        float lane = exp(-pow(along * 3.3, 2.0));
+        float dust = texture2D(uClouds, across * 0.21).r * 0.6 + texture2D(uClouds, across * 0.55 + 0.4).b * 0.4;
+        light += mix(vec3(0.16, 0.17, 0.34), vec3(0.34, 0.26, 0.38), dust) * lane * smoothstep(0.3, 0.75, dust) * (0.35 + uStars * 0.65) * above * clear;
+        vec2 cell = floor(across * 96.0);
+        float pick = fract(sin(dot(cell, vec2(269.5, 183.3))) * 43758.5453);
+        float speck = smoothstep(0.26, 0.0, length(fract(across * 96.0) - 0.5)) * step(0.972 - lane * 0.05 - uStars * 0.016, pick);
+        light += mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.86, 0.7), fract(pick * 91.0)) * speck * above * clear * (0.35 + 0.4 * uStars) * (1.0 - disc);
+        // A falling star every few seconds, once somebody has put the stars in order.
+        float turn = floor(uTime / 5.5);
+        float t = fract(uTime / 5.5) * 5.5;
+        vec2 here = vec2(atan(look.x, -look.z), look.y);
+        vec2 from = vec2(chance(turn) * 1.1 - 0.55, 0.3 + chance(turn + 9.0) * 0.16);
+        vec2 heading = normalize(vec2(chance(turn + 4.0) - 0.5, -0.34));
+        float gone = t * 0.55;
+        vec2 off = here - from;
+        float behind = gone - dot(off, heading);
+        float trail = exp(-pow(dot(off, vec2(-heading.y, heading.x)) * 420.0, 2.0)) * smoothstep(0.0, 0.004, behind) * exp(-behind * 16.0);
+        light += vec3(0.9, 0.95, 1.0) * trail * step(0.45, chance(turn + 2.0)) * smoothstep(0.85, 0.15, t) * uStars * step(0.0, -look.z);
+        return light * uNight;
+      }
+
       void main() {
         vec3 look = normalize(vLook);
         float up = max(look.y, 0.0);
@@ -65,8 +103,11 @@ export function sky(): Mesh {
         vec2 cell = floor(across * 46.0);
         float pick = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
         vec2 inCell = fract(across * 46.0) - 0.5;
+        float clear = 1.0 - cloud * (1.0 - uNight * 0.55);
+        float above = smoothstep(0.12 - uNight * 0.08, 0.5 - uNight * 0.28, up);
         color += vec3(0.95, 0.95, 1.0) * uDark * step(0.965, pick) * smoothstep(0.16, 0.0, length(inCell))
-          * smoothstep(0.12, 0.5, up) * (1.0 - cloud) * (0.55 + 0.45 * sin(uTime * (1.0 + pick * 2.0) + pick * 90.0));
+          * above * clear * (0.55 + 0.45 * sin(uTime * (1.0 + pick * 2.0) + pick * 90.0)) * (1.0 + uNight * 0.5 + uStars * 0.5);
+        if (uNight > 0.01) color += nightSky(look, across, above, clear);
         gl_FragColor = vec4(color * (1.0 + uGlow * 0.12), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

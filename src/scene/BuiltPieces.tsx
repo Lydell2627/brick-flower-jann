@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { memo, useLayoutEffect, useMemo, useRef } from 'react'
-import { MathUtils, type Mesh } from 'three'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { MathUtils, type Group, type Mesh } from 'three'
 import { bloomRotation, BLOOM_TIME, isPetal } from '../models/bloom'
 import { approach } from '../models/bounds'
 import { placedPieces } from '../models/progress'
@@ -14,7 +14,39 @@ export function BuiltPieces() {
   const flower = useFlower()
   const placed = useBuildStore((state) => state.placed)
   const pieces = useMemo(() => placedPieces(flower, placed), [flower, placed])
-  return pieces.map((piece) => <BuiltPiece key={`${flower.id} ${piece.id}`} piece={piece} />)
+  return (
+    <Settling>
+      {pieces.map((piece) => (
+        <BuiltPiece key={`${flower.id} ${piece.id}`} piece={piece} />
+      ))}
+    </Settling>
+  )
+}
+
+/** Seconds the whole build gives under a block that has just been pressed on, and how far. */
+const GIVE = 0.26
+const DEPTH = 0.016
+
+/** The build sinks a hair as a block is pressed home, and comes back up. */
+function Settling({ children }: { children: ReactNode }) {
+  const group = useRef<Group>(null)
+  const since = useRef(Infinity)
+  const invalidate = useThree((state) => state.invalidate)
+  const arrival = useBuildStore((state) => state.arrival)
+  useEffect(() => {
+    if (!arrival || reducedMotion.matches) return
+    since.current = -travelTime(arrival.from) * LANDING
+    invalidate()
+  }, [arrival])
+  useFrame((_, delta) => {
+    if (since.current > GIVE) return
+    since.current += Math.min(delta, 1 / 30)
+    const t = MathUtils.clamp(since.current / GIVE, 0, 1)
+    const give = Math.sin(t * Math.PI) * (1 - t) * 1.6 * DEPTH
+    group.current?.scale.set(1 + give * 0.45, 1 - give, 1 + give * 0.45)
+    invalidate()
+  })
+  return <group ref={group}>{children}</group>
 }
 
 /** Lets the last block land before the petals move. */

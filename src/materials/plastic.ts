@@ -1,4 +1,4 @@
-import { Color, MeshBasicMaterial, MeshStandardMaterial, type Material } from 'three'
+import { Color, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, type Material } from 'three'
 import { PALETTE, type ColorName } from './palette'
 
 const made: Material[] = []
@@ -24,9 +24,12 @@ export const GLINT = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false
 /** The same, on a block in the hand, which is drawn last. */
 export const GLINT_IN_HAND = new MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true })
 
-/** Glossy moulded plastic. */
+/**
+ * Glossy moulded plastic: a soft body with a hard, clear skin over it. The body keeps the
+ * colour deep, and the skin is what the lamps are seen in.
+ */
 export const plastic = perColor(
-  (color) => new MeshStandardMaterial({ color: PALETTE[color], roughness: 0.16, metalness: 0 }),
+  (color) => new MeshPhysicalMaterial({ color: PALETTE[color], vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.08, envMapIntensity: 0.9 }),
 )
 
 /** Matt, for the drawings in the book. */

@@ -23,10 +23,10 @@ export function Sun({ framing }: { framing: Framing }) {
         castShadow
         target={target}
         position={[SUN_OFFSET[0], SUN_OFFSET[1] + framing.centerY, SUN_OFFSET[2]]}
-        intensity={1.35}
-        color="#fff6ea"
+        intensity={2.15}
+        color="#fff1e0"
         shadow-mapSize={[2048, 2048]}
-        shadow-radius={3.5}
+        shadow-radius={5}
         shadow-bias={-0.0008}
         shadow-normalBias={0.04}
         shadow-camera-left={-extent}
@@ -48,12 +48,12 @@ export function Studio() {
   const restored = useRestored()
   return (
     <Environment key={restored} resolution={256} frames={1}>
-      <color attach="background" args={['#cbc8c5']} />
+      <color attach="background" args={['#8f8b90']} />
       {/* Small, bright panels: crisp highlights without washing the colours out. */}
-      <Lightformer form="rect" intensity={9} position={[-1, 9, -1.5]} target={[0, 0, 0]} scale={[9, 1.6, 1]} />
+      <Lightformer form="rect" intensity={10} position={[-1, 9, -1.5]} target={[0, 0, 0]} scale={[9, 1.6, 1]} />
       <Lightformer form="rect" intensity={6} color="#fff0de" position={[8, 4, 3]} target={[0, 0, 0]} scale={[3, 5, 1]} />
       <Lightformer form="rect" intensity={4} color="#e3edff" position={[-8, 3, 2]} target={[0, 0, 0]} scale={[2, 6, 1]} />
-      <Lightformer form="rect" intensity={1.6} position={[1, 3, 9]} target={[0, 0, 0]} scale={[8, 2.5, 1]} />
+      <Lightformer form="rect" intensity={1.3} position={[1, 3, 9]} target={[0, 0, 0]} scale={[8, 2.5, 1]} />
     </Environment>
   )
 }

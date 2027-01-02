@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { play } from '../audio/sounds'
+import { hushTune, play, playNote, playTune } from '../audio/sounds'
 import { EVERYTHING, FIRST_GUIDE, partInStory } from '../models'
 import { blockOf } from '../models/partsList'
 import { placesFor, whyNot, type Place } from '../models/placing'
 import { blocksLeft, currentBag, currentStep, openSpots, piecesLeft, placedPieces, restore } from '../models/progress'
 import { clearance } from '../models/space'
 import type { Bag, FlowerModel, PieceData } from '../models/types'
+import { partGeometry, type PartType } from '../parts/catalog'
 import { keyFor } from '../story/jump'
 import { SHOWN, slipSaid } from '../story/pipSays'
 import { heartsFor, rulesFor } from '../story/rules'
@@ -89,6 +90,25 @@ const notice = (text: string, refused: number | null = null): Notice => ({ key: 
 export const travelTime = (distance: number) => 0.24 + distance * 0.07
 export const LANDING = 0.7
 
+/** How big a block is, from 0 for a dome to 1 for the largest plates. */
+function bigness(partType: PartType): number {
+  const geometry = partGeometry(partType)
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere()
+  return Math.min(1, Math.max(0, (geometry.boundingSphere!.radius - 0.55) / 3.2))
+}
+
+/** A block clicks on, and plays the next note of the tune. */
+function sound({ id }: FlowerModel, { partType }: PieceData, count: number, delay: number) {
+  play('click', delay, bigness(partType))
+  playNote(id, count - 1, delay + 0.035)
+}
+
+/** The last one is on: all of the tune, from the top. */
+function ending({ id }: FlowerModel, landing: number) {
+  play('finish', landing + 0.3)
+  playTune(id, landing + 1)
+}
+
 const EMPTY: Build = { placed: [], cleared: null, slips: 0 }
 const AT_REST = {
   held: null,
@@ -114,6 +134,7 @@ export const useBuildStore = create<BuildState>()(
       turned: false,
 
       openLevel: (next) => {
+        hushTune()
         const { flower, placed, cleared, slips, shelf } = get()
         const all = { ...shelf, [flower.id]: { placed, cleared, slips } }
         let build = all[next.id] ?? EMPTY
@@ -158,7 +179,7 @@ export const useBuildStore = create<BuildState>()(
         const landing = travelTime(room) * LANDING
 
         if (!right) {
-          play('click')
+          play('click', 0, bigness(place.piece.partType))
           play('pop', 0.42)
           set({
             ...HANDS_FREE,
@@ -173,9 +194,9 @@ export const useBuildStore = create<BuildState>()(
         const next = [...placed, id]
         const step = currentStep(flower, next)
         const again = keepHolding && openSpots(flower, next, held, loose).length > 0
-        play('click', landing)
+        sound(flower, place.piece, next.length, landing)
         const complete = step === flower.steps.length
-        if (complete) play('finish', landing + 0.35)
+        if (complete) ending(flower, landing)
         else if (step > currentStep(flower, placed)) play('step', landing + 0.12)
 
         set({
@@ -281,8 +302,8 @@ export function takeInBuild(model: FlowerModel, { placed: theirs, slips }: { pla
   const newest = added.at(-1)
   const piece = model.pieces.find(({ id }) => id === newest)
   const from = piece ? clearance(piece, placedPieces(model, placed), THEIRS_FROM) : 0
-  if (watching && newest) play('click', travelTime(from) * LANDING)
-  if (watching && complete) play('finish', travelTime(from) * LANDING + 0.35)
+  if (watching && piece) sound(model, piece, placed.length, travelTime(from) * LANDING)
+  if (watching && complete) ending(model, travelTime(from) * LANDING)
   useBuildStore.setState({
     ...build,
     ...(watching && newest && { arrival: { id: newest, from }, misses: 0 }),
@@ -292,6 +313,11 @@ export function takeInBuild(model: FlowerModel, { placed: theirs, slips }: { pla
     ...(hint && added.includes(hint.id) && { hint: null }),
   })
 }
+
+// A tune belongs to the table it was built on.
+useViewStore.subscribe((now, old) => {
+  if (old.screen === 'build' && now.screen !== 'build') hushTune()
+})
 
 /** Reads a save, trusting none of it: builds may have changed since it was written. */
 function load(saved: unknown): Pick<BuildState, 'flower' | 'shelf' | keyof Build> {

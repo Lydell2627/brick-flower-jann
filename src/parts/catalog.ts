@@ -1,4 +1,4 @@
-import { SphereGeometry, type BufferGeometry } from 'three'
+import { BufferAttribute, SphereGeometry, type BufferGeometry } from 'three'
 import { atDetail } from './detail'
 import {
   antennaGeometry,
@@ -380,11 +380,36 @@ export const glintGeometry = () => (glint ??= new SphereGeometry(1, 14, 10))
 
 const geometries = new Map<PartType, BufferGeometry>()
 
+const ease = (from: number, to: number, n: number) => {
+  const t = Math.min(1, Math.max(0, (n - from) / (to - from)))
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * Painted-in shade where light has trouble getting: round the joint of a petal, along the
+ * foot of a brick and at the bottom of each stud. It is what makes parts look as if they
+ * touch, and costs nothing to draw.
+ */
+function shaded(geometry: BufferGeometry, { footprint, height, studs }: PartDefinition): BufferGeometry {
+  const { position, normal } = geometry.attributes
+  const shade = new Float32Array(position!.count * 3)
+  for (let i = 0; i < position!.count; i++) {
+    const [x, y, z] = [position!.getX(i), position!.getY(i), position!.getZ(i)]
+    let light: number
+    if (footprint) {
+      light = 0.74 + 0.26 * ease(0, Math.min(0.55, height * 0.7), y)
+      if (studs.length > 0 && y > height - 0.01 && Math.abs(normal!.getY(i)) < 0.5) light *= 0.7 + 0.3 * ease(height, height + 0.16, y)
+    } else light = 0.6 + 0.4 * ease(0.2, 1.9, Math.hypot(x, y, z))
+    shade.fill(light, i * 3, i * 3 + 3)
+  }
+  return geometry.setAttribute('color', new BufferAttribute(shade, 3))
+}
+
 /** Built on first use, then shared by every piece of that type. */
 export function partGeometry(type: PartType): BufferGeometry {
   let geometry = geometries.get(type)
   if (!geometry) {
-    geometry = PARTS[type].build()
+    geometry = shaded(PARTS[type].build(), PARTS[type])
     geometries.set(type, geometry)
   }
   return geometry
