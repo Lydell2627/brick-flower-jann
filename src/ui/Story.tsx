@@ -2,18 +2,20 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play } from '../audio/sounds'
 import { GUIDE, modelOf } from '../models'
 import { reducedMotion } from '../motion'
+import type { FlowerModel } from '../models/types'
+import { bringAlong, leaveBehind, useLeftBehind } from '../state/ahead'
 import { useBuildStore } from '../state/buildStore'
 import { guideNow, modelInStory, say, useMustChoose } from '../state/guide'
 import { plantedModels, useGardenStore, usePlantedCount } from '../state/gardenStore'
-import { heartCount, useIsDone, useNextTask, useStoryStore } from '../state/storyStore'
+import { heartCount, nextTask, useIsDone, useNextTask, useStoryStore } from '../state/storyStore'
 import { useMakers, useTogetherStore } from '../state/together'
 import { useViewStore } from '../state/viewStore'
-import { CHAPTERS, chapterOf, TASKS } from '../story/chapters'
+import { CHAPTERS, chapterOf, TASKS, untold } from '../story/chapters'
 import { JUMP } from '../story/jump'
 import { noteKey } from '../story/notes'
 import type { Line } from '../story/line'
 import { personal } from '../story/personal'
-import { alreadyHere, greeting, whileAway } from '../story/pipSays'
+import { alreadyHere, farAhead, greeting, leftBehind, whileAway } from '../story/pipSays'
 import type { Answer, Beat, Task } from '../story/types'
 import { ChooseGuide } from './ChooseGuide'
 import { Icon } from './Icon'
@@ -36,6 +38,9 @@ export function Story() {
   const mustChoose = useMustChoose()
   const awake = useIsDone('scene:wake')
   const news = useTogetherStore((state) => state.news.length > 0) && awake
+  const forgotten = useLeftBehind()
+  const done = useStoryStore((state) => state.done)
+  const behind = useGardenStore((state) => !state.toldAll) && awake && JUMP === 0 && untold(done).length >= FAR
   useGreeting()
 
   if (open) return null
@@ -44,6 +49,8 @@ export function Story() {
   if (!settled) return null
   if (scene === null && (choosing || (mustChoose && next && next.id !== TASKS[0]!.id && JUMP === 0))) return <ChooseGuide />
   if (missing && (scene === null || scene !== next?.id)) return <Arrival key={missing} id={missing} />
+  if (forgotten.length > 0 && awake && scene === null) return <LeftBehind things={forgotten} />
+  if (behind && scene === null) return <CatchUp />
   if (news && scene === null) return <News />
   if (!titled) return <ChapterTitle key={chapter} number={chapter} />
   if (!next) return chat ? <Chat key={chat} text={chat} /> : <TheEnd />
@@ -83,6 +90,88 @@ function News() {
     return () => useGardenStore.getState().talk(false)
   }, [])
   return <Speech text={text} onNext={() => useTogetherStore.setState({ news: [] })} />
+}
+
+/** Scenes nobody has told this person yet, before it is worth asking about. */
+const FAR = 3
+
+/** The other one is chapters ahead: go there, or hear it all first. */
+function CatchUp() {
+  const go = () => {
+    const { done, finish, see } = useStoryStore.getState()
+    for (const scene of untold(done)) finish(scene.id)
+    const next = nextTask(useStoryStore.getState().done)
+    see(CHAPTERS.slice(0, next ? chapterOf(next) : CHAPTERS.length).map((_, i) => `chapter:${i}`))
+    useTogetherStore.setState({ news: [] })
+  }
+  return (
+    <Question
+      text={say(farAhead(whoIsAhead()))}
+      yes="Take me there"
+      no="Tell me everything"
+      onYes={go}
+      onNo={() => useGardenStore.setState({ toldAll: true })}
+    />
+  )
+}
+
+/** Whoever had a hand in the latest thing this person hadn't. */
+function whoIsAhead(): string {
+  const { me, hands, names } = useTogetherStore.getState()
+  const { done } = useStoryStore.getState()
+  const makers = TASKS.filter(({ id }) => done[id]).flatMap(({ id }) => (hands[id] ?? []).filter((who) => who !== me && !hands[id]!.includes(me)))
+  const who = makers.at(-1)
+  return (who && names[who]) || 'Somebody'
+}
+
+/** Things finished behind a look-ahead link, which never reached this garden. */
+function LeftBehind({ things }: { things: readonly FlowerModel[] }) {
+  return (
+    <Question
+      text={say(leftBehind(things.map(({ name }) => called(name))))}
+      yes={things.length > 1 ? 'Yes, bring them' : 'Yes, bring it'}
+      no="No, leave it there"
+      onYes={bringAlong}
+      onNo={leaveBehind}
+    />
+  )
+}
+
+interface QuestionProps {
+  text: string
+  yes: string
+  no: string
+  onYes: () => void
+  onNo: () => void
+}
+
+/** Something the guide asks, with two ways to answer. */
+function Question({ text, yes, no, onYes, onNo }: QuestionProps) {
+  const { count } = useTyped(text)
+  useEffect(() => {
+    greeted = true
+    play('pip')
+    useGardenStore.getState().talk(true)
+    return () => useGardenStore.getState().talk(false)
+  }, [])
+  return (
+    <div className="story-foot">
+      <div className="speech question">
+        <b>{personal.guide}</b>
+        <p>
+          <Typed text={text} count={count} />
+        </p>
+        <div className="question-answers">
+          <button type="button" className="button primary" onClick={onYes}>
+            {yes}
+          </button>
+          <button type="button" className="button" onClick={onNo}>
+            {no}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /** What Pip says to someone coming back when nothing has happened. */

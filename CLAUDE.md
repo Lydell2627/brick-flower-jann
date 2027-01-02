@@ -23,6 +23,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 
 - [x] Playing without a connection (owner's request): the game keeps a copy of itself on the device, and progress goes to the cloud when there is one again.
 - [x] Levels from the old oak on put right (owner's request, after trying it on an iPhone): a fresh table per level, blocks that never pass through each other, and building made a little easier.
+- [x] Progress that didn't show up for the other one (owner's question): look-ahead links now say what they are, and what was built there can be brought over; whoever is chapters behind can be taken to where the other is; the journal shows what either has done; the game says when nothing is getting through.
 
 **Stop after each phase, say what to test, and wait for a go-ahead.** Run `npm run build` (which type checks) and `npm test` before calling a phase done. Update this list when a phase lands.
 
@@ -108,7 +109,7 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - React Three Fiber's peer range caps React below 19.4. Versions are pinned exactly.
 - drei's `Html` dropped its first label here. Prefer plain DOM positioned from `useFrame`.
 - The canvas is transparent over the page, so `picture.ts` paints the white backdrop itself.
-- For checking, add to the address: `?chapter=5` jumps there with everything before it done (nothing is saved to the real story), `?story=all` finishes it, `ghosts=on` shows where every block goes, `step=0.5` lets slow test browsers keep up with the animation.
+- For checking, add to the address: `?chapter=5` jumps there with everything before it done. It keeps a save of its own that is never shared, so it says so on the way in and in the header: somebody once may have played there for real without knowing. `src/state/ahead.ts` offers to bring such work into the real garden. `?story=all` finishes it, `ghosts=on` shows where every block goes, `step=0.5` lets slow test browsers keep up with the animation.
 - To add something to build: a file in `flowers/` (with the next `bed`) or `things/` (with a place in `SPOTS`), and a `build(...)` line in `chapters.ts`. Forgotten ones turn up in an extra last chapter.
 - To bring something back with the story: add it to `FEATURES` in `growth.ts`, give its material a `uRise` from `growth`, and list it in `Scenery.tsx`.
 - Private words and addresses go in environment variables, never in this public repository, and never in a `NEXT_PUBLIC_` one: those end up in the browser's code. The story reads `personal` only after `personalise`, so nothing may import the story before the gate has opened.
@@ -117,6 +118,8 @@ A browser-based 3D brick-building game with a story. A garden has forgotten ever
 - Puzzle work must make sense whatever mix of two people's squares it ends up with. That is why the lanterns remember touches, not lights. A list that only makes sense whole belongs in `isWhole`.
 - What the guide says is a `Line` (`src/story/line.ts`): one text, or one for each animal that would say it differently, with `{guide}`, `{a kind}`, `{kind}` and `{Kinds}` filled in by `say`. Never write an animal into a line meant for all of them, and give a new animal its own true facts in `pipSays.ts`.
 - The story calls the guide `pip` (`GUIDE`) in task ids, whichever model it is; `partInStory` turns a model into that name and `modelInStory` goes the other way. Models in `src/models/guides` share `body.ts`; parts whose name starts with `wing` are the ones that move. The choice is kept with the puzzles' work under `guide`, so it is shared and forgotten with them.
+- Somebody three or more scenes behind what is already done (`untold`) is asked whether to skip to where the other one is. Play-throughs for testing must run with sharing on, and compare the device with the server.
+- Every call to the server has a time limit, and one left hanging when a phone goes to sleep is given up on waking. Without that, one lost answer stops the sharing until the page is opened again.
 - Scenes, chapter titles and hidden notes are each person's own; `nextTask` takes both kinds from one `done`. Anything new has to work for someone whose partner is chapters ahead.
 - Vercel's free plan allows about 2,000 Blob writes a month and shuts the store for 30 days beyond that. `keeper.ts` writes at most about once a minute, and less as the month's count grows. Never write to Blob per move, and never let a public address cause a write.
 - The Runtime Cache may forget anything at any moment. That has to stay harmless.

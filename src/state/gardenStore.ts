@@ -15,6 +15,8 @@ interface GardenState {
   visits: number
   /** The scene being told, which nothing may interrupt. */
   scene: string | null
+  /** Somebody who is behind would rather hear the whole story than skip ahead. */
+  toldAll: boolean
   /** Somebody wants the guide to be somebody else. */
   choosing: boolean
   /** What is standing in the garden on this visit. */
@@ -51,6 +53,7 @@ interface GardenState {
 export const useGardenStore = create<GardenState>()((set) => ({
   visits: 0,
   scene: null,
+  toldAll: false,
   choosing: false,
   standing: [],
   arriving: null,

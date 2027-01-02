@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { GUIDE, GUIDES, MODELS } from '../models'
-import { CHAPTERS, isPast, TASKS } from './chapters'
+import { CHAPTERS, isPast, TASKS, untold } from './chapters'
 import { ANIMALS, told, type Kind, type Line } from './line'
 import { personal, personalise } from './personal'
 import { alreadyHere, cameIn, CHANGED, greeting, pettedLines, whileAway } from './pipSays'
@@ -169,5 +169,33 @@ describe('the puzzles', () => {
       const back = encode(secret).map((word) => word.map((sign) => (typeof sign === 'number' ? guesses[sign] : sign)).join('')).join(' ')
       expect(back).toBe(secret.toUpperCase())
     }
+  })
+})
+
+describe('somebody who is behind', () => {
+  const doneUpTo = (count: number, scenes = count) =>
+    Object.fromEntries(TASKS.slice(0, count).filter(({ kind }, i) => kind !== 'scene' || i < scenes).map(({ id }) => [id, 3]))
+
+  it('is told nothing twice while the two are side by side', () => {
+    for (let i = 0; i <= TASKS.length; i++) expect(untold(doneUpTo(i))).toEqual([])
+  })
+
+  it('can be taken to exactly where the other one is', () => {
+    for (let i = 1; i <= TASKS.length; i++) {
+      const done = doneUpTo(i, 3)
+      const caughtUp = { ...done, ...Object.fromEntries(untold(done).map(({ id }) => [id, 3])) }
+      const next = TASKS.findIndex((task) => !isPast(task, caughtUp))
+      const last = TASKS.findLastIndex(({ kind, id }) => kind !== 'scene' && done[id])
+      // Nothing that is finished is asked for again, and the scene after the newest thing is still told.
+      if (next >= 0 && last >= 0) expect(next).toBeGreaterThan(last)
+      expect(untold(caughtUp)).toEqual([])
+    }
+  })
+
+  it('never skips a scene that comes after the newest thing', () => {
+    const oak = TASKS.findIndex(({ id }) => id === 'build:old-oak')
+    const skipped = untold(doneUpTo(oak + 1, 3))
+    expect(skipped.length).toBeGreaterThan(5)
+    expect(skipped.every((task) => TASKS.indexOf(task) < oak)).toBe(true)
   })
 })

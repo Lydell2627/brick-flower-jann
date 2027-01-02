@@ -24,6 +24,10 @@ const LOST = 10_000
 const SOON_ALONE = 2500
 const SOON_TOGETHER = 300
 const BREATH = 900
+/** An answer that takes longer than this isn't coming: a phone that slept in the middle may wait for ever. */
+const PATIENCE = 12_000
+/** Failed calls before anybody is told. One is nothing: a lift, a tunnel. */
+const WORTH_SAYING = 2
 
 let me: Me
 /** The whole garden, as this device knows it. */
@@ -31,6 +35,10 @@ let garden: Garden = BARE
 let serverPrint = ''
 let busy = false
 let over = false
+/** The call on its way, so that one that will never come back can be given up. */
+let calling: AbortController | null = null
+/** Calls in a row that came to nothing. */
+let failed = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 let due = Infinity
 let last = 0
@@ -89,6 +97,7 @@ function knock(leaving: boolean): Promise<Response> {
     headers: { 'Content-Type': 'application/json', [KEY_HEADER]: gardenKey() },
     body: JSON.stringify(body),
     keepalive: leaving,
+    ...(!leaving && calling && { signal: calling.signal }),
   })
 }
 
@@ -104,6 +113,8 @@ function greet(here: readonly Company[]) {
 async function beat() {
   if (busy || over) return
   busy = true
+  const call = (calling = new AbortController())
+  const patience = setTimeout(() => call.abort(), PATIENCE)
   try {
     writeDown()
     if (printOf(garden) !== serverPrint) tell({ status: 'saving' })
@@ -124,14 +135,17 @@ async function beat() {
     introduce()
     greet(reply.here)
     last = Date.now()
-    tell({ here: reply.here, status: printOf(garden) === serverPrint ? 'saved' : 'saving' })
+    failed = 0
+    tell({ cut: false, here: reply.here, status: printOf(garden) === serverPrint ? 'saved' : 'saving' })
   } catch {
-    tell({ here: [], status: 'away' })
+    failed++
+    tell({ here: [], status: 'away', cut: failed >= WORTH_SAYING })
   } finally {
+    clearTimeout(patience)
     busy = false
     due = Infinity
     const { status, here } = useTogetherStore.getState()
-    plan(status === 'away' ? LOST : status === 'saving' ? SOON_TOGETHER : here.length > 0 ? TOGETHER : ALONE)
+    plan(status === 'away' ? (call.signal.aborted ? BREATH : LOST) : status === 'saving' ? SOON_TOGETHER : here.length > 0 ? TOGETHER : ALONE)
   }
 }
 
@@ -191,7 +205,9 @@ export function startSync(): () => void {
       void knock(true).catch(() => {})
     } else {
       due = Infinity
-      void beat()
+      // Whatever was on its way when the phone was put down is given up, and sent again.
+      if (busy) calling?.abort()
+      else void beat()
     }
   }
   // Back on the network: no need to wait for the next try.

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
-import { gardenKey, keepKeyFrom, readCopy, readLocal, readMe, readWords, setAside, writeCopy, writeLocal, writeMe, writeWords } from '../save/device'
+import { gardenKey, gardenLink, keepKeyFrom, readCopy, readLocal, readMe, readWords, setAside, writeCopy, writeLocal, writeMe, writeWords } from '../save/device'
 import { absorb, BARE, merge, personCalled, tidyGarden, tidyLocal, viewOf, type Garden, type Me } from '../save/garden'
 import { KEY_HEADER, type Knock, type Welcome } from '../save/visit'
 import { listed, useTogetherStore } from '../state/together'
@@ -15,6 +15,8 @@ const JUMPING = /[?&](chapter|story)=/.test(window.location.search)
 
 type Gate =
   | { at: 'knocking' }
+  /** A link that only looks ahead: what is built there stays there. */
+  | { at: 'ahead' }
   /** Without the garden's own link nobody comes in. */
   | { at: 'closed' }
   | { at: 'shut' }
@@ -27,10 +29,7 @@ export default function Front() {
   const [inside, setInside] = useState(false)
 
   const knock = useCallback(async () => {
-    if (JUMPING) {
-      await loadGame()
-      return setInside(true)
-    }
+    if (JUMPING) return setGate({ at: 'ahead' })
     try {
       const response = await fetch('/api/garden', {
         method: 'POST',
@@ -71,8 +70,30 @@ export default function Front() {
           <Game />
         </Suspense>
       )}
+      {gate.at === 'ahead' && !inside && <LookingAhead onLook={() => setInside(true)} />}
       {!JUMPING && <Envelope gate={gate} inside={inside} onKnock={() => void knock()} onEnter={() => setInside(true)} />}
     </>
+  )
+}
+
+/**
+ * Says what a look-ahead link is before anybody builds something in there. Without this it
+ * looks just like the real garden, and a whole evening's work would be seen by nobody.
+ */
+function LookingAhead({ onLook }: { onLook: () => void }) {
+  return (
+    <main className="front">
+      <div className="front-foot looking-ahead">
+        <h1 className="handwritten">This link only looks ahead</h1>
+        <p>Nothing you build here is kept, and nobody else can see it. Your real garden is waiting for you.</p>
+        <a className="button primary" href={gardenLink()}>
+          Go to our garden
+        </a>
+        <button type="button" className="text-button" onClick={onLook}>
+          Just look around
+        </button>
+      </div>
+    </main>
   )
 }
 

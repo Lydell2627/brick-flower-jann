@@ -372,6 +372,17 @@ export const TASKS: readonly Task[] = CHAPTERS.flatMap(({ tasks }) => tasks)
 export const isPast = (task: Task, done: Readonly<Record<string, number>>): boolean =>
   !!done[task.id] || (task.kind === 'scene' && !!task.opens && !!done[task.opens])
 
+/**
+ * What somebody who is behind hasn't been told yet, up to the last thing that was done before
+ * the next thing to do. Two people side by side are never more than a scene or two apart.
+ */
+export function untold(done: Readonly<Record<string, number>>): Task[] {
+  const next = TASKS.findIndex((task) => task.kind !== 'scene' && !done[task.id])
+  const before = next < 0 ? TASKS : TASKS.slice(0, next)
+  const last = before.findLastIndex(({ kind }) => kind !== 'scene')
+  return before.slice(0, Math.max(0, last)).filter((task) => !isPast(task, done))
+}
+
 export const buildTask = (model: string) =>
   TASKS.find((task) => task.kind === 'build' && task.model === partInStory(model)) as Extract<Task, { kind: 'build' }>
 

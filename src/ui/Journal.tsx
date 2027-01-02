@@ -29,7 +29,9 @@ export function Journal() {
   const next = useNextTask()
   const { won, all } = heartCount(done)
   const now = next ? CHAPTERS.findIndex(({ tasks }) => tasks.includes(next)) : CHAPTERS.length
-  const left = CHAPTERS.length - 1 - now
+  // Whatever the other one has done is in here too, even if this person hasn't been told that far.
+  const reached = Math.max(now, CHAPTERS.findLastIndex(({ tasks }) => tasks.some(({ kind, id }) => kind !== 'scene' && done[id])))
+  const left = CHAPTERS.length - 1 - reached
   const back = () => useGardenStore.getState().visit()
   // Opens where the ribbon is: at the chapter being read.
   const here = useRef<HTMLLIElement>(null)
@@ -49,7 +51,7 @@ export function Journal() {
         <Hearts won={1} of={1} /> {won} of {all} hearts
       </p>
       <ol>
-        {CHAPTERS.slice(0, now + 1).map((chapter, i) => (
+        {CHAPTERS.slice(0, reached + 1).map((chapter, i) => (
           <li key={chapter.title} ref={i === now ? here : undefined}>
             <ChapterEntry chapter={chapter} number={i} next={next} />
           </li>

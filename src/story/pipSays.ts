@@ -127,15 +127,30 @@ export const alreadyHere = (who: string) =>
     ? 'There you are{, name}! I’m here already. Both of me. We were just talking about you. Nicely.'
     : `There you are{, name}! ${who}’s here already. We were just talking about you. Nicely.`
 
+/** Said to somebody the other one has left chapters behind. */
+export const farAhead = (who: string) =>
+  isNamesake(who)
+    ? 'I’ve been busy{, name}. The big me got chapters ahead of you. Shall I take you straight there, or tell you everything first?'
+    : `${who} has got chapters ahead of us{, name}! Shall I take you straight there, or tell you everything first?`
+
+/** Said when something was built behind a link that keeps nothing. */
+export const leftBehind = (things: readonly string[]) =>
+  `I found something on this device{, name}. ${upper(few(things))}, finished, in a garden nobody else can see! Shall I carry ${things.length > 1 ? 'them' : 'it'} over to ours?`
+
+const upper = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** The first couple of things, and how many more there are. */
+const few = ([first, ...rest]: readonly string[]) =>
+  rest.length === 0 ? first! : rest.length === 1 ? `${first} and ${rest[0]}` : `${first} and ${rest.length} other things`
+
 /** What was finished while somebody was away: who did it, and up to a few things. */
 export function whileAway(who: string, things: readonly string[]): string {
-  const [first, ...rest] = things
-  const what = rest.length === 0 ? first : rest.length === 1 ? `${first} and ${rest[0]}` : `${first} and ${rest.length} other things`
+  const what = few(things)
   if (isNamesake(who)) return `While you were away{, name}, I built ${what}. The big me did the clicking. The small me supervised.`
   const after = [
     'I supervised.',
     'I carried nothing, but with feeling.',
     'I’m exhausted, and I only watched.',
-  ][Math.min(rest.length, 2)]
+  ][Math.min(things.length - 1, 2)]
   return `While you were away{, name}, ${who} built ${what}. ${after}`
 }
