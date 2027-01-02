@@ -5,6 +5,7 @@ import { useIsDone } from '../state/storyStore'
 import { growth } from './growth'
 import { climber, grass, hills, land, paperBag, sky, stonework, trees } from './nature'
 import { bees, birds, fireflies, lanterns } from './effects'
+import { bear, pads, pond, rushes } from './water'
 
 /**
  * The land itself. Only the grass, the stones, the hills and the sky are there to begin
@@ -23,6 +24,8 @@ export function Scenery({ lush, beds }: { lush: number; beds: number }) {
         [growth.hive, [bees(Math.round(10 + lush * 10), growth.hive)]],
         [growth.lamps, [...lanterns(growth.lamps), fireflies(Math.round(60 + lush * 70))]],
         [growth.arch, [climber(0.5 + lush * 0.5)]],
+        [growth.pond, [pond(), pads(26), rushes(Math.round(16 + lush * 22))]],
+        [growth.stars, bear()],
       ] as const,
     }
   }, [lush, beds, fine])

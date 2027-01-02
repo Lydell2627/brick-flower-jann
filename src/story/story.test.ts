@@ -9,7 +9,10 @@ import { solveLanterns, touched } from './puzzles/lanterns'
 import { cipherOf, encode, isRead } from './puzzles/letter'
 import { isOrchard, solveOrchard } from './puzzles/orchard'
 import { isPath, solvePath } from './puzzles/path'
-import { LANTERNS, ORCHARD, PATH, SHADOWS } from './puzzles/puzzles'
+import { isCrossed, solvePond } from './puzzles/pond'
+import { LANTERNS, ORCHARD, PATH, POND, SHADOWS, SKY, WEAVE } from './puzzles/puzzles'
+import { isSky, pairsIn, solveSky } from './puzzles/stars'
+import { agreement, solveWeave } from './puzzles/weave'
 import { isShadow, solveShadows } from './puzzles/shadows'
 
 const KINDS = Object.keys(ANIMALS) as Kind[]
@@ -113,6 +116,31 @@ describe('the puzzles', () => {
     const answers = solveShadows(SHADOWS)
     expect(answers.length).toBe(1)
     expect(isShadow(SHADOWS, answers[0]!)).toBe(true)
+  })
+
+  it('have exactly one way for the frog to go', () => {
+    const answers = solvePond(POND)
+    expect(answers.length).toBe(1)
+    const next = new Array<number | null>(POND.size ** 2).fill(null)
+    answers[0]!.forEach((pad, i) => (next[pad] = answers[0]![i + 1] ?? null))
+    expect(isCrossed(POND, next)).toBe(true)
+    expect(isCrossed(POND, next.map((to, pad) => (pad === POND.first ? null : to)))).toBe(false)
+  })
+
+  it('have exactly one way to join the stars', () => {
+    const pairs = pairsIn(SKY)
+    const answers = solveSky(SKY)
+    expect(answers.length).toBe(1)
+    expect(isSky(SKY, pairs, answers[0]!)).toBe(true)
+    expect(isSky(SKY, pairs, pairs.map(() => 1))).toBe(false)
+  })
+
+  it('have exactly one butterfly, and it is the same on both sides', () => {
+    const answers = solveWeave(WEAVE)
+    expect(answers.length).toBe(1)
+    const right = agreement(WEAVE, answers[0]!)
+    expect([...right.rows, ...right.columns].every(Boolean)).toBe(true)
+    answers[0]!.forEach((dark, i) => expect(dark).toBe(answers[0]![i - (i % 11) + 10 - (i % 11)]))
   })
 
   it('can light every lantern, but not quickly', () => {

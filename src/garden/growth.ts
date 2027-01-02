@@ -15,6 +15,9 @@ const FEATURES = {
   hive: 'build:hive',
   lamps: 'puzzle:lanterns',
   arch: 'build:rose-arch',
+  pond: 'puzzle:pond',
+  stars: 'puzzle:stars',
+  flutter: 'puzzle:butterflies',
 } as const
 
 export type Feature = keyof typeof FEATURES
@@ -38,6 +41,9 @@ export const growth: Record<Feature, IUniform<number>> = {
   hive: { value: 0 },
   lamps: { value: 0 },
   arch: { value: 0 },
+  pond: { value: 0 },
+  stars: { value: 0 },
+  flutter: { value: 0 },
 }
 
 /**
@@ -47,5 +53,7 @@ export const growth: Record<Feature, IUniform<number>> = {
 export const PLOTS = 40
 export const uGone = { value: new Float32Array(PLOTS) }
 export const PATH_PLOT = 0
+/** The very last one is the bed of the pond. */
+export const POND_PLOT = PLOTS - 1
 export const bedPlot = (bed: number) => 1 + bed
 export const spotPlot = (spot: number) => 1 + FLOWERS.length + spot

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play } from '../audio/sounds'
+import { isPuzzled, remembered } from '../garden/growth'
 import { GUIDE, modelOf } from '../models'
 import { reducedMotion } from '../motion'
 import type { FlowerModel } from '../models/types'
@@ -41,6 +42,7 @@ export function Story() {
   const forgotten = useLeftBehind()
   const done = useStoryStore((state) => state.done)
   const behind = useGardenStore((state) => !state.toldAll) && awake && JUMP === 0 && untold(done).length >= FAR
+  const returning = useReturning()
   useGreeting()
 
   if (open) return null
@@ -48,6 +50,8 @@ export function Story() {
   if (closeUp && next?.kind !== 'scene') return <CloseUp id={closeUp} />
   if (!settled) return null
   if (scene === null && (choosing || (mustChoose && next && next.id !== TASKS[0]!.id && JUMP === 0))) return <ChooseGuide />
+  // Seeing it comes before talking about it.
+  if (returning && scene === null) return null
   if (missing && (scene === null || scene !== next?.id)) return <Arrival key={missing} id={missing} />
   if (forgotten.length > 0 && awake && scene === null) return <LeftBehind things={forgotten} />
   if (behind && scene === null) return <CatchUp />
@@ -57,6 +61,22 @@ export function Story() {
   if (next.kind === 'scene') return <Scene key={next.id} task={next} />
   if (chat) return <Chat key={chat} text={chat} />
   return <NextPage key={next.id} task={next} />
+}
+
+/** Longer than any part of the garden takes to come back, in ms. */
+const LONG_ENOUGH = 14_000
+
+/** Whether a part of the garden that a puzzle has earned is still on its way back. */
+function useReturning(): boolean {
+  const coming = useStoryStore(({ done, seen }) => remembered(done).find((feature) => isPuzzled(feature) && !seen.includes(feature)) ?? null)
+  const open = useStoryStore((state) => state.open)
+  useEffect(() => {
+    if (!coming || open) return
+    // The story must go on, even if the garden can't be drawn just now.
+    const timer = setTimeout(() => useStoryStore.getState().see([coming]), LONG_ENOUGH)
+    return () => clearTimeout(timer)
+  }, [coming, open])
+  return coming !== null
 }
 
 /** Something the other one has built since this garden was planted, or null. */

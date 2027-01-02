@@ -4,12 +4,12 @@ import { reducedMotion } from '../motion'
 import { useGardenStore } from '../state/gardenStore'
 import { useStoryStore } from '../state/storyStore'
 import { useTogetherStore } from '../state/together'
-import { comesWith, growth, isPuzzled, PATH_PLOT, remembered, taskFor, uGone, type Feature } from './growth'
+import { comesWith, growth, isPuzzled, PATH_PLOT, POND_PLOT, remembered, taskFor, uGone, type Feature } from './growth'
 import { lean, moodFor } from './mood'
 import { tick } from './tick'
 
 /** Seconds each part of the garden takes to come back. */
-const TAKES: Record<Feature, number> = { path: 5.5, sun: 3, orchard: 6, oak: 4.5, hive: 2, lamps: 5.5, arch: 4 }
+const TAKES: Record<Feature, number> = { path: 5.5, sun: 3, orchard: 6, oak: 4.5, hive: 2, lamps: 5.5, arch: 4, pond: 6, stars: 7, flutter: 5 }
 /** A moment to look before it starts. */
 const PAUSE = 1.1
 
@@ -58,6 +58,7 @@ export function Memory() {
       if (isPuzzled(feature)) garden.settle()
     }
     uGone.value[PATH_PLOT] = growth.path.value
+    uGone.value[POND_PLOT] = Math.min(1, growth.pond.value * 4)
     lean(moodFor(done, growth.sun.value > 0), 1 - Math.exp(-passed * 0.75))
   })
   return null

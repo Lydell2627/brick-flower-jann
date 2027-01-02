@@ -33,6 +33,9 @@ export const personal: Personal = {
     'Things I would save first: this journal, the small {kind}, and whoever is reading this.',
     'You make difficult things look as if they were only waiting for you.',
     'It’s late, and the lanterns are on. In case nobody has said it today: you’re lovely.',
+    'I put this one by the water, so that you’d stop for a minute. That’s all it says. Stop for a minute.',
+    'Somewhere, somebody is looking at the same moon as you are. I’d bet this whole garden on it.',
+    'You stayed up all night for a garden. I’m never going to get over that.',
     'That was my last hiding place. I knew you’d find them all. I’d have been so disappointed if you hadn’t.',
   ],
 }

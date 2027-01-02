@@ -13,7 +13,13 @@ const WORDS = encode(personal.secret)
 const KINDS = [...cipherOf(personal.secret).values()]
 const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 /** Flowers first, then the other things she has built. A message that needs still more letters recolours them. */
-const SIGNS = MODELS.filter(({ id }) => id !== 'lantern' && id !== 'rosebuds' && id !== 'rose-arch')
+const ELSEWHERE = new Set([
+  // Too much like something else, or not built yet by the time the letter is read.
+  ...['lantern', 'rosebuds', 'rose-arch'],
+  // Added later. With these among them, every sign in the letter would change.
+  ...['water-lily', 'frog', 'bridge', 'moonflower', 'edelweiss', 'telescope', 'passion-flower', 'monarch', 'bamboo'],
+])
+const SIGNS = MODELS.filter(({ id }) => !ELSEWHERE.has(id))
 
 function Sign({ kind }: { kind: number }) {
   const model = SIGNS[kind % SIGNS.length]!

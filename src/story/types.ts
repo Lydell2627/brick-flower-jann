@@ -15,7 +15,7 @@ export type Twist =
   /** No drawings: photographs of the real thing after each step, and any order within a bag. */
   | 'photograph'
 
-export type PuzzleName = 'path' | 'shadows' | 'orchard' | 'jars' | 'spiral' | 'lanterns' | 'letter'
+export type PuzzleName = 'path' | 'shadows' | 'orchard' | 'jars' | 'spiral' | 'lanterns' | 'pond' | 'stars' | 'butterflies' | 'letter'
 
 export interface Answer {
   say: string
@@ -43,8 +43,13 @@ export type Task =
   | { kind: 'puzzle'; id: string; puzzle: PuzzleName; title: string; note: string }
   | { kind: 'build'; id: string; model: string; twist: Twist; call: string }
 
+/** What time it is in the garden: grey until the sundial, then a day, an evening, a night and a last bright morning. */
+export type Hour = 'grey' | 'golden' | 'dusk' | 'night' | 'dawn'
+
 export interface Chapter {
   title: string
   epigraph: string
+  /** What time it is in the garden meanwhile. Daytime unless it says otherwise. */
+  hour?: Hour
   tasks: readonly Task[]
 }

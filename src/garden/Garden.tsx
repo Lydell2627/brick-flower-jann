@@ -1,7 +1,7 @@
 import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ACESFilmicToneMapping, type DirectionalLight, type InstancedBufferGeometry, type Mesh } from 'three'
+import { ACESFilmicToneMapping, Vector3, type DirectionalLight, type InstancedBufferGeometry, type Mesh } from 'three'
 import { startAmbience } from '../audio/ambience'
 import { PALETTE } from '../materials/palette'
 import { FLOWERS } from '../models'
@@ -35,6 +35,7 @@ export default function Garden() {
   const [flowers] = useState(() => plantedModels(useStoryStore.getState().done))
   useLayoutEffect(() => useGardenStore.setState({ standing: flowers.map(({ id }) => id) }), [flowers])
   const sunny = useIsDone('build:sundial')
+  const many = useIsDone('puzzle:butterflies')
   const covered = useStoryStore((state) => state.open !== null)
   const arriving = useGardenStore((state) => state.arriving)
   const flock = useMemo(() => new Butterflies(SMALL ? 12 : 21), [])
@@ -50,7 +51,7 @@ export default function Garden() {
     [flowers, arriving],
   )
 
-  useEffect(() => startAmbience(() => ({ hour: hourOf(useStoryStore.getState().done), trees: growth.oak.value > 0, pond: false })), [])
+  useEffect(() => startAmbience(() => ({ hour: hourOf(useStoryStore.getState().done), trees: growth.oak.value > 0, pond: growth.pond.value > 0.5 })), [])
 
   return (
     <main className="garden">
@@ -72,6 +73,7 @@ export default function Garden() {
         <Planting flowers={flowers} lush={LUSH} flock={flock} />
         {/* Butterflies need warmth, so they come with the sun. */}
         {sunny && <Flight flock={flock} />}
+        {many && <Kaleidoscope />}
         <Pip />
         <HiddenNote />
         <BrickLight />
@@ -129,6 +131,20 @@ function BrickLight() {
 function Flight({ flock }: { flock: Butterflies }) {
   useEffect(() => () => flock.dispose(), [flock])
   useFrame((_, delta) => flock.fly(air.uTime.value, tick(delta)))
+  return <primitive object={flock} />
+}
+
+/** A lot of butterflies all together. They come up out of the grass in one cloud, and then go where they like. */
+function Kaleidoscope() {
+  const flock = useMemo(() => new Butterflies(SMALL ? 20 : 39), [])
+  useEffect(() => {
+    flock.gather(new Vector3(0.2, 1.5, 1.6), 1)
+    return () => flock.dispose()
+  }, [flock])
+  useFrame((_, delta) => {
+    flock.visible = growth.flutter.value > 0
+    if (flock.visible) flock.fly(air.uTime.value, tick(delta))
+  })
   return <primitive object={flock} />
 }
 

@@ -13,7 +13,7 @@ import { isPetal } from '../models/bloom'
 import { seeded } from '../models/pile'
 import type { FlowerModel } from '../models/types'
 import { natural } from './air'
-import { between, fromPath, ground, mix, onSpot, shade, SPOT_NAMES, type Bed } from './land'
+import { between, fromPath, ground, inPond, mix, onSpot, shade, SPOT_NAMES, type Bed } from './land'
 import { instanced } from './nature'
 
 /*
@@ -321,6 +321,9 @@ export const GROWN = 1000
 /** Seconds from the first shoot until the last flower has opened. */
 export const GROW_TIME = 4.6
 
+/** Metres of grass left open round anything built, and in front of it, so that flowers don't grow over its face. */
+const ROOM = 0.34
+
 /** Hundreds of wild flowers around one brick flower. */
 export function patch(flower: FlowerModel, bed: Bed, count: number): Patch {
   const kinds = wildFor(flower)
@@ -339,7 +342,7 @@ export function patch(flower: FlowerModel, bed: Bed, count: number): Patch {
       const angle = random() * Math.PI * 2
       const x = bed.x + Math.cos(angle) * far
       const z = bed.z + Math.sin(angle) * far
-      if (fromPath(x, z) < 0.72 + random() * 0.4 || SPOT_NAMES.some((name) => onSpot(name, x, z))) continue
+      if (fromPath(x, z) < 0.72 + random() * 0.4 || inPond(x, z) > -0.08 || SPOT_NAMES.some((name) => onSpot(name, x, z, ROOM) || onSpot(name, x - ROOM * 0.8, z - ROOM * 1.5, 0))) continue
       const height = mix(wild.height[0], wild.height[1], random()) * mix(1.05, 0.72, between(far / bed.radius, 0.55, 1.1))
       const y = ground(x, z)
       places.push(x, y - 0.02, z, height)

@@ -5,9 +5,10 @@ import { Vector3, type PerspectiveCamera } from 'three'
 import { modelOf } from '../models'
 import type { FlowerModel } from '../models/types'
 import { reducedMotion } from '../motion'
+import { JUMP } from '../story/jump'
 import { useGardenStore } from '../state/gardenStore'
 import type { Sight } from '../state/gardenStore'
-import { ground, pathX, STONE } from './land'
+import { BANK, footOf, ground, pathX, POND, STONE } from './land'
 import { heightOf, placeOf, PLANTING_TIMES } from './Planting'
 import { tick } from './tick'
 
@@ -25,7 +26,7 @@ function facing(model: FlowerModel, away: number, up: number, at: number): View 
   const { x, z } = placeOf(model)
   const tall = heightOf(model)
   const room = Math.max(1, tall / 1.55)
-  const foot = ground(x, z)
+  const foot = footOf(model.id, x, z)
   const side = Math.abs(pathX(z) - x) < 0.3 ? 0.2 : Math.sign(pathX(z) - x) * 0.55
   const length = Math.hypot(side, 1)
   const eye = new Vector3(x + (side / length) * away * room, 0, z + (1 / length) * away * room)
@@ -47,7 +48,15 @@ const SIGHTS: Record<Sight, (tall: boolean) => View> = {
   hive: (tall) => (tall ? HOME_TALL : HOME),
   lamps: (tall) => [new Vector3(0.9, tall ? 3.6 : 2.9, 12.9), new Vector3(0.1, 0.4, -1)],
   arch: () => [new Vector3(0.6, 1.9, -7.5), new Vector3(0, 1.4, -15)],
+  // Low enough, and far enough round, for the moon to be in it.
+  pond: (tall) => [new Vector3(POND[0].x - 0.1, BANK + (tall ? 1.75 : 1.5), POND[0].z + (tall ? 6.3 : 5.4)), new Vector3(POND[0].x + 0.35, BANK + 0.25, POND[0].z - 1)],
+  // Low down and looking up, as anybody would.
+  stars: () => [new Vector3(0.3, 1.25, 9.4), new Vector3(0.1, 4.3, -3)],
+  flutter: (tall) => [new Vector3(0.5, 1.7, 7.4), new Vector3(0, tall ? 1.7 : 1.5, -2)],
 }
+
+/** `?look=pond` or `?look=frog` stands in front of something straight away, for checking. */
+const LOOK = JUMP > 0 ? new URLSearchParams(window.location.search).get('look') : null
 
 /** Slow enough to feel like a held breath; quick again as soon as a hand is on it. */
 const GLIDE = 1.5
@@ -80,6 +89,10 @@ export function Viewpoint() {
   }
 
   useEffect(() => {
+    if (LOOK) {
+      const model = modelOf(LOOK)
+      return go(model ? facing(model, tall ? 3.6 : 3.2, 1.25, 0.62) : (SIGHTS[LOOK as Sight]?.(tall) ?? home), 0)
+    }
     const flower = arriving === 'pip' ? undefined : modelOf(arriving)
     if (arriving === 'pip') return go(SIGHTS.stone(tall), 0)
     if (flower) go(facing(flower, tall ? 4.1 : 4.4, 0.7, 0.9), 0)

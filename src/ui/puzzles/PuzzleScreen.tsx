@@ -15,8 +15,11 @@ import { lanternPuzzle } from './LanternBoard'
 import { letterPuzzle } from './LetterBoard'
 import { orchard } from './OrchardBoard'
 import { path } from './PathBoard'
+import { pondPuzzle } from './PondBoard'
 import { shadows } from './ShadowBoard'
 import { spiral } from './SpiralBoard'
+import { starPuzzle } from './StarBoard'
+import { weavePuzzle } from './WeaveBoard'
 
 const KINDS = {
   path,
@@ -25,6 +28,9 @@ const KINDS = {
   jars: jarPuzzle,
   spiral,
   lanterns: lanternPuzzle,
+  pond: pondPuzzle,
+  stars: starPuzzle,
+  butterflies: weavePuzzle,
   letter: letterPuzzle,
 } as unknown as Record<PuzzleName, PuzzleKind>
 

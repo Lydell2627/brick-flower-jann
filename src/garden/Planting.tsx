@@ -10,7 +10,7 @@ import { inTurn } from '../ui/inTurn'
 import { air } from './air'
 import { brickFlower, STUD } from './brickFlower'
 import type { Butterflies } from './butterflies'
-import { beds, ground, isSpot, SPOT_NAMES, SPOTS, type Bed } from './land'
+import { beds, footOf, ground, isSpot, SPOT_NAMES, SPOTS, type Bed } from './land'
 import { bedPlot, spotPlot, uGone } from './growth'
 import { tick } from './tick'
 import { beam } from './effects'
@@ -18,11 +18,16 @@ import { GROW_TIME, GROWN, patch, type Patch } from './wild'
 
 export const BEDS = beds(FLOWERS.length)
 
+/** Wild flowers in the whole garden, shared out between the beds, so that more kinds never means more work. */
+const MEADOW = 4400
+
 /** Where something built stands. */
 interface Place {
   x: number
   z: number
   turn: number
+  /** How high off the ground its lowest blocks are. */
+  foot: number
   /** Metres to a stud. */
   stud: number
   /** The patch of grass that makes way for it. */
@@ -32,10 +37,10 @@ interface Place {
 }
 
 export function placeOf({ id }: FlowerModel): Place {
-  if (isSpot(id)) return { ...SPOTS[id], plot: spotPlot(SPOT_NAMES.indexOf(id)) }
+  if (isSpot(id)) return { ...SPOTS[id], foot: footOf(id, SPOTS[id].x, SPOTS[id].z), plot: spotPlot(SPOT_NAMES.indexOf(id)) }
   const i = FLOWERS.findIndex((flower) => flower.id === id)
   const bed = BEDS[i]!
-  return { x: bed.x, z: bed.z, turn: 0, stud: STUD, plot: bedPlot(i), bed }
+  return { x: bed.x, z: bed.z, foot: ground(bed.x, bed.z), turn: 0, stud: STUD, plot: bedPlot(i), bed }
 }
 
 interface Plot {
@@ -63,7 +68,7 @@ export function Planting({ flowers, lush, flock }: { flowers: readonly FlowerMod
     const jobs = order.map((flower, i) =>
       inTurn(() => {
         const place = placeOf(flower)
-        const grown = place.bed ? patch(flower, place.bed, Math.round(330 * lush)) : null
+        const grown = place.bed ? patch(flower, place.bed, Math.round((MEADOW / FLOWERS.length) * lush)) : null
         // Visitors see the garden open up around them; a new flower's meadow waits for it.
         if (grown) grown.age.value = flower.id === arriving ? -1 : 0.6 - i * 0.14
         if (flower.id !== arriving) uGone.value[place.plot] = 1
@@ -108,7 +113,7 @@ export function Planting({ flowers, lush, flock }: { flowers: readonly FlowerMod
   )
 }
 
-const level = ({ x, z }: Place) => ground(x, z) - 0.02
+const level = ({ foot }: Place) => foot - 0.02
 
 function Standing({ plot }: { plot: Plot }) {
   const { place, patch: grown } = plot

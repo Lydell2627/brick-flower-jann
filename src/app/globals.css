@@ -2556,6 +2556,351 @@ progress::-moz-progress-bar {
   outline: 3px solid #fff3cf;
 }
 
+/* The pond */
+
+.puzzle[data-puzzle='pond'] {
+  --backing: #16333f;
+  background: radial-gradient(70% 40% at 50% 8%, rgb(190 214 255 / 0.28), transparent), linear-gradient(#1b2c4c, #17404a);
+  color: #e8f1ea;
+}
+
+.puzzle:is([data-puzzle='pond'], [data-puzzle='stars']) .quiet {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  color: #b9cfd6;
+  text-align: center;
+}
+
+.puzzle:is([data-puzzle='pond'], [data-puzzle='stars']) :is(.button:not(.primary), .round-button) {
+  color: var(--ink);
+}
+
+.puzzle:is([data-puzzle='pond'], [data-puzzle='stars']) .puzzle-clue {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.puzzle:is([data-puzzle='pond'], [data-puzzle='stars']) .puzzle-clue b {
+  color: #ffd98a;
+}
+
+.pond-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 4px;
+  border-radius: 26px;
+  background:
+    radial-gradient(38% 20% at 66% 16%, rgb(214 228 255 / 0.34), transparent),
+    radial-gradient(90% 90% at 50% 40%, #2c6b73, #174550);
+  box-shadow: inset 0 0 0 3px rgb(8 30 36 / 0.5), inset 0 8px 26px rgb(8 30 36 / 0.5);
+}
+
+.pond-board > svg {
+  position: absolute;
+  z-index: 1;
+  inset: 4px;
+  width: calc(100% - 8px);
+  pointer-events: none;
+}
+
+.pond-board > svg path {
+  fill: none;
+  stroke: #ffe9a8;
+  stroke-dasharray: 0.07 0.09;
+  stroke-linecap: round;
+  stroke-width: 0.055;
+}
+
+.pond-board button {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fffdf2;
+}
+
+.pond-board button svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.pad {
+  fill: #5d9a47;
+  stroke: #2f5f35;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 2px 1.5px rgb(4 26 30 / 0.55));
+  transition: fill 0.2s ease;
+}
+
+.lean {
+  fill: none;
+  stroke: #f4f9dc;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.2;
+}
+
+.pond-board text {
+  fill: #ffd0e0;
+  font-size: 23px;
+}
+
+.pond-board [data-known='true'] .pad {
+  fill: #437a3c;
+}
+
+.pond-board [data-end='true'] .pad {
+  fill: #c0577f;
+  stroke: #7c2f4f;
+}
+
+.pond-board [data-open='true'] .pad {
+  fill: #a8cf5a;
+}
+
+.pond-board [data-chosen='true'] .pad {
+  stroke: #ffe9a8;
+  stroke-width: 3;
+}
+
+.pond-board button b {
+  position: absolute;
+  z-index: 2;
+  right: 4%;
+  bottom: 2%;
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: #fff6d6;
+  color: #2c4a2a;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pond-board[data-solved='true'] button {
+  animation: hop 0.5s ease-out backwards;
+}
+
+/* The stars */
+
+.puzzle[data-puzzle='stars'] {
+  --backing: #141a3d;
+  background: radial-gradient(90% 60% at 70% 10%, rgb(108 92 190 / 0.35), transparent), linear-gradient(#0c1130, #1b2250);
+  color: #e6ebff;
+}
+
+.star-board {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  touch-action: none;
+}
+
+.dust {
+  fill: #cdd8ff;
+  animation: twinkle 4.5s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.thread line {
+  stroke: #ffe3a0;
+  stroke-linecap: round;
+  stroke-width: 0.05;
+}
+
+.thread .reach {
+  stroke: transparent;
+  stroke-width: 0.42;
+  cursor: pointer;
+}
+
+.star {
+  cursor: pointer;
+  outline: none;
+}
+
+.star path {
+  fill: #dfe7ff;
+}
+
+.star .glow {
+  fill: #b7c6ff;
+  opacity: 0.12;
+  transition: opacity 0.2s ease;
+}
+
+.star .disc {
+  fill: #2b356f;
+  stroke: #dfe7ff;
+  stroke-width: 0.035;
+  transition: fill 0.2s ease;
+}
+
+.star text {
+  fill: #fff;
+  font-size: 0.31px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.star[data-state='met'] .disc {
+  fill: #e0a63a;
+  stroke: #fff1c9;
+}
+
+.star[data-state='met'] path {
+  fill: #ffe3a0;
+}
+
+.star[data-state='over'] .disc {
+  fill: #b3344b;
+}
+
+.star:is([data-chosen='true'], [data-near='true'], :focus-visible) .glow {
+  opacity: 0.5;
+}
+
+.star[data-chosen='true'] .glow {
+  fill: #ffe3a0;
+  opacity: 0.85;
+}
+
+.star-board[data-solved='true'] .thread line:not(.reach) {
+  animation: thread-lights 0.9s ease-out backwards;
+  filter: drop-shadow(0 0 0.06px #ffe3a0);
+}
+
+@keyframes thread-lights {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    stroke: #fff;
+    stroke-width: 0.12;
+  }
+}
+
+/* The caterpillar's page */
+
+.weave-board {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px;
+}
+
+.weave-columns,
+.weave-rows,
+.weave-cells {
+  display: grid;
+}
+
+.weave-columns {
+  grid-template-columns: repeat(11, 1fr);
+  gap: 2px;
+}
+
+.weave-rows {
+  grid-template-rows: repeat(11, 1fr);
+  gap: 2px;
+  min-width: 46px;
+}
+
+.weave-cells {
+  grid-template-columns: repeat(11, 1fr);
+  gap: 2px;
+  touch-action: none;
+}
+
+.runs {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.runs[data-side='column'] {
+  flex-direction: column;
+  gap: 0;
+}
+
+.runs[data-met='true'] {
+  color: var(--moss);
+  opacity: 0.55;
+}
+
+/* A bite out of the page: three round ones, side by side. */
+.runs i {
+  width: 30px;
+  height: 13px;
+  background:
+    radial-gradient(circle at 6px 6px, #c9b184 5px, transparent 5.6px),
+    radial-gradient(circle at 15px 7px, #c9b184 6px, transparent 6.6px),
+    radial-gradient(circle at 24px 6px, #c9b184 5px, transparent 5.6px);
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.7));
+}
+
+.weave-cells button {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 1px rgb(120 84 40 / 0.16);
+}
+
+.weave-cells [data-third] {
+  background: #f6ecd8;
+}
+
+.weave-cells [data-state='1'] {
+  background: #4a3245;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18);
+}
+
+.weave-cells [data-state='2']::before {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(67 48 31 / 0.36);
+  content: '';
+}
+
+.weave-board[data-solved='true'] .weave-cells {
+  animation: flutter-by 1.1s ease-in-out 3;
+}
+
+.weave-board[data-solved='true'] [data-state='1'] {
+  animation: hop 0.5s ease-out backwards;
+}
+
+.weave-board[data-solved='true'] [data-state='2']::before {
+  opacity: 0;
+}
+
+@keyframes flutter-by {
+  50% {
+    transform: perspective(600px) scaleX(0.72) translateY(-5px);
+  }
+}
+
 /* The letter */
 
 .letter-puzzle {

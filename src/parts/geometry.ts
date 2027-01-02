@@ -678,3 +678,50 @@ export function rosetteGeometry(): BufferGeometry {
     sweep(lobedOutline(size, 30, 5, 0.08), petals).rotateZ(-QUARTER),
   ])
 }
+
+/** A lily pad: a small round foot, and a wide floating leaf with a slice cut out of it. */
+export function lilyPadGeometry(radius: number): BufferGeometry {
+  const slit = 0.2
+  const shape = new Shape()
+  shape.moveTo(0.5, 0)
+  shape.lineTo(Math.cos(slit) * radius, Math.sin(slit) * radius)
+  shape.absarc(0, 0, radius, slit, Math.PI * 2 - slit, false)
+  shape.lineTo(0.5, 0)
+  const leaf = new ExtrudeGeometry(shape, { depth: 0.05, bevelThickness: 0.045, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: steps(3, 1), curveSegments: steps(34, 10) })
+  leaf.deleteAttribute('uv')
+  leaf.deleteAttribute('normal')
+  const pad = mergeVertices(leaf, 1e-4)
+  // Lying flat, and turned up a little all round its edge.
+  pad.rotateX(-QUARTER)
+  const { position } = pad.attributes
+  for (let i = 0; i < position!.count; i++) {
+    const out = Math.hypot(position!.getX(i), position!.getZ(i)) / radius
+    position!.setY(i, position!.getY(i) + 0.27 + 0.12 * out ** 4)
+  }
+  pad.computeVertexNormals()
+  const ribs = Array.from({ length: 7 }, (_, i) =>
+    ball(1, 10).scale(radius * 0.34, 0.03, 0.045).translate(radius * 0.52, 0.34, 0).rotateY(0.62 + (i / 6) * (Math.PI * 2 - 1.24)),
+  )
+  return merge([sweep(circleOutline(1 - CLEARANCE, ROUND_SEGMENTS), shellProfile(0.3, 0.03)), pad, ...ribs, stud([0, PLATE_HEIGHT, 0])])
+}
+
+/** A brass telescope on a fork, looking up at the sky towards +x. */
+export function telescopeGeometry(): BufferGeometry {
+  const up = 0.62
+  const tube = (radius: number, from: number, to: number, bevel = 0.04) =>
+    sweep(circleOutline(radius, 30), filletProfile([[-radius + 0.02, from], [0, from, bevel], [0, to, bevel], [-0.09, to], [-0.09, to - 0.16]]))
+  const barrel = [
+    tube(0.62, -0.6, 1.5),
+    tube(0.7, -0.66, -0.42),
+    tube(0.7, 1.3, 1.52),
+    tube(0.5, -1.55, -0.5),
+    tube(0.56, -1.02, -0.86),
+    tube(0.38, -2.15, -1.45),
+    tube(0.46, -2.32, -2.1),
+  ].map((part) => part.rotateZ(-QUARTER + up).translate(0, 1.72, 0))
+  const fork = [-1, 1].map((side) =>
+    sweep(roundedRectOutline(0.2, 0.09, 0.05), filletProfile([[0, PLATE_HEIGHT * 0.7], [0, 1.9, 0.05], [-0.1, 1.9]])).translate(0, 0, side * 0.78),
+  )
+  const pins = [-1, 1].map((side) => ball(0.17, 14).translate(0, 1.72, side * 0.88))
+  return merge([sweep(circleOutline(1 - CLEARANCE, ROUND_SEGMENTS), shellProfile(PLATE_HEIGHT, 0.03)), centreTube(SOCKET_DEPTH + 0.02), ...fork, ...pins, ...barrel])
+}

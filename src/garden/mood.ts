@@ -32,9 +32,7 @@ interface Mood {
 
 const SUNWARD = new Vector3(...SUN)
 /** The moon stands over the middle of the path, where everybody can see it. */
-const MOONWARD = new Vector3(-0.15, 0.3, -0.94).normalize()
-/** Lower than it will be later, and further round. */
-const DAWNWARD = new Vector3(0.3, 0.17, -0.94).normalize()
+const MOONWARD = new Vector3(0.045, 0.235, -0.97).normalize()
 
 const lit = (hex: string, strength = 1) => new Color(hex).multiplyScalar(strength)
 
@@ -56,8 +54,8 @@ const MOODS = {
     low: new Color(0.075, 0.1, 0.25), high: new Color(0.008, 0.014, 0.065), band: new Color(0.14, 0.19, 0.42), disc: 0, sunny: 0.22, colour: 0.86, dark: 1, night: 1, from: MOONWARD,
   },
   dawn: {
-    sun: lit('#ffb79a', 2.3), sky: lit('#cbbfe4', 0.95), earth: lit('#80795f', 0.6), haze: lit('#e8cbd4', 0.96), glare: lit('#ffcfa8', 1.18),
-    low: new Color(0.74, 0.62, 0.8), high: new Color(0.22, 0.34, 0.62), band: new Color(1, 0.58, 0.52), disc: 0.8, sunny: 0.86, colour: 1, dark: 0.08, night: 0, from: DAWNWARD,
+    sun: lit('#ffb0a0', 2.35), sky: lit('#d6bdf0', 1.02), earth: lit('#8a7468', 0.62), haze: lit('#f3c3d6', 1), glare: lit('#ffc2b4', 1.24),
+    low: new Color(0.86, 0.6, 0.78), high: new Color(0.2, 0.32, 0.66), band: new Color(1, 0.5, 0.5), disc: 0.8, sunny: 0.86, colour: 1, dark: 0.08, night: 0, from: SUNWARD,
   },
 } satisfies Record<Hour, Mood>
 
@@ -83,6 +81,7 @@ export function lean(mood: Mood, share: number) {
   nudge(air.uDark, mood.dark)
   nudge(air.uNight, mood.night)
   air.uSun.value.lerp(mood.from, share).normalize()
+  air.uStars.value = growth.stars.value
   air.uLamps.value = growth.lamps.value * air.uDark.value
   air.uWood.value = growth.orchard.value * 0.55 + growth.oak.value * 0.45
 }

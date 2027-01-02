@@ -21,6 +21,7 @@ import {
   heldHeartGeometry,
   jarGeometry,
   leafGeometry,
+  lilyPadGeometry,
   longEarGeometry,
   petalGeometry,
   pointedEarGeometry,
@@ -33,6 +34,7 @@ import {
   stemRodGeometry,
   studGrid,
   tailGeometry,
+  telescopeGeometry,
   whiskersGeometry,
   whorlGeometry,
   wireBeeGeometry,
@@ -354,6 +356,35 @@ const PARTS = {
     build: () => canopyGeometry(2.2),
   },
   rosette: fixture('Climbing rose', rosetteGeometry),
+  lilyPad: {
+    label: 'Lily pad',
+    height: PLATE_HEIGHT,
+    studs: [[0, PLATE_HEIGHT, 0]],
+    footprint: { shape: 'disc', diameter: 2 },
+    fine: true,
+    build: () => lilyPadGeometry(1.9),
+  },
+  telescope: {
+    label: 'Telescope',
+    height: 3.1,
+    studs: [],
+    footprint: { shape: 'disc', diameter: 2 },
+    fine: true,
+    build: telescopeGeometry,
+  },
+  /** Both wings of one side of a monarch, and the dark edge that goes behind them. */
+  wingMonarch: fixture('Painted wing', () =>
+    flutterGeometry([
+      { shape: { ...FLUTTER, widestAt: 0.74, length: 5, halfWidth: 1.5 }, turn: 0.55 },
+      { shape: { ...FLUTTER, widestAt: 0.72, length: 3.7, halfWidth: 1.25 }, turn: -0.36 },
+    ]),
+  ),
+  wingEdge: fixture('Edge of a wing', () =>
+    flutterGeometry([
+      { shape: { ...FLUTTER, widestAt: 0.76, length: 5.7, halfWidth: 1.85 }, turn: 0.55 },
+      { shape: { ...FLUTTER, widestAt: 0.74, length: 4.3, halfWidth: 1.6 }, turn: -0.36 },
+    ]),
+  ),
   bud2x2: {
     label: 'Rosebud',
     height: BUD_HEIGHT,

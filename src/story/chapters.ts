@@ -282,6 +282,7 @@ const STORY: readonly Chapter[] = [
   {
     title: 'The lanterns',
     epigraph: 'If you cannot see the end of the path, light the next step.',
+    hour: 'dusk',
     tasks: [
       opener('last-light', 'tulip-trio', pip('Quick, one more while there’s still some light to see by.')),
       build('tulip-trio', 'mirrored', 'Read the stained page'),
@@ -312,8 +313,140 @@ const STORY: readonly Chapter[] = [
     ],
   },
   {
+    title: 'The pond',
+    epigraph: 'Still water is only pretending to do nothing.',
+    hour: 'night',
+    tasks: [
+      opener(
+        'moonrise',
+        'bridge',
+        pip('Look up. There’s the moon. I’d forgotten it did that.'),
+        pip('This page is a bridge. I’ve checked twice, and there isn’t anything to cross.'),
+        {
+          ask: [
+            { say: 'Maybe the water comes later.', reply: 'That’s what the gardener always said about everything. Annoyingly, it was usually true.' },
+            { say: 'A bridge is never wrong.', reply: 'I’m going to think about that for the rest of the night.' },
+          ],
+        },
+      ),
+      build('bridge', 'faded', 'Build it anyway'),
+      scene('bridge', pip('It’s a very good bridge. It goes all the way from some grass to some other grass.')),
+      scene(
+        'hollow',
+        pip('Hang on. That dip underneath. That isn’t a dip. That’s a pond that’s forgotten it’s a pond.'),
+        pip('There was a frog. Every evening it went right round the water, one lily pad at a time, and never touched the same pad twice. I think the water only stayed to watch.'),
+        note('Frog, common. Blinks when it swallows, because it pushes the food down with the backs of its eyes. It has never once been embarrassed about this.'),
+      ),
+      puzzle(
+        'pond',
+        'The frog’s way',
+        'Each pad leans the way the frog jumped next, near or far. It began on one, ended on another, and landed on every pad exactly once.',
+      ),
+      scene(
+        'pond-found',
+        pip('Listen. That’s water.'),
+        pip('And there are two moons now. I like the wobbly one best.'),
+      ),
+      build('water-lily', 'mirrored', 'Read the stained page'),
+      scene(
+        'lily',
+        note('Water lily. In the language of flowers: purity of heart. Monet painted his about two hundred and fifty times, and went on when he could hardly see them any more.'),
+        pip('There’s a giant kind in the Amazon that opens white on its first night, shuts a beetle in until the next one, and opens again in pink. I have questions. So does the beetle.'),
+      ),
+      build('frog', 'glimpse', 'Read quickly'),
+      scene('frog', pip('He’s back! He hasn’t said where he’s been.'), pip('I’ve decided his name is Gerald. He hasn’t complained.')),
+    ],
+  },
+  {
+    title: 'The stars',
+    epigraph: 'Some things are only late because they set off from so far away.',
+    hour: 'night',
+    tasks: [
+      opener('late', 'moonflower', pip('Most flowers are asleep by now. This one’s only just getting up.')),
+      build('moonflower', 'glimpse', 'Read quickly'),
+      scene(
+        'moonflower',
+        pip('They open so fast you can see it happen. One deep breath, and there’s a flower. It’s for the hawk moths, who can’t abide mornings either.'),
+        note('Moonflower. Opens at dusk, and is gone by noon. I used to sit up for it. I was never the only one.'),
+      ),
+      scene(
+        'sky',
+        pip('It’s a good sky. But nobody’s joined it up. It’s all just… dots.'),
+        pip('There ought to be a small bear. Pandas are bears, you know. Real ones. So whoever’s up there is somebody’s cousin.'),
+      ),
+      puzzle(
+        'stars',
+        'The small bear',
+        'Every star says how many threads are tied to it. They run straight across or straight down to the next star, two between the same pair at most, and they never cross. Pull on any one, and the whole sky should move.',
+      ),
+      scene(
+        'stars-found',
+        pip('There! That one at the tip of its tail is the North Star. Everything else goes round it all night, and it hardly moves at all.'),
+        pip('The light you’re looking at left there more than four hundred years ago. When it set off, nobody had made a telescope yet. It came anyway.'),
+      ),
+      build('telescope', 'photograph', 'Work from the photographs'),
+      scene(
+        'telescope',
+        pip('I looked. It’s all still there, only bigger.'),
+        pip('Also I can see right into next door’s garden. It isn’t as nice as ours.'),
+      ),
+      build('edelweiss', 'mirrored', 'Read the stained page'),
+      scene(
+        'edelweiss',
+        note('Edelweiss. The white parts are not petals at all, only leaves in woolly coats. The flowers are the small yellow buttons in the middle. They say people used to climb up dreadful cliffs to fetch one for somebody.'),
+        pip('In some places you’re not allowed to pick it any more. I think it’s the best kind of present. You just have to say where it is, and go and look at it together.'),
+      ),
+    ],
+  },
+  {
+    title: 'The butterflies',
+    epigraph: 'Nothing that flies begins by flying.',
+    hour: 'dawn',
+    tasks: [
+      opener('first-light', 'passion-flower', pip('It’s getting light! We’ve been up all night, and I regret nothing.'), pip('This next one looks as if somebody designed it on purpose. With a ruler.')),
+      build('passion-flower', 'photograph', 'Work from the photographs'),
+      scene(
+        'passion-flower',
+        pip('Butterflies lay their eggs on the vine, and then the caterpillars eat it. So some of them grow tiny yellow dots that look exactly like eggs. A butterfly sees them, thinks it’s taken, and goes somewhere else.'),
+        pip('A plant that tells fibs! To a butterfly! And it can’t even see.'),
+      ),
+      scene(
+        'holes',
+        pip('Oh dear. The next page has holes in it.'),
+        note('A caterpillar got into this journal. I did not have the heart to move it. It ate some of the numbers, but it was about to be something else, and I thought that was more important.'),
+      ),
+      puzzle(
+        'butterflies',
+        'The caterpillar’s page',
+        'The numbers say how long the dark stretches are in each row and each column, in order, with a gap between them. Where there are no numbers, there used to be. It has eaten them. You won’t need them.',
+      ),
+      scene(
+        'butterflies-found',
+        pip('It was a butterfly all along. Of course it was.'),
+        pip('Inside the chrysalis nearly all of a caterpillar turns to soup. But people taught some caterpillars to dislike a smell, and when they came out as moths, they still disliked it. So some of it gets through. Somehow it still knows who it was.'),
+        pip('A lot of butterflies all together is called a kaleidoscope. I’ve been waiting all night to say that.'),
+      ),
+      build('monarch', 'glimpse', 'Read quickly'),
+      scene(
+        'monarch',
+        pip('Every autumn they fly from Canada to the same few hills in Mexico. None of them has ever been there before. The last ones who went were their great-grandparents.'),
+        note('Nobody knows quite how they find the way. I think that if somebody is waiting for you, you find it.'),
+      ),
+      build('bamboo', 'faded', 'One with company'),
+      scene(
+        'bamboo',
+        pip({
+          any: 'There’s somebody in the bamboo. Nobody tell them they’re supposed to be rare. They’ve only just sat down.',
+          panda: 'There’s somebody in the bamboo! They look like me. They look exactly like me, only rounder. I didn’t know I could get rounder.',
+        }),
+        pip('Some bamboo grows nearly a metre in a day. And some flowers only once in about a hundred and twenty years, everywhere in the world at the same time, as if it had been counting.'),
+      ),
+    ],
+  },
+  {
     title: 'The letter',
     epigraph: 'The last page is not instructions.',
+    hour: 'dawn',
     tasks: [
       opener('saved', 'rosebuds', pip('I’ve been saving this page. I’m terrible at waiting, so you know it matters.')),
       build('rosebuds', 'mirrored', 'Read the stained page'),

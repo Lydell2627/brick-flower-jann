@@ -18,8 +18,8 @@ import {
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { seeded, type Random } from '../models/pile'
 import { air, natural, SKY_TOOLS } from './air'
-import { beds, between, fromPath, ground, mix, noise, onSpot, pathPoints, rough, shade, SPOT_NAMES, SPOTS, STONE, TREES, type TreeSpot } from './land'
-import { bedPlot, growth, PATH_PLOT, PLOTS, spotPlot, uGone } from './growth'
+import { beds, between, fromPath, ground, inPond, mix, noise, onSpot, pathPoints, rough, shade, SPOT_NAMES, SPOTS, STONE, TREES, type TreeSpot } from './land'
+import { bedPlot, growth, PATH_PLOT, PLOTS, POND_PLOT, spotPlot, uGone } from './growth'
 
 /* Everything in the garden that was there before the flowers. */
 
@@ -292,7 +292,7 @@ export function grass(count: number, bedCount: number, width: number, fine: bool
     // Everything starts as grass. What stands on the path or a bed goes when they come back.
     const home = homes.findIndex((bed) => Math.hypot(x - bed.x, z - bed.z) < 0.5)
     const spot = SPOT_NAMES.findIndex((name) => onSpot(name, x, z))
-    const plot = random() > edge ? PATH_PLOT : home >= 0 ? bedPlot(home) : spot >= 0 ? spotPlot(spot) : -1
+    const plot = inPond(x, z) > -0.02 ? POND_PLOT : random() > edge ? PATH_PLOT : home >= 0 ? bedPlot(home) : spot >= 0 ? spotPlot(spot) : -1
     const tuft = rough(x * 0.5 + 7, z * 0.5, 2)
     const height = (0.2 + tuft * 0.42 + random() * 0.14) * mix(0.62, 1, edge)
     plots.push(plot)

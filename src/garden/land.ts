@@ -67,14 +67,37 @@ export const pathPoints = (count: number) =>
     return { x: pathX(z), z }
   })
 
+/* The pond: a dip in the grass to begin with, and water once it has remembered. */
+
+/** Two round ends, with a narrow place between them that wants a bridge. */
+export const POND = [
+  { x: -7.5, z: -9.6, radius: 2.3 },
+  { x: -6.1, z: -12.4, radius: 1.35 },
+] as const
+
+/** How far inside the pond a place is: 1 in the middle of either end, 0 at the rim, less outside. */
+export const inPond = (x: number, z: number) => Math.max(...POND.map((end) => 1 - Math.hypot(x - end.x, z - end.z) / end.radius))
+
 /** Height of the ground. Gentle where flowers grow, then rising all round into hills. */
 export function ground(x: number, z: number): number {
+  const wild = rolling(x, z)
+  const inside = inPond(x, z)
+  if (inside < -0.75) return wild
+  // Level all the way round, or the water would run out of one side.
+  return mix(wild, BANK, between(inside, -0.75, -0.06)) - between(inside, -0.1, 0.55) * 0.62
+}
+
+function rolling(x: number, z: number): number {
   const out = Math.hypot(x, (z + 4) * 0.9)
   const roll = (rough(x * 0.085 + 4, z * 0.085, 3) - 0.5) * 1.5
   const rise = between(out, 15, 46) ** 1.4 * (3.5 + rough(x * 0.05, z * 0.05, 3) * 6)
   const worn = 0.1 * Math.exp(-((fromPath(x, z) / 0.75) ** 2))
   return roll + rise - worn
 }
+
+/** Height of the pond's bank, and of its water when it is full. */
+export const BANK = rolling(POND[0].x, POND[0].z)
+export const WATER = BANK - 0.09
 
 /* Where flowers go */
 
@@ -113,18 +136,34 @@ export const SPOTS = {
   lantern: { ...beside(-5.5, -1.7), turn: 0.4, stud: 0.165 },
   'old-oak': { ...beside(-9.8, 1.85), turn: 0, stud: 0.15 },
   'rose-arch': { ...beside(-15.6, 0), turn: 0.12, stud: 0.32 },
-} as const
+  // Across the narrow part of the pond, from one bank to the other.
+  bridge: { x: -6.55, z: -11.5, turn: -0.46, stud: 0.215, on: 'bank' },
+  'water-lily': { x: -8.1, z: -9.3, turn: 0.3, stud: 0.13, on: 'water' },
+  frog: { x: -6.35, z: -8.85, turn: 0.45, stud: 0.115, on: 'water' },
+  telescope: { ...beside(2.9, -1.75), turn: 0.5, stud: 0.125 },
+  monarch: { ...beside(0.95, 1.75), turn: -0.4, stud: 0.115 },
+  bamboo: { ...beside(-2.6, -1.75), turn: 0.4, stud: 0.135 },
+} satisfies Record<string, { x: number; z: number; turn: number; stud: number; on?: 'bank' | 'water' }>
 
 export type SpotName = keyof typeof SPOTS
 export const SPOT_NAMES = Object.keys(SPOTS) as SpotName[]
 export const isSpot = (id: string): id is SpotName => id in SPOTS
 
-/** Whether a place on the ground is under one of them. */
-export function onSpot(name: SpotName, x: number, z: number): boolean {
+/** How high off the ground something stands: on the grass, on the bank over a dip, or floating. */
+export function footOf(id: string, x: number, z: number): number {
+  const spot: { on?: string; stud: number } | undefined = isSpot(id) ? SPOTS[id] : undefined
+  if (spot?.on === 'bank') return BANK - 0.04
+  // Its lowest plates are the water it floats on.
+  if (spot?.on === 'water') return WATER - spot.stud * 0.34
+  return ground(x, z)
+}
+
+/** Whether a place on the ground is under one of them, or within `margin` of it. */
+export function onSpot(name: SpotName, x: number, z: number, margin = 0): boolean {
   const spot = SPOTS[name]
   // The arch has two small feet with the path between them.
   if (name === 'rose-arch') return Math.min(Math.hypot(x - spot.x - 0.95, z - spot.z), Math.hypot(x - spot.x + 0.95, z - spot.z)) < 0.6
-  return Math.hypot(x - spot.x, z - spot.z) < spot.stud * 4.6
+  return Math.hypot(x - spot.x, z - spot.z) < spot.stud * 4.6 + margin
 }
 
 /* Trees */
